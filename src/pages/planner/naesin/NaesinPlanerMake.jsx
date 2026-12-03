@@ -1,4 +1,6 @@
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { kaxios } from '../../../config';
 
 /**
  * 내신 플랜 만들기 1단계 · 기간·목표 시험 (8번)
@@ -8,11 +10,7 @@ import { useNavigate } from 'react-router-dom';
  */
 
 /* ---------- 더미 데이터 ---------- */
-const Subject_List = [
-  { background: "#d98fa8", chip: "국어" },
-  { background: "#a99bd6", chip: "영어" },
-  { background: "#8aa3d9", chip: "수학" },
-];
+
 const CARD_LIST = [
   { background: "#d98fa8", title: "국어", desc: "2학기 기말고사 · 12/3 (목)", badge: "D-15" },
   { background: "#a99bd6", title: "영어", desc: "2학기 기말고사 · 12/4 (금)", badge: "D-16" },
@@ -24,9 +22,90 @@ const BADGE_LIST = [
   { badge: "수학 2.6등급 → 2.0등급" },
 ];
 
+const getToday = () => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+const TODAY = getToday();
+
+const subject_list = [
+  { background: "#d98fa8", chip: "국어" },
+  { background: "#a99bd6", chip: "영어" },
+  { background: "#8aa3d9", chip: "수학" },
+];
 
 export default function NaesinPlanerMake() {
+  // kaxios().post() 조회하는건 토큰 만들어지면 하기
+
   const navigate = useNavigate();
+  const [startInfo, setStartInfo] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [mode, setMode] = useState('exam');   // 'exam' | 'manual'
+  const [form, setForm] = useState({
+    subjects: [ ],          
+    planStart: TODAY,
+    planEnd: '',
+    exam: {},
+    roadMap: true,
+    jokbo: true,
+  });
+  //지금은 더미 데이터 나중에는 디비에서 가져올거임
+  const examList = [
+    {
+      id: '1', name: '2학기 기말고사', start: '2026-12-03', end: '2026-12-04',
+      subjects: [
+        { subjectName: '국어', examDate: '2026-12-03' },
+        { subjectName: '영어', examDate: '2026-12-04' },
+        { subjectName: '수학', examDate: '2026-12-03' },
+      ],
+    },
+    {
+      id: '2', name: '2학기 기말고사 (재시험)', start: '2026-12-14', end: '2026-12-16',
+      subjects: [
+        { subjectName: '국어', examDate: '2026-12-14' },
+        { subjectName: '영어', examDate: '2026-12-15' },
+        { subjectName: '수학', examDate: '2026-12-16' },
+      ],
+    },
+    {
+      id: '3', name: '1학기 중간고사', start: '2027-04-20', end: '2027-04-22',
+      subjects: [],   // 과목 일정이 아직 없는 경우
+    },
+  ];
+
+
+
+  useEffect(() => {
+    console.log(form);
+  }, [form]);
+
+  const subjectChange = (name) => {
+    setForm(prev => ({ ...prev, subjects: prev.subjects.includes(name) ? prev.subjects.filter(s => s !== name) : [...prev.subjects, name],
+    }));
+  };
+
+  
+
+  const submit = () => {
+    const newErrors = {};
+    if (form.subjects.length === 0) newErrors.subjects = "플랜에 넣을 과목을 하나 이상 골라 주세요";
+    if (!form.planStart) newErrors.planStart = "시작일을 선택해 주세요";
+    else if (form.planStart < TODAY) newErrors.planStart = "시작일은 오늘부터 고를 수 있어요";
+    if (!form.planEnd) newErrors.planEnd = mode === 'exam' ? '목표 시험을 골라 주세요' : '종료일을 선택해 주세요';
+    if(form.planStart && form.planEnd && form.planStart > form.planEnd) newErrors.day = "종료일은 시작일 이후로 정해 주세요";
+    setErrors(newErrors);
+    const keys = Object.keys(newErrors);
+    if (keys.length > 0) {
+      const target = keys[0] === 'day' ? 'planEnd' : keys[0];
+      document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    navigate("/naesinPlaner/make/study")
+  }
+
   return (
     <>
       <div className="cm-theme-naesin">
@@ -73,49 +152,141 @@ export default function NaesinPlanerMake() {
         </div>
         <div className="cm-card">
           <div className="cm-section-title">이번 플랜에 넣을 과목</div>
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-            {Subject_List.map((it, i) => (
-              <div key={i} className="cm-chip cm-on" value={it.chip}>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }} id="subjects">
+            {subject_list.map((it, i) => (
+              <div key={i} className={`cm-chip ${form.subjects.includes(it.chip) ? 'cm-on' : ''}`} value={it.chip} onClick={()=>{subjectChange(it.chip), setErrors(p => ({ ...p, subjects: '' }))}}>
                 <span className="cm-dot" style={{ background: it.background }}></span>
                 {it.chip}
               </div>
             ))}
           </div>
+            {errors.subjects && (
+              <div style={{marginTop: "8px", color: "#d32f2f", fontSize: "13px"}}>
+                {errors.subjects}
+              </div>
+            )}    
         </div>
+
         <div className="cm-card">
           <div className="cm-section-title">플랜 기간</div>
           <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
-            <div className="cm-chip cm-on">목표 시험 골라서 정하기</div>
-            <div className="cm-chip">직접 입력</div>
+            <div className={`cm-chip ${mode === 'exam' ? 'cm-on' : ''}`}
+              onClick={() => {if (mode === 'exam') return; setMode('exam'), setForm(p=>({...p, planEnd:'', exam:{}})), setErrors(p=>({...p, planEnd:'', day:''})), setStartInfo(false)}}>목표 시험 골라서 정하기</div>
+            <div className={`cm-chip ${mode === 'manual' ? 'cm-on' : ''}`}
+              onClick={() => {if (mode === 'manual') return; setMode('manual'), setForm(p=>({...p, planEnd:'', exam:{}}), setErrors(p=>({...p, planEnd:'', day:''})), setStartInfo(false))}}>직접 입력</div>
           </div>
-          <div className="cm-muted" style={{ marginBottom: "6px" }}>시작일 (기본은 오늘이에요)</div>
-          <input className="cm-input" max="2026-12-04" min="2026-11-18" style={{ marginBottom: "12px" }} type="date" defaultValue="2026-11-18" />
-          {' '}
-          <select className="cm-input" defaultValue="2학기 기말고사 · 12/3~12/4">
-            <option>2학기 기말고사 · 12/3~12/4</option>
-            <option>1학기 기말고사 (완료)</option>
-          </select>
-        </div>
-        <div className="cm-card">
-          <div className="cm-section-title">과목별 목표 시험</div>
-          {CARD_LIST.map((it, i) => (
-            <div key={i} className="cm-flex-between" style={{ padding: "8px 0" }}>
-              <span className="cm-dot" style={{ background: it.background }}></span>
-              <b style={{ flex: 1 }}>{it.title}</b>
-              <span className="cm-muted" style={{ flex: 2 }}>{it.desc}</span>
-              <span className="cm-badge">{it.badge}</span>
+
+          <div style={{ display: "flex", gap: "12px" }}>
+            {/* 왼쪽: 시작일 (두 모드 공통) */}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="cm-muted" style={{ marginBottom: "6px" }}>시작일 (기본은 오늘이에요)</div>
+              <input className="cm-input" type="date"
+                id="planStart"
+                min={TODAY}
+                max={form.planEnd}
+                value={form.planStart}
+                onChange={e => {setForm(p => ({ ...p, planStart: e.target.value })), setErrors(p=>({...p, planStart:'', day:''})),setStartInfo(false)}} />
             </div>
-          ))}
+
+            {/* 오른쪽: 모드별로 교체 */}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {mode === 'exam' ? (
+                <>
+                  <div className="cm-muted" style={{ marginBottom: "6px" }} id="planEnd">목표 시험</div>
+                  <select className="cm-input"  
+                    value={form.exam.id ?? ''}
+                    onChange={e =>{
+                        const selectExam = examList.find(exam => exam.id === e.target.value);
+                        if(selectExam==null){
+                          setForm(p => ({...p, exam:{}, planEnd:''}))
+                          return;
+                        }
+                        setErrors(p=>({...p, day:'', planEnd:''}))
+                        setForm(p => ({...p, exam: selectExam, planEnd:selectExam.end}))
+                        setStartInfo(false);
+                        if(selectExam.end < form.planStart){
+                          setForm(p => ({ ...p, planStart: TODAY }))
+                          setStartInfo(true);
+                        }
+                    }}>
+                      <option value="">시험을 골라 주세요</option>
+                    {examList.map((exam)=>(
+                      <option key={exam.id} value={exam.id}>{exam.name}</option>
+                    ))}
+                  </select>
+                </>
+              ) : (
+                <>
+                  <div className="cm-muted" style={{ marginBottom: "6px" }}>종료일</div>
+                  <input className="cm-input" type="date"
+                    id="planEnd"
+                    min={form.planStart}
+                    value={form.planEnd}
+                    onChange={e => {setForm(p => ({ ...p, planEnd:e.target.value })), setErrors(p => ({...p, planEnd:'', day:''}))}} />
+  
+                </>
+              )                      }
+              {errors.planEnd && (
+                      <div style={{marginTop: "8px", color: "#d32f2f", fontSize: "13px"}}>
+                        {errors.planEnd}
+                      </div>
+              )}
+              {errors.day && (
+                <div style={{marginTop: "8px", color: "#d32f2f", fontSize: "13px"}}>
+                  {errors.day}
+                </div>
+              )}                 
+            </div>
+          </div>
+            {errors.planStart && (
+              <div style={{marginTop: "8px", color: "#d32f2f", fontSize: "13px"}}>
+                {errors.planStart}
+              </div>
+            )}        
+            {startInfo && (
+              <div style={{marginTop: "8px", color: "#d32f2f", fontSize: "13px"}}>
+                시작일이 시험 종료일보다 늦어서 오늘로 바꿨어요
+              </div>
+            )}
+            
         </div>
+
+        <div className="cm-card">
+          <div className="cm-section-title">과목별 목표 시험</div>          
+         {
+            form.exam.subjects && form.exam.subjects.length > 0 ? form.exam.subjects.map((s, i, arr) => {
+              const examDate = new Date(s.examDate);
+              const t = new Date(TODAY);
+              const result = Math.round((examDate - t) / (1000 * 60 * 60 * 24));
+              const backColor = subject_list.find(sub => sub.chip === s.subjectName)?.background;
+              const day = ['일', '월', '화', '수', '목', '금', '토'][examDate.getUTCDay()];
+              const dateText = `${examDate.getUTCFullYear()}.${examDate.getUTCMonth() + 1}.${examDate.getUTCDate()} (${day})`;
+
+              return (
+                <div key={i} style={{
+                  display: "flex", alignItems: "center", gap: "12px", padding: "12px 0",
+                  borderBottom: i === arr.length - 1 ? "none" : "1px solid var(--line)",
+                }}>
+                  <span className="cm-dot" style={{ background: backColor }}></span>
+                  <b style={{ width: "48px" }}>{s.subjectName}</b>
+                  <span className="cm-muted" style={{ flex: 1 }}>{dateText}</span>
+                  <span className={`cm-badge ${result === 0 ? 'cm-badge-dark' : ''}`}
+                    style={{ minWidth: "56px", textAlign: "center" }}>
+                    {result === 0 ? 'D-DAY' : `D-${result}`}
+                  </span>
+                </div>
+              );
+            })
+            : <div className="cm-muted" style={{ padding: "12px 0" }}>등록된 과목 일정이 없어요</div>
+          }
+        </div>
+
         <div className="cm-card">
           <div className="cm-section-title">이 플랜에 반영할 내 데이터</div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" }}>
-            <span className="cm-badge cm-badge-dark">국어 · 문학 표현상 특징 1위</span>
-            <span className="cm-badge cm-badge-dark">수학 · 이차방정식 판별식 1위</span>
-          </div>
-          <div className="cm-muted" style={{ marginBottom: "12px" }}>국어·영어·수학 모두 1학기 기말 성적이 입력돼 있어요 (영어는 약점 분석이 아직 없어요)</div>
+          {/* <div className="cm-muted" style={{ marginBottom: "12px" }}>국어·영어·수학 모두 1학기 기말 성적이 입력돼 있어요 (영어는 약점 분석이 아직 없어요)</div> */}
           <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}>
-            <input defaultChecked type="checkbox" />
+            <input type="checkbox" checked={form.roadMap}
+            onChange={e => setForm(p => ({ ...p, roadMap: e.target.checked }))}/>
             {' '}
             <b>입시 로드맵 목표 반영</b>
           </label>
@@ -126,29 +297,29 @@ export default function NaesinPlanerMake() {
           </div>
           <div style={{ marginTop: "14px", paddingTop: "14px", borderTop: "1px solid var(--line)" }}>
             <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}>
-              <input defaultChecked type="checkbox" />
+              <input type="checkbox" checked={form.jokbo}
+              onChange={e => setForm(p => ({ ...p, jokbo: e.target.checked }))}/>
               {' '}
               <b>족보 경향 반영</b>
               {' '}
-              <span className="cm-badge cm-badge-dark">프리미엄</span>
             </label>
             <div className="cm-muted" style={{ fontSize: "12.5px", margin: "6px 0 4px" }}>시험 범위와 겹치는 단원만 반영해요. 족보에서 자주 나온 단원의 변형 연습을 학습 제안으로 넣어 줘요.</div>
             <div className="cm-flex-between" style={{ padding: "6px 0" }}>
               <span className="cm-dot" style={{ background: "#8aa3d9" }}></span>
               <b style={{ flex: 1 }}>수학</b>
-              <span className="cm-muted" style={{ flex: 3 }}>수학(상) 교과서 p.80~131 · 겹치는 단원 2개 (3단원 일부, 4단원)</span>
             </div>
             <div className="cm-muted" style={{ fontSize: "12px" }}>지금은 수학만 반영해요. 교과서 목차가 있어야 하고, 겹치는 단원이 없으면 반영하지 않아요.</div>
           </div>
         </div>
-        <div style={{ background: "var(--info-bg)", borderRadius: "12px", padding: "12px 14px", fontSize: "12.5px", color: "var(--muted)", marginBottom: "14px" }}>
+        {/* <div style={{ background: "var(--info-bg)", borderRadius: "12px", padding: "12px 14px", fontSize: "12.5px", color: "var(--muted)", marginBottom: "14px" }}>
           전체 플랜 기간 11.18 (수) ~ 12.04 (금) (17일) · 한 번에 플랜은 하나만 만들 수 있어요
           <br />
           시험 일정은 마이페이지 시험 일정에서 불러와요. 목록에 없으면 바로 추가할 수 있어요.
-        </div>
+        </div> */}
+        <br/>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
           <button className="cm-btn cm-btn-outline" onClick={() => navigate('/naesinPlaner/week')}>취소</button>
-          <button className="cm-btn cm-primary">다음</button>
+          <button className="cm-btn cm-primary" onClick={submit}>다음</button>
         </div>
       </div>
     </>
