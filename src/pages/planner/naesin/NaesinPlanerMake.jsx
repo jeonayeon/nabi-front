@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
  */
 
 /* ---------- 더미 데이터 ---------- */
-const CHIP_LIST = [
+const Subject_List = [
   { background: "#d98fa8", chip: "국어" },
   { background: "#a99bd6", chip: "영어" },
   { background: "#8aa3d9", chip: "수학" },
@@ -23,6 +23,7 @@ const BADGE_LIST = [
   { badge: "영어 3.0등급 → 2.5등급" },
   { badge: "수학 2.6등급 → 2.0등급" },
 ];
+
 
 export default function NaesinPlanerMake() {
   const navigate = useNavigate();
@@ -73,8 +74,8 @@ export default function NaesinPlanerMake() {
         <div className="cm-card">
           <div className="cm-section-title">이번 플랜에 넣을 과목</div>
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-            {CHIP_LIST.map((it, i) => (
-              <div key={i} className="cm-chip cm-on">
+            {Subject_List.map((it, i) => (
+              <div key={i} className="cm-chip cm-on" value={it.chip}>
                 <span className="cm-dot" style={{ background: it.background }}></span>
                 {it.chip}
               </div>
