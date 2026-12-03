@@ -239,7 +239,7 @@ export default function App() {
         <Route path="/jokbo" element={<Jokbo />} />
         <Route path="/mypage" element={<MyPage />}>
           <Route index element={<Navigate to="/mypage/profile" replace />} />
-          <Route path="profile" element={<MyPageProfile />} />
+          <Route path="/mypage/profile" element={<MyPageProfile />} />
           <Route path="grade" element={<MyPageGrade />} />
           <Route path="gradeReg" element={<MyPageGradeReg />} />
           <Route path="exam" element={<MyPageExam />} />
