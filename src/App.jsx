@@ -140,6 +140,7 @@ import AdminNoticeEdit from './pages/admin/notice/AdminNoticeEdit';
 import AdminNotificationList from './pages/admin/notifications/AdminNotificationList';
 import AdminNotificationWrite from './pages/admin/notifications/AdminNotificationWrite';
 import AdminNotificationDetail from './pages/admin/notifications/AdminNotificationDetail';
+import ConnectionTest from './pages/ConnectionTest';
 
 /**
  * 라우트 — 정의서 「화면 목록 (front url)」 탭 기준
@@ -150,6 +151,8 @@ import AdminNotificationDetail from './pages/admin/notifications/AdminNotificati
 export default function App() {
   return (
     <Routes>
+      <Route path="/connection-test" element={<ConnectionTest />} />
+
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<Login />} />
         <Route path="/findId" element={<FindId />} />
