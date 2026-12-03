@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { kaxios } from '../../config'
 import Modal from '../../components/common/Modal';
+
+
 
 /**
  * 회원가입 1단계 (이메일 인증)
  * URL: /join
- * 정의서: 정회_로그인·회원가입 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
 /* ---------- 더미 데이터 ---------- */
@@ -15,6 +16,7 @@ const CARD_LIST = [
   { hasSpan: true, hasDesc: false, text: "개인정보 처리방침 동의" },
   { hasSpan: false, hasDesc: true, text: "마케팅 정보 수신 동의" },
 ];
+
 
 /* 팝업: ✕ 마케팅 정보 수신 약관 제1조 (목적) 이벤트 · 할인 소식 같은 광 */
 function PopupModal({ onClose }) {
@@ -36,9 +38,100 @@ function PopupModal({ onClose }) {
   );
 }
 
+
+
+
+
+
 export default function Join() {
-  const navigate = useNavigate();
-  const [modal, setModal] = useState(null); // 열린 팝업 이름
+
+  const [profile, setProfile] = useState(null)
+  const [name, setName] = useState('')
+  const [id, setId] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  
+  const fileRef = useRef(null)
+  const imgRef = useRef(null)
+
+  const navigate = useNavigate()
+
+  const [modal, setModal] = useState(null)
+
+
+
+  // 1. 회원가입 제출 함수
+  const submit = (e) => {
+      e.preventDefault()
+
+      let formData = new FormData()
+      formData.append("profile", profile)
+      formData.append("name", name)
+      formData.append("id", id)
+      formData.append("email", email)
+      formData.append("password", password)
+
+      kaxios(null, null).post("/join", formData)
+          .then(res=> {
+              if(res.data === true) {
+                  navigate("/login")
+              }
+          }).catch(err=> {
+            console.log(err)
+          })
+  }
+
+
+  // 2. 아이디 중복 확인
+  const checkId = (e) => {
+    e.preventDefault()
+
+    kaxios(null, null).post("/doubleId", null,
+        {
+          params: {id}
+        }
+    ).then(res=> {
+        if(res.data === true) {
+          alert("이미 사용 중인 아이디입니다.")
+        } else {
+          alert("사용 가능한 아이디입니다.")
+        }
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+
+  // 3. 이메일 인증 
+  const verifyEmail = (e) => {
+    e.preventDefault()
+
+    kaxios(null, null).post("/verifyEmail", null, 
+      {
+        params: {email}
+      }
+    ).then(res=> {
+      if(res.data === true) {
+        alert("이메일 인증에 성공했습니다.")
+      } else {
+        alert("이메일 인증에 실패했습니다.")
+      }
+    }).catch(err=> {
+      console.log(err)
+    })
+
+  }
+
+
+  // 4. 프로필 사진을 넣으면 바꿔주는 함수
+
+
+
+
+
+
+
+
   return (
     <>
       <div className="cm-authwrap" style={{ maxWidth: "480px" }}>
@@ -68,38 +161,59 @@ export default function Join() {
           </div>
           <div style={{ marginTop: "18px" }}>
             <h1 style={{ fontSize: "22px", marginBottom: "18px" }}>기본 정보 입력</h1>
+           
+
+            {/* 1. 프로필 사진 */}
             <div style={{ textAlign: "center", marginBottom: "18px" }}>
               <div style={{ width: "68px", height: "68px", borderRadius: "16px", background: "var(--info-bg)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "30px", margin: "0 auto 8px", color: "var(--muted)" }}>
                 👤
               </div>
               <span className="cm-muted">프로필 사진 (선택)</span>
             </div>
+           
+           
+            {/* 2. 이름 */}
             <b style={{ display: "block", marginBottom: "6px" }}>이름</b>
-            {' '}
-            <input className="cm-input" placeholder="홍길동" style={{ marginBottom: "16px" }} />
-            {' '}
+            <input className="cm-input" placeholder="홍길동" style={{ marginBottom: "16px" }} 
+                    type="text" name="name" required onChange={(e)=>SetName(e.target.value)} />
+
+
+            {/* 3. 아이디 */}
             <b style={{ display: "block", marginBottom: "6px" }}>아이디</b>
             <div style={{ display: "flex", gap: "8px" }}>
-              <input className="cm-input" placeholder="영문, 숫자 포함 4~16자" style={{ flex: 1 }} />
-              <button className="cm-btn cm-btn-outline" style={{ whiteSpace: "nowrap" }}>중복확인</button>
+              <input className="cm-input" placeholder="영문, 숫자 포함 4~16자" style={{ flex: 1 }} 
+                      type="text" name="id" required onChange={(e)=>setId(e.target.value)} />
+              <button className="cm-btn cm-btn-outline" style={{ whiteSpace: "nowrap" }} onClick={checkId}>중복확인</button>
             </div>
+
+
+            {/* 4. 이메일 */}
             <div className="cm-auth-idmsg"></div>
             <div style={{ height: "16px" }}></div>
             <b style={{ display: "block", marginBottom: "6px" }}>이메일</b>
             <div style={{ marginBottom: "16px" }}>
               <div style={{ display: "flex", gap: "8px" }}>
-                <input className="cm-input" placeholder="example@email.com" style={{ flex: 1 }} defaultValue="" />
-                <button className="cm-btn cm-btn-outline" style={{ whiteSpace: "nowrap" }}>인증번호 전송</button>
+                <input className="cm-input" placeholder="example@email.com" style={{ flex: 1 }} defaultValue="" 
+                        type="text" name="email" required onChange={(e)=>setEmail(e.target.value)} />
+                <button className="cm-btn cm-btn-outline" style={{ whiteSpace: "nowrap" }} onClick={verifyEmail}>인증번호 전송</button>
               </div>
               <div></div>
             </div>
+
+
+            {/* 5. 비밀번호 */}
             <b style={{ display: "block", marginBottom: "6px" }}>비밀번호</b>
-            {' '}
-            <input className="cm-input" placeholder="8~20자, 영문·숫자·특수문자 포함" style={{ marginBottom: "16px" }} type="password" />
-            {' '}
+            &nbsp;
+            <input className="cm-input" placeholder="8~20자, 영문·숫자·특수문자 포함" style={{ marginBottom: "16px" }} 
+                  type="password" name="password" onChange={(e)=>setPassword(e.target.value)} />
+            &nbsp;
             <b style={{ display: "block", marginBottom: "6px" }}>비밀번호 확인</b>
-            {' '}
+            &nbsp;
             <input className="cm-input" placeholder="비밀번호를 다시 입력하세요" style={{ marginBottom: "18px" }} type="password" />
+
+
+
+            {/* 6. 약관동의 */}
             <div className="cm-card" style={{ background: "var(--info-bg)", border: "none", padding: "14px", marginBottom: "18px" }}>
               <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 650, marginBottom: "8px" }}>
                 <input type="checkbox" />
@@ -122,14 +236,22 @@ export default function Join() {
                 </div>
               ))}
             </div>
-            <button className="cm-btn cm-primary" style={{ width: "100%", marginBottom: "14px" }} onClick={() => navigate('/join/school')}>다음 단계</button>
+
+
+            <button className="cm-btn cm-primary" style={{ width: "100%", marginBottom: "14px" }} >다음 단계</button>
+            
+            
             <div style={{ textAlign: "center", fontSize: "15px" }}>
-              이미 계정이 있으신가요?{' '}
+              이미 계정이 있으신가요?&nbsp;
               <span className="cm-small-link" style={{ color: "var(--accent-text)" }} onClick={() => navigate('/login')}>로그인</span>
             </div>
+
+
           </div>
         </div>
       </div>
+
+
       {modal === 'PopupModal' && <PopupModal onClose={() => setModal(null)} />}
     </>
   );
