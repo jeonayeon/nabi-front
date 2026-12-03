@@ -6,8 +6,14 @@ export const tokenAtom = atomWithStorage(
     createJSONStorage(()=>sessionStorage)
 );
 
-export const userAtom = atomWithStorage(
+export const memberAtom = atomWithStorage(
     'member',
+    null,
+    createJSONStorage(()=>sessionStorage)
+);
+
+export const naesinMake1 = atomWithStorage(
+    'naesinMake1',
     null,
     createJSONStorage(()=>sessionStorage)
 );
