@@ -1,0 +1,15 @@
+/**
+ * 고객센터 — cc-
+ */
+.cc-acc{border-bottom:1px solid var(--cm-line)}
+.cc-acc:last-child{border-bottom:0}
+.cc-acc>button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border:0;background:none;cursor:pointer;text-align:left;font-size:15px}
+.cc-acc>button:hover{background:var(--cm-soft)}
+.cc-acc>button .cc-sign{font-size:20px;line-height:1;color:var(--cm-muted)}
+.cc-acc .cc-acc-body{padding:0 18px 16px;color:var(--cm-muted);font-size:14.5px}
+.cc-acc.cm-open>button:where(.cm-screen *, .cm-lock-card *){font-weight:700}
+.cc-q-mark{font-weight:700;margin-right:4px}
+.cc-terms-body{line-height:1.9;font-size:14.5px;white-space:pre-line}
+.cc-thread{border-left:2px solid var(--cm-line);padding-left:14px;display:flex;flex-direction:column;gap:12px}
+.cc-answer{background:var(--cm-soft);border-radius:8px;padding:12px 14px;font-size:14.5px}
+.cc-answer .cc-who{font-weight:700}

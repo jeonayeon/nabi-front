@@ -1,0 +1,6 @@
+/**
+ * 학습 기록 — rec-
+ */
+#cm-view .rec-wrap{padding:22px 28px 28px;}
+#cm-view .rec-wrap .cm-tabbar{margin-top:0;}
+#cm-view .rec-wrap > .cm-card:where(:not(.cm-screen *, .cm-lock-card *)),#cm-view .rec-wrap .cm-card:where(:not(.cm-screen *, .cm-lock-card *)){box-shadow:none;}

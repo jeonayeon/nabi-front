@@ -1,0 +1,17 @@
+/**
+ * 레벨테스트 — lt-
+ */
+.lt-card{display:flex;align-items:center;gap:16px;}
+.cm-row:has(.lt-card):where(:not(.cm-screen *, .cm-lock-card *)){align-items:stretch!important;}
+.cm-row:has(.lt-card)>.cm-col:where(:not(.cm-screen *, .cm-lock-card *)){display:flex;flex-direction:column;}
+.cm-row:has(.lt-card)>.cm-col>.cm-card:last-child:where(:not(.cm-screen *, .cm-lock-card *)){flex:1;margin-bottom:0;}
+.lt-home{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.lt-pick{display:flex;flex-direction:column;gap:8px;padding:24px;margin:0!important;}
+.lt-pick-ic{width:40px;height:40px;border-radius:12px;background:var(--pt-l);color:var(--pt-d);display:flex;align-items:center;justify-content:center;margin-bottom:4px;}
+.lt-pick-ic svg{width:20px;height:20px;}
+.lt-pick>b{font-size:17px;}
+.lt-pick>p{margin:0;font-size:14px;}
+.lt-pick-meta{margin:4px 0 12px;padding:0;list-style:none;font-size:13px;color:var(--muted);}
+.lt-pick-meta li{padding:2px 0;}
+.lt-pick-meta li::before{content:"·";margin-right:6px;color:var(--pt);font-weight:700;}
+.lt-pick .cm-btn:where(:not(.cm-screen *, .cm-lock-card *)){align-self:flex-start;margin-top:auto;}

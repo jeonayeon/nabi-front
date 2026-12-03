@@ -1,0 +1,28 @@
+/**
+ * 요금제 — mb-
+ */
+.cm-screen .mb-cmp-col.mb-cmp-free{background:#fff!important;}
+.cm-screen .mb-cmp-col.mb-cmp-prem{border:1.5px solid var(--cm-pt)!important;}
+.cm-screen .mb-feat-legend{background:#fff!important;border:1px solid var(--cm-line);}
+.mb-compare{margin-top:8px}
+.mb-cmp-grid{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.mb-cmp-col{display:flex;flex-direction:column}
+.mb-cmp-head{height:212px;display:flex;flex-direction:column;gap:8px;padding:22px 22px 20px;box-sizing:border-box}
+.mb-cmp-head .cm-btn:where(.cm-screen *, .cm-lock-card *){margin-top:auto}
+.mb-cmp-head .mb-amount{font-size:26px;font-weight:700;line-height:1.2}
+.mb-cmp-cell{height:52px;display:flex;align-items:center;gap:8px;padding:0 22px;font-size:14px;box-sizing:border-box;border-top:1px solid var(--cm-line)}
+.mb-cmp-feat{background:var(--cm-white);border:1.5px solid var(--cm-line-d);border-radius:18px;overflow:hidden}
+.mb-cmp-feat .mb-cmp-head{gap:6px}
+.mb-feat-title{font-size:18px;font-weight:700;color:var(--cm-ink)}
+.mb-feat-legend{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:var(--cm-soft);border-radius:10px;font-size:12.5px;color:var(--cm-muted)}
+.mb-feat-legend span{display:flex;align-items:center;gap:8px}
+.mb-dot{width:9px;height:9px;border-radius:5px;background:var(--cm-line-d);flex:none}
+.mb-dot.mb-dot-p{background:var(--cm-pt)}
+.mb-cmp-feat .mb-cmp-cell{font-weight:700;color:var(--cm-ink);gap:10px}
+.mb-feat-ico{width:28px;height:28px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:var(--cm-soft);color:var(--cm-ink)}
+.mb-cmp-free{background:var(--cm-soft);border:1.5px solid var(--cm-line-d);border-radius:18px;overflow:hidden}
+.mb-cmp-free .mb-cmp-cell{color:var(--cm-muted)}
+.mb-cmp-prem{position:relative;background:var(--cm-white);border:1.5px solid var(--cm-ink);border-radius:18px;box-shadow:0 16px 36px -20px rgba(31,33,37,.4)}
+.mb-cmp-prem .mb-cmp-head{background:var(--cm-pt-l);border-radius:16px 16px 0 0}
+.mb-cmp-check{flex:none;color:var(--cm-pt)}
+.mb-cmp-ribbon{position:absolute;top:-12px;right:20px;z-index:1;background:var(--cm-pt);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 11px}
