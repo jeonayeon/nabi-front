@@ -1,7 +1,10 @@
+import { useState } from 'react';
+
 /**
  * 오답·출제 경향
  * URL: /jokbo?tab=trend
  * 정의서: 아연_족보 탭
+ * 출제 경향 / 오답 경향 전환은 같은 API에 mode(EXAM / WRONG)만 바꿔 보내요.
  * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
@@ -107,13 +110,151 @@ const LEGEND_LIST_2 = [
   { background: "rgb(63, 165, 133)", text: "나머지정리로 미지수 구하기", num: "25%" },
 ];
 
-export default function JokboTrend() {
+/* ---------- 오답 경향 더미 데이터 ---------- */
+const WRONG_SUMMARY = {
+  enough: true, // 답 있는 시험지가 충분한지 · false면 "시험지 올리기" 안내가 보여요
+  paperCnt: 42,
+  studentCnt: 128,
+  topWrongType: "판별식 조건",
+  topWrongRate: 61,
+  nextExam: "2학기 기말",
+  nextExamDate: "11월 20일",
+};
+const WEAK_TYPE_LIST = [
+  { name: "판별식 조건 (서로 다른 두 실근)", rate: 61, why: "\"서로 다른\"인데 D ≥ 0으로 풂" },
+  { name: "이차함수 최대 · 최소", rate: 54, why: "범위 끝값을 안 따짐" },
+  { name: "복소수 거듭제곱 성질", rate: 48, why: "i⁴ 주기를 잘못 셈" },
+  { name: "다항식 나머지정리", rate: 43, why: "나누는 식의 근을 잘못 넣음" },
+];
+const WRONG_QUESTION_LIST = [
+  { q: "2025 2학기 기말 13번", unit: "판별식 · 객관식", rate: 68, pick: "③", pickRate: 41, why: "중근일 때도 포함해서 고름" },
+  { q: "2025 2학기 기말 서술 2", unit: "이차방정식 활용", rate: 59, pick: "감점", pickRate: 37, why: "길이가 양수라는 조건을 안 씀" },
+  { q: "2024 2학기 기말 17번", unit: "이차함수", rate: 55, pick: "⑤", pickRate: 29, why: "꼭짓점을 범위 밖에서 골라 최댓값으로 씀" },
+];
+const MISTAKE_LIST = [
+  { title: "\"서로 다른\"을 놓침", type: "판별식", ex: "D ≥ 0 으로 풀어 중근까지 포함", fix: "\"서로 다른 두 실근\"이면 D > 0 · 문제에 밑줄부터" },
+  { title: "범위 끝값을 안 봄", type: "이차함수 최대 · 최소", ex: "꼭짓점만 보고 최댓값을 정함", fix: "꼭짓점이 범위 안인지 → 양 끝값과 비교" },
+  { title: "조건을 답에 안 씀", type: "서술형", ex: "길이 x > 0 조건 빠뜨려 감점", fix: "문제 조건을 첫 줄에 적고 마지막에 확인" },
+];
+
+/* 오답 경향 화면 */
+function WrongTrend({ onUpload }) {
+  const w = WRONG_SUMMARY;
+  if (!w.enough) {
+    return (
+      <div className="cm-empty-box">
+        <b style={{ color: "var(--cm-ink)" }}>아직 이 과목 시험지가 {w.paperCnt}장이라 경향을 보기 어려워요</b>
+        <p className="cm-small" style={{ marginTop: "4px" }}>우리 학교 시험지를 올리면 50P를 드려요 · 모이면 바로 분석해 드릴게요</p>
+        <div style={{ marginTop: "14px" }}>
+          <button className="cm-btn cm-primary cm-sm" type="button" onClick={onUpload}>시험지 올리기</button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="cm-stats">
+        <div className="cm-stat">
+          <span className="cm-k">모은 시험지</span>
+          <span className="cm-v">{w.paperCnt}장</span>
+          <span className="cm-s">최근 3년</span>
+        </div>
+        <div className="cm-stat">
+          <span className="cm-k">참여 학생</span>
+          <span className="cm-v">{w.studentCnt}명</span>
+          <span className="cm-s">익명</span>
+        </div>
+        <div className="cm-stat cm-pop">
+          <span className="cm-k">가장 많이 틀린 유형</span>
+          <span className="cm-v">{w.topWrongType}</span>
+          <span className="cm-s">오답률 {w.topWrongRate}%</span>
+        </div>
+        <div className="cm-stat">
+          <span className="cm-k">다음 시험</span>
+          <span className="cm-v">{w.nextExam}</span>
+          <span className="cm-s">{w.nextExamDate}</span>
+        </div>
+      </div>
+      <div className="cm-cols jb-cols">
+        <section className="cm-card cm-strong">
+          <div className="cm-card-head">
+            <h2>취약 유형 순위</h2>
+            <span className="cm-tiny cm-muted">오답률 높은 순</span>
+          </div>
+          <div className="jb-bars">
+            {WEAK_TYPE_LIST.map((it, i) => (
+              <div key={it.name} className="jb-weak">
+                <div className="cm-between" style={{ flexWrap: "nowrap" }}>
+                  <span>
+                    <span className="cm-hand cm-red" style={{ fontSize: "18px", marginRight: "6px" }}>{i + 1}</span>
+                    <b>{it.name}</b>
+                  </span>
+                  <span className="cm-num cm-bold">{it.rate}%</span>
+                </div>
+                <span className="cm-track">
+                  <i className="cm-red" style={{ width: `${it.rate}%` }}></i>
+                </span>
+                <span className="cm-tiny cm-muted">왜 틀리나 · {it.why}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="cm-card cm-strong">
+          <div className="cm-card-head">
+            <h2>오답률 높은 문제</h2>
+            <span className="cm-tiny cm-muted">많이 고른 오답</span>
+          </div>
+          <div className="cm-list jb-bars">
+            {WRONG_QUESTION_LIST.map((it) => (
+              <div key={it.q} className="jb-wq">
+                <div className="cm-between" style={{ flexWrap: "nowrap" }}>
+                  <span>
+                    <b>{it.q}</b>{' '}
+                    <span className="cm-tag">{it.unit}</span>
+                  </span>
+                  <span className="cm-small" style={{ whiteSpace: "nowrap" }}>
+                    오답 <b className="cm-red">{it.rate}%</b>
+                  </span>
+                </div>
+                <div className="jb-wq-pick">
+                  <span className="cm-badge cm-b-bad">{it.pick} {it.pickRate}%</span>
+                  <span className="cm-small">{it.why}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+      <section className="cm-card cm-strong">
+        <div className="cm-card-head">
+          <h2>자주 하는 실수</h2>
+          <span className="cm-tiny cm-muted">틀린 답안을 묶어 정리했어요</span>
+        </div>
+        <div className="cm-grid3">
+          {MISTAKE_LIST.map((it) => (
+            <div key={it.title} className="jb-mistake">
+              <span className="cm-tag">{it.type}</span>
+              <b>{it.title}</b>
+              <p className="cm-small cm-muted">예) {it.ex}</p>
+              <p className="jb-fix">
+                <b>이렇게 고쳐요</b> {it.fix}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
+
+export default function JokboTrend({ onUpload }) {
+  const [mode, setMode] = useState('EXAM'); // EXAM 출제 경향 / WRONG 오답 경향
   return (
     <>
       <div className="cm-stack">
         <div className="cm-seg" role="tablist">
-          <button aria-selected="true" className="cm-on" role="tab" type="button">출제 경향</button>
-          <button aria-selected="false" role="tab" type="button">오답 경향</button>
+          <button aria-selected={mode === 'EXAM'} className={mode === 'EXAM' ? 'cm-on' : ''} role="tab" type="button" onClick={() => setMode('EXAM')}>출제 경향</button>
+          <button aria-selected={mode === 'WRONG'} className={mode === 'WRONG' ? 'cm-on' : ''} role="tab" type="button" onClick={() => setMode('WRONG')}>오답 경향</button>
         </div>
         <div className="cm-card cm-strong cm-tight cm-row">
           <span className="cm-row" style={{ gap: "6px", marginRight: "4px" }}>
@@ -136,6 +277,10 @@ export default function JokboTrend() {
           </span>
           <span className="cm-tiny cm-muted">최근 3년 · 시험 6회 기준</span>
         </div>
+        {mode === 'WRONG' ? (
+          <WrongTrend onUpload={onUpload} />
+        ) : (
+        <>
         <div className="cm-stats">
           <div className="cm-stat">
             <span className="cm-k">분석한 시험</span>
@@ -386,6 +531,8 @@ export default function JokboTrend() {
             </div>
           </section>
         </div>
+        </>
+        )}
       </div>
     </>
   );

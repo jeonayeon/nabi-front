@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import PremiumLock from '../../components/common/PremiumLock';
 /**
@@ -86,7 +86,29 @@ function ConfirmModal({ onClose }) {
     </>
   );
 }
-
+/* 학교별 결과 캡처 업로드 */
+function ResultCapture() {
+  const inputRef = useRef(null);
+  const [fileName, setFileName] = useState('');
+  return (
+    <div className="cm-field">
+      <span className="cm-label">
+        결과 캡처{' '}
+        <span className="cm-tiny cm-muted">이 학교 조회 화면 · 확인 후 바로 지워요</span>
+      </span>
+      <div className="cm-dropzone cm-inline" role="button" tabIndex="0"
+           onClick={() => inputRef.current?.click()}>
+        <div>
+          <b>{fileName || '조회 화면 캡처 올리기'}</b>
+          <div className="cm-small cm-muted">{fileName ? '다시 누르면 바꿀 수 있어요' : '이미지 1장'}</div>
+        </div>
+        <span className="cm-btn cm-sm cm-dark">{fileName ? '바꾸기' : '캡처 올리기'}</span>
+      </div>
+      <input ref={inputRef} accept="image/*" hidden type="file"
+             onChange={(e) => setFileName(e.target.files?.[0]?.name || '')} />
+    </div>
+  );
+}
 const IS_PREMIUM = true; // 더미 — 헤더 정보 API의 membership으로 바꾸세요
 
 export default function ConsultResult() {
@@ -206,6 +228,7 @@ export default function ConsultResult() {
                     </div>
                   </div>
                 </div>
+                <ResultCapture />
                 <label className="cm-check">
                   <input defaultChecked type="checkbox" />
                   이 학교에 등록할 거예요
@@ -270,6 +293,7 @@ export default function ConsultResult() {
                     </div>
                   </div>
                 </div>
+                <ResultCapture />
                 <label className="cm-check">
                   <input type="checkbox" />
                   이 학교에 등록할 거예요
@@ -278,19 +302,9 @@ export default function ConsultResult() {
               <section className="cm-card cm-stack cm-s12">
                 <div className="cm-between">
                   <div>
-                    <h2 className="cm-sec-title">결과 확인 자료</h2>
-                    <p className="cm-tiny cm-muted">합격 · 불합격 조회 화면 캡처 · 확인 후 바로 지워요</p>
+                    <h2 className="cm-sec-title">제출 동의</h2>
+                    <p className="cm-tiny cm-muted">캡처는 학교마다 위에서 올려 주세요 · 확인 후 바로 지워요</p>
                   </div>
-                </div>
-                <div>
-                  <div className="cm-dropzone cm-inline" role="button" tabIndex="0">
-                    <div>
-                      <b>조회 화면 캡처 올리기</b>
-                      <div className="cm-small cm-muted">이미지 1장</div>
-                    </div>
-                    <span className="cm-btn cm-sm cm-dark">캡처 올리기</span>
-                  </div>
-                  <input accept="image/*" hidden type="file" />
                 </div>
                 <label className="cm-check">
                   <input defaultChecked type="checkbox" />
