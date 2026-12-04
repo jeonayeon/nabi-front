@@ -9,7 +9,6 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 
 /* 화면 상태: privacy */
 function TermsPrivacy() {
-  const navigate = useNavigate();
   return (
     <>
       <div className="cm-root cm-area cm-screen">
@@ -48,7 +47,6 @@ function TermsPrivacy() {
 }
 
 export default function Terms() {
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const view = params.get('type') === 'PRIVACY' ? 'privacy' : 'main'; // ?type=TERMS | PRIVACY
   if (view === 'privacy') return <TermsPrivacy />;
