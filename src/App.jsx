@@ -83,7 +83,6 @@ import MyPageNotiSetting from './pages/mypage/MyPageNotiSetting';
 import MyPageInquiry from './pages/mypage/MyPageInquiry';
 import MyPageInquiryDetail from './pages/mypage/MyPageInquiryDetail';
 import MyPageWithdraw from './pages/mypage/MyPageWithdraw';
-import MyPageData from './pages/mypage/MyPageData';
 import Membership from './pages/membership/Membership';
 import Checkout from './pages/membership/Checkout';
 import ConsultSetup from './pages/consult/ConsultSetup';
@@ -240,7 +239,7 @@ export default function App() {
         <Route path="/jokbo" element={<Jokbo />} />
         <Route path="/mypage" element={<MyPage />}>
           <Route index element={<Navigate to="/mypage/profile" replace />} />
-          <Route path="profile" element={<MyPageProfile />} />
+          <Route path="/mypage/profile" element={<MyPageProfile />} />
           <Route path="grade" element={<MyPageGrade />} />
           <Route path="gradeReg" element={<MyPageGradeReg />} />
           <Route path="exam" element={<MyPageExam />} />
@@ -254,7 +253,6 @@ export default function App() {
           <Route path="inquiry" element={<MyPageInquiry />} />
           <Route path="inquiry/:inquiryNum" element={<MyPageInquiryDetail />} />
           <Route path="withdraw" element={<MyPageWithdraw />} />
-          <Route path="data" element={<MyPageData />} />
         </Route>
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Navigate to="/admin/dashboard" replace />} />

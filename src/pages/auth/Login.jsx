@@ -5,6 +5,11 @@ import { useSetAtom } from "jotai/react"
 import { useNavigate } from 'react-router-dom'
 
 
+/**
+ * 로그인
+ * URL: /login
+ */
+
 
 export default function Login() {
 
@@ -30,13 +35,20 @@ export default function Login() {
           .then(res=> {
             setToken(res.headers.authorization)  // header => accessToken 저장
             setUser(res.data)  // body => 사용자 정보 저장
-            navigate("/")
+            navigate("/today")
           }).catch(err=> {
             console.log(err)
           })
   }
 
 
+  // 2. 로그아웃  => myPageSider에서 구현
+  // const logout = () => {
+  //     setUser(null)
+  //     setToken(null)                    // Jotai의 sessionStorage에 있는 accessToken 제거
+  //     kaxios(null, null).get("/logout") // 백엔드에 쿠키(refreshToken) 삭제 요청
+  //     navigate("/")
+  // }
 
 
 

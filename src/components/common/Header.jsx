@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAtomValue } from 'jotai'
+import { tokenAtom } from '../../atoms';
+
+
 
 /**
  * 공통 헤더 — 정의서: 정회_헤더 탭
@@ -7,6 +11,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
  * - 메뉴 활성 표시는 주소로 정함, 알림 창은 종 아이콘을 누르면 열고 닫음
  */
 const HEADER_INFO = { nickname: '공부하는고1', profileImg: null, point: 3200, unreadCnt: 4, membership: 'PREMIUM' }; // 더미 (GET ${url}/common/headerInfo)
+
+
 
 const NAV_MATCH = {
   today: ['/today'],
@@ -18,118 +24,187 @@ const NAV_MATCH = {
   consult: ['/consult'],
 };
 
+
+// UserLayout.jsx도 맞춰서 바꿔야 함
+
 export default function Header({ guest = false }) {
-  const navigate = useNavigate();
+
   const { pathname } = useLocation();
   const [notifOpen, setNotifOpen] = useState(false);
   const navCls = (key) => 'cm-navitem' + (NAV_MATCH[key].some((p) => pathname.startsWith(p)) ? ' cm-on' : '');
+  const navigate = useNavigate();
+
+  // 로그인 여부를 헤더에서 직접 확인해서 해당하는 케이스로 보낸다
+  const accessToken = useAtomValue(tokenAtom)
+  const isLogin = !!accessToken
+
+
+
   return (
-    <header id="cm-app-header">
-      <div style={{ display: "flex", alignItems: "center" }}>
-        <div className="cm-hd-logo" style={{ cursor: "pointer" }} onClick={() => navigate('/')}>
-          <svg aria-hidden="true" className="cm-hd-logo-mark" height="30" viewBox="0 0 48 48" width="30">
-            <path d="M24 14c-4.5-4-11-5.5-18.5-4.8v26c7.5-.7 14 .8 18.5 4.8z" fill="#C66450" />
-            <path d="M24 14c4.5-4 11-5.5 18.5-4.8v26c-7.5-.7-14 .8-18.5 4.8z" fill="#E5806C" />
-            <path d="M10 15.5c3.6-.2 6.8.4 9.6 1.8M10 21c3.6-.2 6.8.4 9.6 1.8M10 26.5c3.6-.2 6.8.4 9.6 1.8" opacity=".6" stroke="#fff" strokeLinecap="round" strokeWidth="1.8" />
-            <path d="M38 15.5c-3.6-.2-6.8.4-9.6 1.8M38 21c-3.6-.2-6.8.4-9.6 1.8" opacity=".7" stroke="#fff" strokeLinecap="round" strokeWidth="1.8" />
-            <path d="M24 14l-2.6-6M24 14l2.6-6" stroke="#C66450" strokeLinecap="round" strokeWidth="2.2" />
-            <circle cx="21" cy="6.8" fill="#C66450" r="2" />
-            <circle cx="27" cy="6.8" fill="#E5806C" r="2" />
-          </svg>
-          나비
+
+    <>
+      {!isLogin && (
+        <header id="cm-app-header">
+
+            {/* 1. 로고 */}
+            <div className="cm-hd-logo" style={{ cursor: "pointer" }} onClick={() => navigate('/')}>
+              <svg aria-hidden="true" className="cm-hd-logo-mark" height="30" viewBox="0 0 48 48" width="30">
+                <path d="M24 14c-4.5-4-11-5.5-18.5-4.8v26c7.5-.7 14 .8 18.5 4.8z" fill="#C66450" />
+                <path d="M24 14c4.5-4 11-5.5 18.5-4.8v26c-7.5-.7-14 .8-18.5 4.8z" fill="#E5806C" />
+                <path d="M10 15.5c3.6-.2 6.8.4 9.6 1.8M10 21c3.6-.2 6.8.4 9.6 1.8M10 26.5c3.6-.2 6.8.4 9.6 1.8" opacity=".6" stroke="#fff" strokeLinecap="round" strokeWidth="1.8" />
+                <path d="M38 15.5c-3.6-.2-6.8.4-9.6 1.8M38 21c-3.6-.2-6.8.4-9.6 1.8" opacity=".7" stroke="#fff" strokeLinecap="round" strokeWidth="1.8" />
+                <path d="M24 14l-2.6-6M24 14l2.6-6" stroke="#C66450" strokeLinecap="round" strokeWidth="2.2" />
+                <circle cx="21" cy="6.8" fill="#C66450" r="2" />
+                <circle cx="27" cy="6.8" fill="#E5806C" r="2" />
+              </svg>
+              나비
+            </div>
+
+            {/* 2. 필터 */}
+            <nav className="cm-lpnav">{/* 랜딩에서만 보이는 메뉴(CSS가 숨김) */}
+              <a>주요 기능</a>
+              <a>고민 해결</a>
+              <a>이용 방법</a>
+              <a>후기</a>
+            </nav>
+
+            <div className="cm-headright" >
+              {/* 3. 로그인/회원가입 */}
+              <div className="cm-headright" id="cm-head-right-guest">
+                <button className="cm-btn cm-sm hd-login" onClick={() => navigate('/login')}>로그인</button>
+                <button className="cm-btn cm-sm hd-start" onClick={() => navigate('/join')}>무료로 시작하기</button>
+              </div>
+            </div>
+
+        </header>
+      )}
+
+
+
+
+
+      {isLogin && (
+      <header id="cm-app-header">
+        <div style={{ display: "flex", alignItems: "center" }}>
+
+          {/* 1. 로고 */}
+          <div style={{ display: "flex", alignItems: "center" }}>
+            <div className="cm-hd-logo" style={{ cursor: "pointer" }} onClick={() => navigate('/')}>
+              <svg aria-hidden="true" className="cm-hd-logo-mark" height="30" viewBox="0 0 48 48" width="30">
+                <path d="M24 14c-4.5-4-11-5.5-18.5-4.8v26c7.5-.7 14 .8 18.5 4.8z" fill="#C66450" />
+                <path d="M24 14c4.5-4 11-5.5 18.5-4.8v26c-7.5-.7-14 .8-18.5 4.8z" fill="#E5806C" />
+                <path d="M10 15.5c3.6-.2 6.8.4 9.6 1.8M10 21c3.6-.2 6.8.4 9.6 1.8M10 26.5c3.6-.2 6.8.4 9.6 1.8" opacity=".6" stroke="#fff" strokeLinecap="round" strokeWidth="1.8" />
+                <path d="M38 15.5c-3.6-.2-6.8.4-9.6 1.8M38 21c-3.6-.2-6.8.4-9.6 1.8" opacity=".7" stroke="#fff" strokeLinecap="round" strokeWidth="1.8" />
+                <path d="M24 14l-2.6-6M24 14l2.6-6" stroke="#C66450" strokeLinecap="round" strokeWidth="2.2" />
+                <circle cx="21" cy="6.8" fill="#C66450" r="2" />
+                <circle cx="27" cy="6.8" fill="#E5806C" r="2" />
+              </svg>
+              나비
+            </div>
+          </div>
+
+
+          {/* 2. 필터 */}
+          <nav className="cm-mainnav">
+            <div className={navCls('today')} id="cm-nav-today">
+              <Link to="/today">오늘의 학습</Link>
+            </div>
+
+            <div className={navCls('solve')} id="cm-nav-solve">
+              <a className="cm-nav-top">
+                문제풀이{' '}
+                <span className="cm-caret">▾</span>
+              </a>
+              <div className="cm-dropdown">
+                <div className="cm-dropdown-inner">
+                  <Link to="/problems/naesin/today">내신·학교 시험</Link>
+                  {' '}
+                  <Link to="/problems/jeongsi/today">수능·모의고사</Link>
+                  {' '}
+                  <Link to="/problems/general">일반</Link>
+                </div>
+              </div>
+            </div>
+
+            <div className={navCls('naesin')} id="cm-nav-naesin">
+              <Link to="/naesinPlaner/week">내신플랜</Link>
+            </div>
+
+            <div className={navCls('jeongsi')} id="cm-nav-jeongsi">
+              <Link to="/jeongsiPlaner/week">정시플랜</Link>
+            </div>
+
+            <div className={navCls('record')} id="cm-nav-record">
+              <a className="cm-nav-top">
+                학습 기록{' '}
+                <span className="cm-caret">▾</span>
+              </a>
+              <div className="cm-dropdown">
+                <div className="cm-dropdown-inner">
+                  <Link to="/records/history">풀이 내역</Link>
+                  {' '}
+                  <Link to="/records/wrong-notes">오답노트</Link>
+                  {' '}
+                  <Link to="/records/weakness">약점 분석</Link>
+                  {' '}
+                  <Link to="/records/grades">성적 분석</Link>
+                </div>
+              </div>
+            </div>
+
+            <div className={navCls('jokbo')} id="cm-nav-jokbo">
+              <a className="cm-nav-top">
+                족보{' '}
+                <span className="cm-caret">▾</span>
+              </a>
+              <div className="cm-dropdown">
+                <div className="cm-dropdown-inner">
+                  <Link to="/jokbo?tab=list">족보 목록</Link>
+                  {' '}
+                  <Link to="/jokbo?tab=owned">보유 중인 족보</Link>
+                  {' '}
+                  <Link to="/jokbo?tab=trend">오답·출제 경향</Link>
+                  {' '}
+                  <Link to="/jokbo?tab=mine">내가 올린 자료</Link>
+                </div>
+              </div>
+            </div>
+
+            <div className={navCls('consult')} id="cm-nav-consult">
+              <a className="cm-nav-top">
+                입시 컨설팅{' '}
+                <span className="cm-caret">▾</span>
+              </a>
+              <div className="cm-dropdown">
+                <div className="cm-dropdown-inner">
+                  <Link to="/consult">입시 상담</Link>
+                  {' '}
+                  <Link to="/consult/15">상담 기록</Link>
+                  {' '}
+                  <Link to="/consult/roadmap?type=susi">입시 로드맵</Link>
+                  {' '}
+                  <Link to="/consult/stats">비슷한 성적대 통계</Link>
+                  {' '}
+                  <Link to="/consult/result">합격 결과 입력</Link>
+                </div>
+              </div>
+            </div>
+          </nav>
         </div>
-        <nav className="cm-lpnav">{/* 랜딩에서만 보이는 메뉴(CSS가 숨김) */}
-          <a>주요 기능</a>
-          <a>고민 해결</a>
-          <a>이용 방법</a>
-          <a>후기</a>
-        </nav>
-        <nav className="cm-mainnav">
-          <div className={navCls('today')} id="cm-nav-today">
-            <Link to="/today">오늘의 학습</Link>
-          </div>
-          <div className={navCls('solve')} id="cm-nav-solve">
-            <a className="cm-nav-top">
-              문제풀이{' '}
-              <span className="cm-caret">▾</span>
-            </a>
-            <div className="cm-dropdown">
-              <div className="cm-dropdown-inner">
-                <Link to="/problems/naesin/today">내신·학교 시험</Link>
-                {' '}
-                <Link to="/problems/jeongsi/today">수능·모의고사</Link>
-                {' '}
-                <Link to="/problems/general">일반</Link>
-              </div>
-            </div>
-          </div>
-          <div className={navCls('naesin')} id="cm-nav-naesin">
-            <Link to="/naesinPlaner/week">내신플랜</Link>
-          </div>
-          <div className={navCls('jeongsi')} id="cm-nav-jeongsi">
-            <Link to="/jeongsiPlaner/week">정시플랜</Link>
-          </div>
-          <div className={navCls('record')} id="cm-nav-record">
-            <a className="cm-nav-top">
-              학습 기록{' '}
-              <span className="cm-caret">▾</span>
-            </a>
-            <div className="cm-dropdown">
-              <div className="cm-dropdown-inner">
-                <Link to="/records/history">풀이 내역</Link>
-                {' '}
-                <Link to="/records/wrong-notes">오답노트</Link>
-                {' '}
-                <Link to="/records/weakness">약점 분석</Link>
-                {' '}
-                <Link to="/records/grades">성적 분석</Link>
-              </div>
-            </div>
-          </div>
-          <div className={navCls('jokbo')} id="cm-nav-jokbo">
-            <a className="cm-nav-top">
-              족보{' '}
-              <span className="cm-caret">▾</span>
-            </a>
-            <div className="cm-dropdown">
-              <div className="cm-dropdown-inner">
-                <Link to="/jokbo?tab=list">족보 목록</Link>
-                {' '}
-                <Link to="/jokbo?tab=owned">보유 중인 족보</Link>
-                {' '}
-                <Link to="/jokbo?tab=trend">오답·출제 경향</Link>
-                {' '}
-                <Link to="/jokbo?tab=mine">내가 올린 자료</Link>
-              </div>
-            </div>
-          </div>
-          <div className={navCls('consult')} id="cm-nav-consult">
-            <a className="cm-nav-top">
-              입시 컨설팅{' '}
-              <span className="cm-caret">▾</span>
-            </a>
-            <div className="cm-dropdown">
-              <div className="cm-dropdown-inner">
-                <Link to="/consult">입시 상담</Link>
-                {' '}
-                <Link to="/consult/15">상담 기록</Link>
-                {' '}
-                <Link to="/consult/roadmap?type=susi">입시 로드맵</Link>
-                {' '}
-                <Link to="/consult/stats">비슷한 성적대 통계</Link>
-                {' '}
-                <Link to="/consult/result">합격 결과 입력</Link>
-              </div>
-            </div>
-          </div>
-        </nav>
-      </div>
-      {!guest && (
-  <div className="cm-headright" id="cm-head-right-user">
+
+
+
+        <div className="cm-headright" id="cm-head-right-user">
+
+
+        {/* 3. 포인트 */}
         <div className="hd-pchip" title="포인트" onClick={() => navigate('/mypage/point')}>
           <span className="hd-p">P</span>
           <span>{HEADER_INFO.point.toLocaleString()}</span>
         </div>
+
+
+        {/* 4. 알림 */}
         <div aria-label="알림" className="cm-bell" onClick={() => setNotifOpen((v) => !v)}>
           <svg aria-hidden="true" fill="none" height="17" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" viewBox="0 0 24 24" width="17">
             <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
@@ -250,20 +325,22 @@ export default function Header({ guest = false }) {
           </div>
           )}
         </div>
+
+
+        {/* 5. 프리미엄 여부 */}
         <div className="cm-premium" id="cm-premium-badge" style={{ cursor: "pointer" }} onClick={() => navigate('/mypage/membership')}>{HEADER_INFO.membership === 'PREMIUM' ? '프리미엄' : '무료'}</div>
+
+        {/* 6. 프로필 사진/이름 */}
         <div className="cm-mypage" style={{ cursor: "pointer" }} onClick={() => navigate('/mypage/profile')}>
           <div className="cm-avatar" id="cm-head-avatar"></div>
           {' '}
           <span>{HEADER_INFO.nickname}</span>
         </div>
+
       </div>
+      </header>
       )}
-      {guest && (
-  <div className="cm-headright" id="cm-head-right-guest">
-        <button className="cm-btn cm-sm hd-login" onClick={() => navigate('/login')}>로그인</button>
-        <button className="cm-btn cm-sm hd-start" onClick={() => navigate('/join')}>무료로 시작하기</button>
-      </div>
-      )}
-    </header>
+
+    </>
   );
 }

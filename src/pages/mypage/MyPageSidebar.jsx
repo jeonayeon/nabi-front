@@ -1,4 +1,8 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAtom } from 'jotai';
+import { tokenAtom, memberAtom } from "../../atoms"
+import { kaxios } from '../../config';
+
 
 /**
  * 마이페이지 왼쪽 공통 메뉴 — 정의서: 아연_마이페이지 <MyPageSidebar.jsx>
@@ -8,6 +12,20 @@ export default function MyPageSidebar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const linkCls = (path) => 'my-ms-link' + (pathname.startsWith(path) ? ' cm-on' : '');
+
+  const [token, setToken] = useAtom(tokenAtom)  
+  const [user, setUser] = useAtom(memberAtom)
+
+  // 로그아웃
+  const logout = () => {
+    setUser(null)
+    setToken(null)
+    kaxios(null, null).get("/logout") 
+    navigate("/")
+  }
+
+
+
   return (
     <aside aria-label="마이페이지 메뉴" className="my-side">
       <div className="cm-ttl">마이페이지</div>
@@ -110,14 +128,6 @@ export default function MyPageSidebar() {
       </div>
       <div>
         <div className="my-ms-group">계정</div>
-        <Link to="/mypage/data" className={linkCls('/mypage/data')}>
-          <svg aria-hidden="true" className="cm-icon" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="18">
-            <ellipse className="cm-i-fill" cx="12" cy="6" rx="7" ry="3" />
-            <path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" />
-            <ellipse cx="12" cy="6" rx="7" ry="3" />
-          </svg>
-          내 데이터 관리
-        </Link>
         <Link to="/mypage/withdraw" className={linkCls('/mypage/withdraw')}>
           <svg aria-hidden="true" className="cm-icon" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="18">
             <path className="cm-i-fill" d="M6 3h10v18H6z" />
@@ -126,14 +136,18 @@ export default function MyPageSidebar() {
           회원 탈퇴
         </Link>
       </div>
+
+
       <div style={{ borderTop: "1.5px dashed var(--cm-line)", marginTop: "10px", paddingTop: "6px" }}>
-        <button className="my-ms-link cm-out" type="button" onClick={() => navigate('/')}>
+        <button className="my-ms-link cm-out" type="button" onClick={logout}>
           <svg aria-hidden="true" className="cm-icon" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="18">
             <path d="M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4M16 17l5-5-5-5M21 12H9" />
           </svg>
           로그아웃
         </button>
       </div>
+
+
     </aside>
   );
 }
