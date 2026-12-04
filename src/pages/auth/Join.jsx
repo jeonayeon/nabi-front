@@ -243,18 +243,14 @@ export default function Join() {
 
 
             {/* 4. 이메일 */}
-            <div className="cm-auth-idmsg"></div>
-            <div style={{ height: "16px" }}></div>
             <b style={{ display: "block", marginBottom: "6px" }}>이메일</b>
-
-            <div style={{ marginBottom: "16px" }}>
-              <div style={{ display: "flex", gap: "8px" }}>
-                <input className="cm-input" placeholder="example@email.com" style={{ flex: 1 }} defaultValue="" 
-                        type="text" name="email" required onChange={(e)=>setEmail(e.target.value)} />
-                <button className="cm-btn cm-btn-outline" style={{ whiteSpace: "nowrap" }} onClick={verifyEmail}>인증번호 전송</button>
-              </div>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <input className="cm-input" placeholder="example@email.com" style={{ flex: 1 }} defaultValue="" 
+                      type="text" name="email" required onChange={(e)=>setEmail(e.target.value)} />
+              <button className="cm-btn cm-btn-outline" style={{ whiteSpace: "nowrap" }} onClick={verifyEmail}>인증번호 전송</button>
             </div>
-            <div style={{ fontSize: "13px", marginTop: "6px", color: emailMsg?.type === 'success' ? "#2563eb" : "#dc2626" }}>
+
+            <div style={{ fontSize: "13px", marginTop: "6px", marginBottom: "16px", color: emailMsg?.type === 'success' ? "#2563eb" : "#dc2626" }}>
               {emailMsg?.text}
             </div>
 
@@ -275,14 +271,13 @@ export default function Join() {
 
             {/* 5. 비밀번호 */}
             <b style={{ display: "block", marginBottom: "6px" }}>비밀번호</b>
-
             <input className="cm-input" placeholder="8~20자, 영문·숫자·특수문자 포함" style={{ marginBottom: "16px" }} 
                   type="password" name="password" onChange={(e)=>setPassword(e.target.value)} />
 
             <b style={{ display: "block", marginBottom: "6px" }}>비밀번호 확인</b>
-            <input className="cm-input" placeholder="비밀번호를 다시 입력하세요" style={{ marginBottom: "18px" }} 
+            <input className="cm-input" placeholder="비밀번호를 다시 입력하세요" style={{ marginBottom: "6px" }} 
                   type="password" name="passwordConfirm" onChange={(e)=>CheckPasswordConfirm(e.target.value)} />
-            <div style={{ fontSize: "13px", marginTop: "6px", color: passwordMsg?.type === 'success' ? "#2563eb" : "#dc2626" }}>
+            <div style={{ fontSize: "13px", marginTop: "6px", marginBottom: "18px", color: passwordMsg?.type === 'success' ? "#2563eb" : "#dc2626" }}>
               {passwordMsg?.text}
             </div>  
 

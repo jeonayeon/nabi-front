@@ -1,7 +1,9 @@
+import { baseUrl } from '../../config';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAtomValue } from 'jotai'
 import { tokenAtom } from '../../atoms';
+import { memberAtom } from '../../atoms';
 
 
 
@@ -10,8 +12,6 @@ import { tokenAtom } from '../../atoms';
  * - 로그인 전(랜딩)에는 guest 모드: 로그인 · 무료로 시작하기 버튼
  * - 메뉴 활성 표시는 주소로 정함, 알림 창은 종 아이콘을 누르면 열고 닫음
  */
-const HEADER_INFO = { nickname: '공부하는고1', profileImg: null, point: 3200, unreadCnt: 4, membership: 'PREMIUM' }; // 더미 (GET ${url}/common/headerInfo)
-
 
 
 const NAV_MATCH = {
@@ -23,6 +23,9 @@ const NAV_MATCH = {
   jokbo: ['/jokbo'],
   consult: ['/consult'],
 };
+
+
+
 
 
 // UserLayout.jsx도 맞춰서 바꿔야 함
@@ -39,6 +42,7 @@ export default function Header({ guest = false }) {
   const isLogin = !!accessToken
 
 
+  const member = useAtomValue(memberAtom)
 
   return (
 
@@ -200,12 +204,12 @@ export default function Header({ guest = false }) {
         {/* 3. 포인트 */}
         <div className="hd-pchip" title="포인트" onClick={() => navigate('/mypage/point')}>
           <span className="hd-p">P</span>
-          <span>{HEADER_INFO.point.toLocaleString()}</span>
+          <span>{member?.point}</span>
         </div>
 
 
         {/* 4. 알림 */}
-        <div aria-label="알림" className="cm-bell" onClick={() => setNotifOpen((v) => !v)}>
+        {/* <div aria-label="알림" className="cm-bell" onClick={() => setNotifOpen((v) => !v)}>
           <svg aria-hidden="true" fill="none" height="17" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" viewBox="0 0 24 24" width="17">
             <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
             <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
@@ -324,17 +328,23 @@ export default function Header({ guest = false }) {
             </div>
           </div>
           )}
-        </div>
+        </div> */}
 
 
-        {/* 5. 프리미엄 여부 */}
-        <div className="cm-premium" id="cm-premium-badge" style={{ cursor: "pointer" }} onClick={() => navigate('/mypage/membership')}>{HEADER_INFO.membership === 'PREMIUM' ? '프리미엄' : '무료'}</div>
+        {/* 5. 프리미엄 여부
+        {`${member?.membership === 'PREMINUM'}` && (
+            <div className="cm-premium" id="cm-premium-badge" style={{ cursor: "pointer" }} onClick={() => navigate('/mypage/membership')}>
+            프리미엄</div>
+        )} */}
 
         {/* 6. 프로필 사진/이름 */}
         <div className="cm-mypage" style={{ cursor: "pointer" }} onClick={() => navigate('/mypage/profile')}>
-          <div className="cm-avatar" id="cm-head-avatar"></div>
+          <img src={member?.profileImg ? `${baseUrl}/image/pupload?filename=${member?.profileImg}`
+                                      : "/person.svg"}
+              className="cm-avatar" id="cm-head-avatar"                  
+              width="35px" style={{ borderRadius: "50%", objectFit: "cover" }} />
           {' '}
-          <span>{HEADER_INFO.nickname}</span>
+          <span>{member?.name}</span>
         </div>
 
       </div>
