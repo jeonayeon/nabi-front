@@ -28,47 +28,9 @@ const LI_LIST = [
   { no: "3", title: "1:1 문의", desc: "답을 못 찾으면 1:1 문의로 물어봐요." },
 ];
 
-/* 팝업: ✕ 처음 오셨나요? · 페이지 안내 자주 묻는 질문, 이렇게 써요 이 화 */
-function GuideModal({ onClose }) {
-  return (
-    <>
-    <div className="cm-modal-back">
-      <section aria-modal="true" className="cm-modal cm-lg" role="dialog">
-        <div className="cm-modal-body">
-          <button aria-label="닫기" className="cm-modal-x gd-x" type="button" onClick={onClose}>✕</button>
-          <span className="cm-badge cm-b-mute">처음 오셨나요? · 페이지 안내</span>
-          <h2 style={{ fontSize: "22px", margin: "8px 0px 2px" }}>자주 묻는 질문, 이렇게 써요</h2>
-          <p className="cm-muted cm-small">이 화면에서 할 수 있는 일 3가지예요.</p>
-          <ol className="cm-stack cm-s12" style={{ listStyle: "none", padding: "0px", margin: "14px 0px 0px" }}>
-            {LI_LIST.map((it, i) => (
-              <li key={i} className="cm-row cm-nowrap" style={{ alignItems: "flex-start" }}>
-                <span className="cs-step-title" style={{ margin: "0px" }}>
-                  <span className="cs-no">{it.no}</span>
-                </span>
-                <div>
-                  <b>{it.title}</b>
-                  <div className="cm-small cm-muted">{it.desc}</div>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <p className="cm-tiny cm-muted" style={{ marginTop: "12px" }}>안내는 페이지 맨 위 [이용 방법]으로 언제든 다시 볼 수 있어요.</p>
-        </div>
-        <div className="cm-modal-foot">
-          <label className="cm-check cm-grow">
-            <input type="checkbox" />
-            다시 보지 않기
-          </label>
-          <button className="cm-btn cm-dark" type="button" onClick={onClose}>시작하기</button>
-        </div>
-      </section>
-    </div>
-    </>
-  );
-}
 
 export default function Faq() {
-  const [modal, setModal] = useState(null); // 열린 팝업 이름
+
   return (
     <>
       <div className="cm-root cm-area cm-screen">
@@ -84,10 +46,6 @@ export default function Faq() {
                 </svg>
               </span>
               <h1>자주 묻는 질문</h1>
-              <button className="cm-guide-btn" data-page="FAQ" type="button" onClick={() => setModal('GuideModal')}>
-                <b>?</b>
-                {' '}이용 방법
-              </button>
             </div>
             <p className="cm-ph-desc">찾는 답이 없으면 1:1 문의를 남겨 주세요</p>
           </div>
@@ -127,7 +85,6 @@ export default function Faq() {
           </div>
         </div>
       </div>
-      {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
     </>
   );
 }

@@ -135,7 +135,6 @@ export default function MyPageProfile() {
     }
     let formData = new FormData();
     formData.append("nickname", info.nickname)
-    formData.append("schoolLevel", info.schoolLevel)
     formData.append("grade", info.grade)
     info.schoolId != null && formData.append("schoolId", info.schoolId)
     info.statsAgree != null && formData.append("statsAgree", info.statsAgree)
@@ -236,8 +235,7 @@ export default function MyPageProfile() {
           <div className="cm-form-grid">
             <div className="cm-field">
               <label htmlFor="pf-level">학교 구분</label>
-              <select className="cm-input" value={info.schoolLevel} disabled={!isEdit}
-                onChange={(e) => setInfo({...info, schoolLevel: e.target.value})}>
+              <select className="cm-input" value={info.schoolLevel} disabled>
                 <option value="MIDDLE">중학교</option>
                 <option value="HIGH">고등학교</option>
               </select>
