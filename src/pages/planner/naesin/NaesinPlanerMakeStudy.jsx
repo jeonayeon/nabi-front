@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import Modal from '../../../components/common/Modal';
-import { naesinMake1Atom, naesinMake2Atom } from '../../../atoms';
+import { naesinMake1Atom, naesinMake2Atom, tokenAtom } from '../../../atoms';
 import { useAtom } from 'jotai/react';
 import { kaxios } from '../../../config';
 
@@ -367,6 +367,7 @@ function NaesinPlanerMakeStudyReview() {
 
 export default function NaesinPlanerMakeStudy() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
+  const [token, setToken] = useAtom(tokenAtom)
   const [naesinMake1, setNaesinMake1] = useAtom(naesinMake1Atom)
   const [naesinMake2, setNaesinMake2] = useAtom(naesinMake2Atom)
   const [text, setText] = useState('')
@@ -393,7 +394,7 @@ export default function NaesinPlanerMakeStudy() {
       text,
     };
     console.log(payload)
-    kaxios(null,null).post('/naesinPlaner/fill', payload)
+    kaxios(token,setToken).post('/naesinPlaner/fill', payload)
         .then(res=>{
           console.log(res)
         })
@@ -407,13 +408,41 @@ export default function NaesinPlanerMakeStudy() {
   }, [form]);
 
   const [books, setBooks] = useState({
-    KOR:  { rows: [], wish: '' },
-    ENG:  { rows: [], wish: '' },
-    MATH: { rows: [], wish: '' },
+    KOR:  { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
+    ENG:  { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
+    MATH: { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
   })
 
-  const cur  = books[currentSubject]                          // 지금 펼친 공책
+    useEffect(() => {
+    console.log(books);
+  }, [books]);
+
+  const cur = books[currentSubject] ?? { rows: [], wish: '' }  // 지금 펼친 공책
   const meta = subList.find(s => s.code === currentSubject)   // 이름, 색  
+
+  const exam = naesinMake1?.exam
+  const subjectExam = exam?.subjects?.find(s => s.subjectCode === currentSubject)
+
+  const updateRow = (i, field, value) => {
+    setBooks(prev => ({
+      ...prev,
+      [currentSubject]: {
+        ...prev[currentSubject],
+        rows: prev[currentSubject].rows.map((r, idx) =>
+          idx === i ? { ...r, [field]: value } : r      // i번째 줄만 새 객체로 바꿈
+        ),
+      },
+    }))
+  }
+
+let examText = null
+if (exam?.name && subjectExam) {
+  const d = new Date(subjectExam.examDate)                 // 'YYYY-MM-DD' (UTC로 읽힘)
+  const t = new Date(new Date().toISOString().slice(0, 10)) // 오늘 날짜(UTC 기준)
+  const diff = Math.round((d - t) / (1000 * 60 * 60 * 24))
+  const day = ['일','월','화','수','목','금','토'][d.getUTCDay()]
+  examText = `${exam.name} ${d.getUTCMonth() + 1}/${d.getUTCDate()} (${day}) · ${diff === 0 ? 'D-DAY' : `D-${diff}`}`
+}
 
   const view = 'main'; // 더미 — [정리본 받기]를 누르면 'review'(AI 정리본) 화면
   if (view === 'review') return <NaesinPlanerMakeStudyReview />;
@@ -503,9 +532,11 @@ export default function NaesinPlanerMakeStudy() {
               <span className="cm-dot" style={{ background: meta.background }}></span>
               <b style={{ fontSize: "17px" }}>{meta.subtab}</b>
               {' '}
-              {/* <span className="cm-muted" style={{ marginLeft: "6px" }}>2학기 기말고사 12/3 (목) · D-15</span> */}
+              {examText && (
+                <span className="cm-muted" style={{ marginLeft: "6px" }}>{examText}</span>
+              )}                      
             </div>
-              <span className="cm-muted">교재 {cur.rows.lengt}개</span>
+              <span className="cm-muted">교재 {cur.rows.length}개</span>
           </div>
           {
             
@@ -523,20 +554,28 @@ export default function NaesinPlanerMakeStudy() {
               <span>목차</span>
               <span></span>
             </div>
-            <div className="pl-bk">
-              <select className="cm-input" defaultValue="교과서·개념서">
-                <option>교과서·개념서</option>
-                <option>문제집</option>
-                <option>프린트</option>
-                <option>인강</option>
-              </select>
-              <div className="pl-bk-name">
-                <input className="cm-input" list="bk-naesin-국어" placeholder="교재 이름 (목록에서 고르거나 직접 입력)" defaultValue="교과서 문학 전범위" />
+            {cur.rows.map((row, i) => (
+              <div className="pl-bk">
+                <select className="cm-input" defaultValue="교과서·개념서">
+                  <option>교과서·개념서</option>
+                  <option>문제집</option>
+                  <option>프린트</option>
+                  <option>인강</option>
+                </select>
+                <div className="pl-bk-name">
+                  <input className="cm-input" 
+                    placeholder="교재 이름 (목록에서 고르거나 직접 입력)"
+                    value={row.title ?? ''}
+                     onChange={e => updateRow(i, 'title', e.target.value)}/>
+                    
+                </div>
+                <input className="cm-input" placeholder="예) 3~5단원 · p.60~110"
+                  value={row.range ?? ''}
+                  onChange={e => updateRow(i, 'range', e.target.value)}/>
+                <button className="pl-tocbtn" onClick={() => setModal('PhotoModal')}>사진 올리기</button>
+                <span className="cm-small-link" style={{ color: "var(--bad)", textAlign: "center" }}>삭제</span>
               </div>
-              <input className="cm-input" placeholder="예) 3~5단원 · p.60~110" defaultValue="p.73~130" />
-              <button className="pl-tocbtn" onClick={() => setModal('PhotoModal')}>사진 올리기</button>
-              <span className="cm-small-link" style={{ color: "var(--bad)", textAlign: "center" }}>삭제</span>
-            </div>
+            ))}
             <datalist>
               <option value="교과서"></option>
               <option value="학교 프린트"></option>

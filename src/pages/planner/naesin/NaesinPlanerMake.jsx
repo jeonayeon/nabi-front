@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { kaxios } from '../../../config';
 import { useAtom } from 'jotai/react';
-import { naesinMake1Atom } from '../../../atoms';
+import { naesinMake1Atom, tokenAtom } from '../../../atoms';
 
 /**
  * 내신 플랜 만들기 1단계 · 기간·목표 시험 (8번)
@@ -36,7 +36,18 @@ const subject_list = [
 ];
 
 export default function NaesinPlanerMake() {
+  const [token, setToken] = useAtom(tokenAtom)
   // kaxios().post() 조회하는건 토큰 만들어지면 하기
+  useEffect(() => {
+    if (!token) return
+    kaxios(token, setToken).post("/naesinPlaner/make")
+      .then(res => {
+        console.log(res.data)
+        setExamList(res.data)
+      })
+      .then(() => setExamStatus('ok'))
+      .catch(err => { console.log(err); setExamStatus('fail') })
+  }, [token])
 
   const navigate = useNavigate();
   const [startInfo, setStartInfo] = useState(false);
@@ -53,38 +64,21 @@ export default function NaesinPlanerMake() {
     jokbo: true,
   });
   //지금은 더미 데이터 나중에는 디비에서 가져올거임
-  const examList = [
-    {
-      id: '1', name: '2학기 기말고사', start: '2026-12-03', end: '2026-12-04',
-      subjects: [
-        { subjectName: '국어', examDate: '2026-12-03' },
-        { subjectName: '영어', examDate: '2026-12-04' },
-        { subjectName: '수학', examDate: '2026-12-03' },
-      ],
-    },
-    {
-      id: '2', name: '2학기 기말고사 (재시험)', start: '2026-12-14', end: '2026-12-16',
-      subjects: [
-        { subjectName: '국어', examDate: '2026-12-14' },
-        { subjectName: '영어', examDate: '2026-12-15' },
-        { subjectName: '수학', examDate: '2026-12-16' },
-      ],
-    },
-    {
-      id: '3', name: '1학기 중간고사', start: '2027-04-20', end: '2027-04-22',
-      subjects: [],   // 과목 일정이 아직 없는 경우
-    },
-  ];
+  const [examList,setExamList] = useState([]);
+  const [examStatus, setExamStatus] = useState('idle'); // 'idle' | 'ok' | 'fail'
 
 
 
   useEffect(() => {
     console.log(form);
-  }, [form]);
+    console.log(examList)
+  }, [form, examList]);
 
   useEffect(() => {
   console.log(naesinMake1);
 }, [naesinMake1]);
+
+  const shownSubjects = (form.exam.subjects ?? []).filter(s => form.subjects.includes(s.subjectCode));
 
   const subjectChange = (name) => {
     setForm(prev => ({ ...prev, subjects: prev.subjects.includes(name) ? prev.subjects.filter(s => s !== name) : [...prev.subjects, name],
@@ -180,7 +174,7 @@ export default function NaesinPlanerMake() {
             <div className={`cm-chip ${mode === 'exam' ? 'cm-on' : ''}`}
               onClick={() => {if (mode === 'exam') return; setMode('exam'), setForm(p=>({...p, planEnd:'', exam:{}})), setErrors(p=>({...p, planEnd:'', day:''})), setStartInfo(false)}}>목표 시험 골라서 정하기</div>
             <div className={`cm-chip ${mode === 'manual' ? 'cm-on' : ''}`}
-              onClick={() => {if (mode === 'manual') return; setMode('manual'), setForm(p=>({...p, planEnd:'', exam:{}}), setErrors(p=>({...p, planEnd:'', day:''})), setStartInfo(false))}}>직접 입력</div>
+              onClick={() => {if (mode === 'manual') return; setMode('manual'); setForm(p=>({...p, planEnd:'', exam:{}})); setErrors(p=>({...p, planEnd:'', day:''})); setStartInfo(false)}}>직접 입력</div>
           </div>
 
           <div style={{ display: "flex", gap: "12px" }}>
@@ -203,7 +197,7 @@ export default function NaesinPlanerMake() {
                   <select className="cm-input"  
                     value={form.exam.id ?? ''}
                     onChange={e =>{
-                        const selectExam = examList.find(exam => exam.id === e.target.value);
+                        const selectExam = examList.find(exam => exam.id == e.target.value);
                         if(selectExam==null){
                           setForm(p => ({...p, exam:{}, planEnd:''}))
                           return;
@@ -221,6 +215,12 @@ export default function NaesinPlanerMake() {
                       <option key={exam.id} value={exam.id}>{exam.name}</option>
                     ))}
                   </select>
+                  {examStatus === 'fail' && (
+                    <div className="cm-muted" style={{ marginTop: "8px", fontSize: "13px" }}>시험 목록을 불러오지 못했어요. 잠시 뒤 다시 시도하거나 '직접 입력'으로 기간을 정해 주세요</div>
+                  )}
+                  {examStatus === 'ok' && examList.length === 0 && (
+                    <div className="cm-muted" style={{ marginTop: "8px", fontSize: "13px" }}>등록된 시험이 없어요. '직접 입력'으로 기간을 정할 수 있어요</div>
+                  )}
                 </>
               ) : (
                 <>
@@ -261,11 +261,11 @@ export default function NaesinPlanerMake() {
         <div className="cm-card">
           <div className="cm-section-title">과목별 목표 시험</div>          
          {
-            form.exam.subjects && form.exam.subjects.length > 0 ? form.exam.subjects.map((s, i, arr) => {
+            shownSubjects.length > 0 ? shownSubjects.map((s, i, arr) => {
               const examDate = new Date(s.examDate);
               const t = new Date(TODAY);
               const result = Math.round((examDate - t) / (1000 * 60 * 60 * 24));
-              const backColor = subject_list.find(sub => sub.chip === s.subjectName)?.background;
+              const backColor = subject_list.find(sub => sub.code === s.subjectCode)?.background;
               const day = ['일', '월', '화', '수', '목', '금', '토'][examDate.getUTCDay()];
               const dateText = `${examDate.getUTCFullYear()}.${examDate.getUTCMonth() + 1}.${examDate.getUTCDate()} (${day})`;
 

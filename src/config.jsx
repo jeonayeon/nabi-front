@@ -7,6 +7,7 @@ export const reactUrl = "http://localhost:5173"
 export const kaxios = (token, dispatch) => {
     let instance = axios.create({
         baseURL: baseUrl,
+        withCredentials: true, 
     })
 
     token && instance.interceptors.request.use((config)=>{
