@@ -12,8 +12,16 @@ export const memberAtom = atomWithStorage(
     createJSONStorage(()=>sessionStorage)
 );
 
-export const naesinMake1 = atomWithStorage(
+export const naesinMake1Atom = atomWithStorage(
     'naesinMake1',
     null,
-    createJSONStorage(()=>sessionStorage)
+    createJSONStorage(()=>sessionStorage),
+    { getOnInit: true }
+);
+
+export const naesinMake2Atom = atomWithStorage(
+    'naesinMake2',
+    null,
+    createJSONStorage(()=>sessionStorage),
+    { getOnInit: true }
 );
