@@ -1,5 +1,5 @@
 import { useState, useId, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
 import axiosInstance from '../../api/axiosInstance';
 
@@ -90,7 +90,8 @@ function GuideModal({ onClose }) {
 }
 
 export default function ProblemUpload({ kind = 'naesin' }) {
-
+  // 페이지 이동
+  const navigate = useNavigate();
 
   // URL에서 학습 ID 가져오기
   const { studyDayId } = useParams();
@@ -496,6 +497,11 @@ export default function ProblemUpload({ kind = 'naesin' }) {
       console.log("인식 작업 ID:", response.data.jobId);
       console.log("인식 상태:", response.data.status);
       console.log("저장 파일 수:", response.data.fileCount);
+
+      // 인식 결과 확인 페이지 이동
+      navigate(
+        `/problems/${kind}/recognition/${response.data.submissionId}`
+      );  
 
     } catch (error) {
 

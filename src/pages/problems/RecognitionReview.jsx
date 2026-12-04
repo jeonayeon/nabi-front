@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
 
 import ProblemHead, { problemUrl } from './ProblemHead';
@@ -108,7 +108,15 @@ function PopupModal({ onClose }) {
 
 export default function RecognitionReview({ kind = 'naesin' }) {
   const navigate = useNavigate();
+
+  // URL에서 제출 ID 가져오기
+  const { submissionId } = useParams();
+
   const [modal, setModal] = useState(null); // 열린 팝업 이름
+
+  console.log("학습 유형:", kind);
+  console.log("제출 ID:", submissionId);
+
   return (
     <>
       <ProblemHead kind={kind} onGuide={() => setModal('GuideModal')} />
