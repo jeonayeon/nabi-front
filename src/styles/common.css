@@ -30,7 +30,7 @@ nav.cm-mainnav{display:flex; align-items:center; gap:22px; margin-left:30px;}
 .cm-navitem:hover .cm-dropdown{display:block;}
 .cm-dropdown a{display:block; padding:10px 12px; border-radius:8px; font-size:15px; font-weight:500; color:var(--ink);}
 .cm-dropdown a:hover{background:var(--info-bg);}
-.cm-headright{display:flex; align-items:center; gap:14px;}
+.cm-headright{display:flex; align-items:center; gap:14px; margin-left:auto;}
 .cm-pts{background:var(--accent-soft); color:#8a5a28; font-weight:600; padding:7px 12px; border-radius:20px; font-size:13px;}
 .cm-bell{position:relative; font-size:18px; color:var(--ink); cursor:pointer;}
 .cm-bell .cm-dot{position:absolute; top:-6px; right:-8px; background:var(--accent-dark); color:var(--accent-dark-ink); font-size:11px; border-radius:50%; width:16px; height:16px; display:flex; align-items:center; justify-content:center;}
