@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { kaxios } from '../../../config';
+import { useAtom } from 'jotai/react';
+import { naesinMake1Atom } from '../../../atoms';
 
 /**
  * 내신 플랜 만들기 1단계 · 기간·목표 시험 (8번)
@@ -11,11 +13,7 @@ import { kaxios } from '../../../config';
 
 /* ---------- 더미 데이터 ---------- */
 
-const CARD_LIST = [
-  { background: "#d98fa8", title: "국어", desc: "2학기 기말고사 · 12/3 (목)", badge: "D-15" },
-  { background: "#a99bd6", title: "영어", desc: "2학기 기말고사 · 12/4 (금)", badge: "D-16" },
-  { background: "#8aa3d9", title: "수학", desc: "2학기 기말고사 · 12/3 (목)", badge: "D-15" },
-];
+
 const BADGE_LIST = [
   { badge: "국어 2.6등급 → 2.2등급" },
   { badge: "영어 3.0등급 → 2.5등급" },
@@ -32,9 +30,9 @@ const getToday = () => {
 const TODAY = getToday();
 
 const subject_list = [
-  { background: "#d98fa8", chip: "국어" },
-  { background: "#a99bd6", chip: "영어" },
-  { background: "#8aa3d9", chip: "수학" },
+  { code: "KOR",  background: "#d98fa8", chip: "국어" },
+  { code: "ENG",  background: "#a99bd6", chip: "영어" },
+  { code: "MATH", background: "#8aa3d9", chip: "수학" },
 ];
 
 export default function NaesinPlanerMake() {
@@ -42,9 +40,11 @@ export default function NaesinPlanerMake() {
 
   const navigate = useNavigate();
   const [startInfo, setStartInfo] = useState(false);
+  const [naesinMake1, setNaesinMake1] = useAtom(naesinMake1Atom)
   const [errors, setErrors] = useState({});
   const [mode, setMode] = useState('exam');   // 'exam' | 'manual'
   const [form, setForm] = useState({
+    planType:'NAESIN',
     subjects: [ ],          
     planStart: TODAY,
     planEnd: '',
@@ -82,12 +82,15 @@ export default function NaesinPlanerMake() {
     console.log(form);
   }, [form]);
 
+  useEffect(() => {
+  console.log(naesinMake1);
+}, [naesinMake1]);
+
   const subjectChange = (name) => {
     setForm(prev => ({ ...prev, subjects: prev.subjects.includes(name) ? prev.subjects.filter(s => s !== name) : [...prev.subjects, name],
     }));
   };
 
-  
 
   const submit = () => {
     const newErrors = {};
@@ -103,6 +106,8 @@ export default function NaesinPlanerMake() {
       document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
+
+    setNaesinMake1(form)
     navigate("/naesinPlaner/make/study")
   }
 
@@ -154,7 +159,9 @@ export default function NaesinPlanerMake() {
           <div className="cm-section-title">이번 플랜에 넣을 과목</div>
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }} id="subjects">
             {subject_list.map((it, i) => (
-              <div key={i} className={`cm-chip ${form.subjects.includes(it.chip) ? 'cm-on' : ''}`} value={it.chip} onClick={()=>{subjectChange(it.chip), setErrors(p => ({ ...p, subjects: '' }))}}>
+              <div key={i}
+                className={`cm-chip ${form.subjects.includes(it.code) ? 'cm-on' : ''}`}
+                onClick={() => { subjectChange(it.code); setErrors(p => ({ ...p, subjects: '' })) }}>
                 <span className="cm-dot" style={{ background: it.background }}></span>
                 {it.chip}
               </div>

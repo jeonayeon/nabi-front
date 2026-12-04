@@ -1,5 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Modal from '../../../components/common/Modal';
+import { naesinMake1Atom, naesinMake2Atom } from '../../../atoms';
+import { useAtom } from 'jotai/react';
+import { kaxios } from '../../../config';
+
 
 /**
  * 내신 플랜 만들기 2단계 · 내가 하는 학습 (9번)
@@ -9,15 +13,11 @@ import Modal from '../../../components/common/Modal';
  */
 
 /* ---------- 더미 데이터 ---------- */
-const SUBTAB_LIST = [
-  { on: true, background: "#d98fa8", subtab: "국어", cnt: "교재 2개" },
-  { on: false, background: "#a99bd6", subtab: "영어", cnt: "교재 2개" },
-  { on: false, background: "#8aa3d9", subtab: "수학", cnt: "교재 3개" },
-];
+
 const CHIP_LIST = [
-  { chip: "+ 교과서 (문학·독서)" },
+  { chip: "+ 교과서" },
   { chip: "+ 학교 프린트" },
-  { chip: "+ 비문학 부교재" },
+  { chip: "+ 부교재" },
   { chip: "+ 자습서" },
 ];
 const STEPS_LIST = [
@@ -367,6 +367,54 @@ function NaesinPlanerMakeStudyReview() {
 
 export default function NaesinPlanerMakeStudy() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
+  const [naesinMake1, setNaesinMake1] = useAtom(naesinMake1Atom)
+  const [naesinMake2, setNaesinMake2] = useAtom(naesinMake2Atom)
+  const [text, setText] = useState('')
+  const [form, setForm] = useState({
+    planType:'NAESIN',
+    subject:["KOR","ENG","MATH"],
+    text:'',
+    selectedSubjects:''
+  })
+
+  const subList = [
+    { code: "KOR", background: "#d98fa8", subtab: "국어" },
+    { code: "ENG", background: "#a99bd6", subtab: "영어" },
+    { code: "MATH", background: "#8aa3d9", subtab: "수학" },
+  ];
+  
+  const subtabList = subList.filter(s => (naesinMake1?.subjects ?? []).includes(s.code));
+  const [currentSubject, setCurrentSubject] = useState(subtabList[0]?.code)
+  const fill = () => {
+    const payload = {
+      planType: 'NAESIN',
+      selectedSubjects: naesinMake1.subjects,
+      fallbackSubject: currentSubject,
+      text,
+    };
+    console.log(payload)
+    kaxios(null,null).post('/naesinPlaner/fill', payload)
+        .then(res=>{
+          console.log(res)
+        })
+        .catch(err=>{
+          console.log(err)
+        })
+  };
+
+  useEffect(() => {
+    console.log(form);
+  }, [form]);
+
+  const [books, setBooks] = useState({
+    KOR:  { rows: [], wish: '' },
+    ENG:  { rows: [], wish: '' },
+    MATH: { rows: [], wish: '' },
+  })
+
+  const cur  = books[currentSubject]                          // 지금 펼친 공책
+  const meta = subList.find(s => s.code === currentSubject)   // 이름, 색  
+
   const view = 'main'; // 더미 — [정리본 받기]를 누르면 'review'(AI 정리본) 화면
   if (view === 'review') return <NaesinPlanerMakeStudyReview />;
   return (
@@ -427,32 +475,41 @@ export default function NaesinPlanerMakeStudy() {
             <span className="cm-badge cm-badge-soft">가장 빠른 방법</span>
           </div>
           <textarea className="cm-input" placeholder="예) 국어: 문학 교과서 4~6단원, 문학 인강 13~30강
-영어: 교과서 본문 1~3과, 단어장 Day 1~20
-수학: 쎈 수학1 p.110~190, 수학 인강" rows="3" style={{ marginTop: "10px" }} />
+            영어: 교과서 본문 1~3과, 단어장 Day 1~20
+            수학: 쎈 수학1 p.110~190, 수학 인강" rows="3" style={{ marginTop: "10px" }} 
+            value={text}
+             onChange={(e) => setText(e.target.value)}/>
           <div className="cm-flex-between" style={{ marginTop: "8px" }}>
             <span className="cm-muted" style={{ fontSize: "12px" }}>과목 · 교재 이름 · 앞으로 할 범위(단원·쪽수) 순서로 적으면 잘 나눠요 · 요일·시간·마감은 아래 '바라는 점'에 적어요</span>
-            <button className="cm-btn cm-sm cm-primary">AI로 칸 채우기</button>
+            <button className="cm-btn cm-sm cm-primary" onClick={fill}>AI로 칸 채우기</button>
           </div>
         </div>
         <div className="pl-subtabs" style={{ marginTop: "18px" }}>
-          {SUBTAB_LIST.map((it, i) => (
-            <div key={i} className={`pl-subtab${it.on ? ' cm-on' : ''}`}>
+          {subtabList.map((it, i) => (
+            <div key={it.code}
+                className={`pl-subtab${it.code === currentSubject ? ' cm-on' : ''}`}
+                onClick={() => setCurrentSubject(it.code)}>
               <span className="cm-dot" style={{ background: it.background }}></span>
               {it.subtab}
               <span className="pl-cnt">{it.cnt}</span>
             </div>
           ))}
         </div>
+
+        {/* 시험 범위 넣는 것 이거 과목별로 해야됨 */}
         <div className="cm-card">
           <div className="cm-flex-between">
             <div>
-              <span className="cm-dot" style={{ background: "#d98fa8" }}></span>
-              <b style={{ fontSize: "17px" }}>국어</b>
+              <span className="cm-dot" style={{ background: meta.background }}></span>
+              <b style={{ fontSize: "17px" }}>{meta.subtab}</b>
               {' '}
-              <span className="cm-muted" style={{ marginLeft: "6px" }}>2학기 기말고사 12/3 (목) · D-15</span>
+              {/* <span className="cm-muted" style={{ marginLeft: "6px" }}>2학기 기말고사 12/3 (목) · D-15</span> */}
             </div>
-            <span className="cm-muted">교재 2개</span>
+              <span className="cm-muted">교재 {cur.rows.lengt}개</span>
           </div>
+          {
+            
+          }
           <div className="pl-books" data-bk="naesin-국어">
             <div className="cm-muted" style={{ fontSize: "12.5px", marginBottom: "8px" }}>
               시험 범위에는{' '}
@@ -480,22 +537,8 @@ export default function NaesinPlanerMakeStudy() {
               <button className="pl-tocbtn" onClick={() => setModal('PhotoModal')}>사진 올리기</button>
               <span className="cm-small-link" style={{ color: "var(--bad)", textAlign: "center" }}>삭제</span>
             </div>
-            <div className="pl-bk">
-              <select className="cm-input" defaultValue="인강">
-                <option>교과서·개념서</option>
-                <option>문제집</option>
-                <option>프린트</option>
-                <option>인강</option>
-              </select>
-              <div className="pl-bk-name">
-                <input className="cm-input" list="bk-naesin-국어" placeholder="교재 이름 (목록에서 고르거나 직접 입력)" defaultValue="문학 표현상 특징 특강" />
-              </div>
-              <input className="cm-input" placeholder="예) 13~30강" defaultValue="1~12강" />
-              <button className="pl-tocbtn" onClick={() => setModal('PhotoModal')}>사진 올리기</button>
-              <span className="cm-small-link" style={{ color: "var(--bad)", textAlign: "center" }}>삭제</span>
-            </div>
             <datalist>
-              <option value="교과서 (문학·독서)"></option>
+              <option value="교과서"></option>
               <option value="학교 프린트"></option>
               <option value="비문학 부교재"></option>
               <option value="자습서"></option>
