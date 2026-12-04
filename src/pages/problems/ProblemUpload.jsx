@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useId, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
+import axiosInstance from '../../api/axiosInstance';
 
-import ProblemHead, { KIND_INFO, problemUrl } from './ProblemHead';
+import ProblemHead, { KIND_INFO } from './ProblemHead';
 
 /**
  * 사진·PDF 업로드 / 직접 입력 (PRB-02 · SCH-02 · GEN-02)
@@ -18,11 +19,35 @@ const TAB_LIST = [
   { on: false, tab: "② 인식 확인" },
   { on: false, tab: "③ 결과" },
 ];
+
 const CHIP_LIST = [
-  { on: false, chip: "국어" },
-  { on: true, chip: "수학" },
-  { on: false, chip: "영어" },
+  { code: "KOR", chip: "국어" },
+  { code: "MATH", chip: "수학" },
+  { code: "ENG", chip: "영어" },
 ];
+
+// 프론트엔드 유형을 백엔드 유형으로 변환
+const LEARNING_TYPE = {
+  general: "GENERAL",
+  jeongsi: "JEONGSI",
+  naesin: "NAESIN",
+};
+
+// 최대 파일 개수
+const MAX_FILE_COUNT = 5;
+
+// 파일당 최대 용량 (10MB)
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+// 허용 이미지 형식
+const IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+];
+
+// 허용 PDF 형식
+const PDF_TYPE = "application/pdf";
+
 const STEPS_LIST = [
   { no: "1", title: "과목 고르고 문제 올리기", desc: "과목을 고른 뒤 문제 사진·PDF를 올리거나 문제를 직접 붙여 넣어요." },
   { no: "2", title: "인식 결과 확인", desc: "AI가 읽은 문제와 내 답을 확인하고, 틀리게 읽힌 부분은 고쳐요." },
@@ -65,42 +90,893 @@ function GuideModal({ onClose }) {
 }
 
 export default function ProblemUpload({ kind = 'naesin' }) {
-  const navigate = useNavigate();
-  const [modal, setModal] = useState(null); // 열린 팝업 이름
+
+
+  // URL에서 학습 ID 가져오기
+  const { studyDayId } = useParams();
+
+  // 파일 선택 input 참조
+  const fileInputId = useId();
+
+  // 열린 팝업 관리
+  const [modal, setModal] = useState(null);
+
+  // 선택한 과목
+  const [subjectCode, setSubjectCode] = useState("MATH");
+
+  // 선택한 파일 목록
+  const [files, setFiles] = useState([]);
+
+  // 이미지 미리보기 URL 목록
+  const [previews, setPreviews] = useState([]);
+
+  // 직접 입력한 문제 내용
+  const [problemText, setProblemText] = useState("");
+
+  // 오류 메시지
+  const [errorMessage, setErrorMessage] = useState("");
+
+  // 업로드 진행 상태
+  const [isUploading, setIsUploading] = useState(false);
+
+  // 드래그 상태
+  const [isDragging, setIsDragging] = useState(false);
+
+  // 백엔드에 전달할 학습 유형
+  const learningType = LEARNING_TYPE[kind];
+
+  // 정시·수시 학습 ID
+  const studyId =
+    kind === "general" ? null : studyDayId;
+
+  // 입력 유형 자동 판별
+  const inputType =
+    files.length > 0
+      ? files[0].type === PDF_TYPE
+        ? "PDF"
+        : "IMAGE"
+      : problemText.trim()
+        ? "TEXT"
+        : "";
+
+
+  // ========================================
+  // 1. 이미지 미리보기 생성
+  // ========================================
+  useEffect(() => {
+
+    const nextPreviews = files.map((file) => {
+
+      if (IMAGE_TYPES.includes(file.type)) {
+        return URL.createObjectURL(file);
+      }
+
+      return null;
+    });
+
+    setPreviews(nextPreviews);
+
+    // 기존 미리보기 메모리 정리
+    return () => {
+
+      nextPreviews.forEach((url) => {
+
+        if (url) {
+          URL.revokeObjectURL(url);
+        }
+      });
+    };
+
+  }, [files]);
+
+
+  // ========================================
+  // 2. 파일 선택 버튼
+  // ========================================
+
+
+
+  // ========================================
+  // 3. 파일 형식 확인
+  // ========================================
+  const getFileType = (file) => {
+
+    const fileName = file.name.toLowerCase();
+
+    const isImage =
+      IMAGE_TYPES.includes(file.type) &&
+      (
+        fileName.endsWith(".jpg") ||
+        fileName.endsWith(".jpeg") ||
+        fileName.endsWith(".png")
+      );
+
+    const isPdf =
+      file.type === PDF_TYPE &&
+      fileName.endsWith(".pdf");
+
+    if (isImage) {
+      return "IMAGE";
+    }
+
+    if (isPdf) {
+      return "PDF";
+    }
+
+    return null;
+  };
+
+
+  // ========================================
+  // 4. 파일 추가 및 유효성 검증
+  // ========================================
+  const addFiles = (selectedFiles) => {
+
+    if (isUploading) {
+      return;
+    }
+
+    setErrorMessage("");
+
+    const newFiles = Array.from(selectedFiles);
+
+    if (newFiles.length === 0) {
+      return;
+    }
+
+    // 직접 입력과 파일 업로드 동시 사용 방지
+    if (problemText.trim()) {
+
+      setErrorMessage(
+        "직접 입력한 문제를 지운 후 파일을 선택해 주세요."
+      );
+
+      return;
+    }
+
+    // 최대 파일 개수 검증
+    if (files.length + newFiles.length > MAX_FILE_COUNT) {
+
+      setErrorMessage(
+        "파일은 최대 5개까지 업로드할 수 있습니다."
+      );
+
+      return;
+    }
+
+    const nextFiles = [...files];
+
+    for (const file of newFiles) {
+
+      // 빈 파일 검증
+      if (file.size === 0) {
+
+        setErrorMessage(
+          "빈 파일은 업로드할 수 없습니다."
+        );
+
+        return;
+      }
+
+      // 개별 파일 용량 검증
+      if (file.size > MAX_FILE_SIZE) {
+
+        setErrorMessage(
+          `${file.name}: 파일 용량은 10MB를 초과할 수 없습니다.`
+        );
+
+        return;
+      }
+
+      // 파일 형식 검증
+      const fileType = getFileType(file);
+
+      if (!fileType) {
+
+        setErrorMessage(
+          "JPG, JPEG, PNG, PDF 파일만 업로드할 수 있습니다."
+        );
+
+        return;
+      }
+
+      // 이미지와 PDF 혼합 업로드 방지
+      if (nextFiles.length > 0) {
+
+        const existingType = getFileType(nextFiles[0]);
+
+        if (existingType !== fileType) {
+
+          setErrorMessage(
+            "이미지와 PDF는 동시에 업로드할 수 없습니다."
+          );
+
+          return;
+        }
+      }
+
+      // 동일 파일 중복 선택 방지 (기초 검증)
+      const isDuplicate = nextFiles.some(
+        (existingFile) =>
+
+          existingFile.name === file.name &&
+          existingFile.size === file.size &&
+          existingFile.lastModified === file.lastModified
+      );
+
+      if (isDuplicate) {
+
+        setErrorMessage(
+          "이미 선택한 파일입니다."
+        );
+
+        return;
+      }
+
+      nextFiles.push(file);
+    }
+
+    setFiles(nextFiles);
+  };
+
+
+  // ========================================
+  // 5. 파일 선택창에서 파일 등록
+  // ========================================
+  const handleFileChange = (e) => {
+
+    addFiles(e.target.files);
+
+    // 같은 파일을 다시 선택할 수 있도록 초기화
+    e.target.value = "";
+
+  };
+
+
+  // ========================================
+  // 6. 드래그 앤 드롭
+  // ========================================
+  const handleDragOver = (e) => {
+
+    e.preventDefault();
+    if (isUploading) {
+      e.dataTransfer.dropEffect = "none";
+      return;
+    }
+    setIsDragging(true);
+
+  };
+
+  const handleDragLeave = (e) => {
+
+    e.preventDefault();
+    setIsDragging(false);
+
+  };
+
+  const handleDrop = (e) => {
+
+    e.preventDefault();
+    setIsDragging(false);
+
+    addFiles(e.dataTransfer.files);
+
+  };
+
+
+  // ========================================
+  // 7. 선택한 파일 삭제
+  // ========================================
+  const handleRemoveFile = (index) => {
+
+    setFiles((prev) =>
+      prev.filter((_, i) => i !== index)
+    );
+
+    setErrorMessage("");
+
+  };
+
+
+  // ========================================
+  // 8. 직접 입력 변경
+  // ========================================
+  const handleTextChange = (e) => {
+
+    setProblemText(e.target.value);
+    setErrorMessage("");
+
+  };
+
+
+  // ========================================
+  // 9. 파일 크기 표시
+  // ========================================
+  const formatFileSize = (size) => {
+
+    if (size >= 1024 * 1024) {
+
+      return `${(size / (1024 * 1024)).toFixed(2)} MB`;
+
+    }
+
+    return `${(size / 1024).toFixed(1)} KB`;
+
+  };
+
+
+  // ========================================
+  // 10. 업로드 버튼 활성화 조건
+  // ========================================
+  const canUpload =
+    !isUploading &&
+    Boolean(subjectCode) &&
+    Boolean(learningType) &&
+    (kind === "general" || Boolean(studyId)) &&
+    (
+      files.length > 0 ||
+      Boolean(problemText.trim())
+    );
+
+
+  // ========================================
+  // 11. 문제 업로드 API 요청
+  // ========================================
+  const handleUpload = async () => {
+
+    if (!canUpload) {
+      return;
+    }
+
+    setErrorMessage("");
+    setIsUploading(true);
+
+    try {
+
+      // 1. FormData 생성
+      const formData = new FormData();
+
+      formData.append("subjectCode", subjectCode);
+      formData.append("learningType", learningType);
+      formData.append("inputType", inputType);
+
+      // 2. 정시·수시 학습 ID
+      if (learningType !== "GENERAL") {
+
+        formData.append("studyId", studyId);
+
+      }
+
+      // 3. 입력 유형별 데이터 구성
+      if (inputType === "TEXT") {
+
+        formData.append(
+          "problemText",
+          problemText.trim()
+        );
+
+      } else {
+
+        files.forEach((file) => {
+
+          formData.append("files", file);
+
+        });
+
+      }
+
+      // 4. 요청 데이터 확인
+      console.log("문제 업로드 요청 데이터");
+
+      for (const [key, value] of formData.entries()) {
+
+        console.log(key, value);
+
+      }
+
+      // 5. 백엔드 API 요청
+      const response = await axiosInstance.post(
+        "/problems/upload",
+        formData
+      );
+
+      // 6. 응답 데이터 확인
+      if (
+        response.status !== 201 ||
+        !response.data?.submissionId
+      ) {
+        throw new Error("올바른 업로드 응답을 받지 못했습니다.");
+      }
+
+      console.log("문제 업로드 성공");
+      console.log("HTTP 상태:", response.status);
+      console.log("응답 데이터:", response.data);
+
+      console.log("제출 ID:", response.data.submissionId);
+      console.log("인식 작업 ID:", response.data.jobId);
+      console.log("인식 상태:", response.data.status);
+      console.log("저장 파일 수:", response.data.fileCount);
+
+    } catch (error) {
+
+      console.error("문제 업로드 실패:", error);
+
+      const status = error.response?.status;
+      const serverMessage = error.response?.data?.message;
+
+      // 서버 응답 상태별 오류 처리
+      if (status === 400) {
+
+        setErrorMessage(
+          serverMessage || "입력한 정보를 다시 확인해 주세요."
+        );
+
+      } else if (status === 401) {
+
+        setErrorMessage(
+          "인증이 필요합니다. 로그인 상태를 확인해 주세요."
+        );
+
+      } else if (status === 403) {
+
+        setErrorMessage(
+          "문제 업로드 권한이 없습니다."
+        );
+
+      } else if (status === 404) {
+
+        setErrorMessage(
+          "문제 업로드 API를 찾을 수 없습니다."
+        );
+
+      } else if (status === 413) {
+
+        setErrorMessage(
+          serverMessage || "파일 용량 제한을 초과했습니다."
+        );
+
+      } else if (status >= 500) {
+
+        setErrorMessage(
+          "서버 오류가 발생했습니다. 다시 시도해 주세요."
+        );
+
+      } else {
+
+        setErrorMessage(
+          "문제 업로드에 실패했습니다. 서버 연결 및 로그인 상태를 확인해 주세요."
+        );
+
+      }
+
+    } finally {
+
+      // 성공·실패와 관계없이 로딩 상태 해제
+      setIsUploading(false);
+
+    }
+
+  };
+
   return (
     <>
-      <ProblemHead kind={kind} onGuide={() => setModal('GuideModal')} />
+      <ProblemHead
+        kind={kind}
+        onGuide={() => setModal('GuideModal')}
+      />
+
+      {/* 진행 단계 */}
       <div className="cm-tabbar">
+
         {TAB_LIST.map((it, i) => (
-          <div key={i} className={`cm-tab${it.on ? ' cm-on' : ''}`}>{it.tab}</div>
+
+          <div
+            key={i}
+            className={`cm-tab${it.on ? ' cm-on' : ''}`}
+          >
+            {it.tab}
+          </div>
+
         ))}
+
       </div>
+
       <div className="cm-card">
+
+        {/* 과목 선택 */}
         <b>과목</b>
-        <div style={{ display: "flex", gap: "8px", margin: "10px 0 18px" }}>
-          {CHIP_LIST.map((it, i) => (
-            <div key={i} className={`cm-chip${it.on ? ' cm-on' : ''}`}>{it.chip}</div>
+
+        <div
+          style={{
+            display: "flex",
+            gap: "8px",
+            margin: "10px 0 18px",
+            flexWrap: "wrap"
+          }}
+        >
+
+          {CHIP_LIST.map((it) => (
+
+            <button
+              key={it.code}
+              type="button"
+              className={`cm-chip${
+                subjectCode === it.code ? ' cm-on' : ''
+              }`}
+              onClick={() => setSubjectCode(it.code)}
+              disabled={isUploading}
+              style={{ cursor: isUploading ? "not-allowed" : "pointer" }}
+            >
+              {it.chip}
+            </button>
+
           ))}
+
         </div>
+
+
+        {/* 파일 업로드 */}
         <b>문제 올리기</b>
-        <div style={{ border: "1.5px dashed var(--line)", borderRadius: "14px", padding: "28px", textAlign: "center", margin: "10px 0 14px" }}>
+
+        <div
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+
+          style={{
+            border: isDragging
+              ? "1.5px dashed #4477CC"
+              : "1.5px dashed var(--line)",
+            borderRadius: "14px",
+            padding: "28px",
+            textAlign: "center",
+            margin: "10px 0 14px",
+            background: isDragging
+              ? "rgba(68, 119, 204, 0.06)"
+              : "transparent"
+          }}
+        >
+
           <b>문제 사진이나 파일을 끌어다 놓으세요</b>
-          <div className="cm-muted" style={{ margin: "6px 0 12px" }}>jpg · png · pdf, 한 번에 5장까지 · 현재 0장</div>
-          <input accept="image/*,.pdf" multiple style={{ display: "none" }} type="file" />
-          <button className="cm-btn cm-btn-outline">파일 선택</button>
+
+          <div
+            className="cm-muted"
+            style={{ margin: "6px 0 12px" }}
+          >
+            JPG · JPEG · PNG · PDF,
+            한 번에 5개까지 · 현재 {files.length}개
+          </div>
+
+          <div
+            className="cm-muted"
+            style={{
+              fontSize: "12px",
+              marginBottom: "12px"
+            }}
+          >
+            파일당 최대 10MB · PDF 합산 최대 5페이지
+          </div>
+
+          <input
+            id={fileInputId}
+            accept=".jpg,.jpeg,.png,.pdf"
+            multiple
+            style={{ position: "absolute", width: "1px", height: "1px", opacity: 0, overflow: "hidden" }}
+            disabled={isUploading || files.length >= MAX_FILE_COUNT || Boolean(problemText.trim())}
+            type="file"
+            onChange={handleFileChange}
+          />
+
+          <label
+            htmlFor={fileInputId}
+            className="cm-btn cm-btn-outline"
+            aria-disabled={isUploading || files.length >= MAX_FILE_COUNT || Boolean(problemText.trim())}
+            style={{ cursor: isUploading || files.length >= MAX_FILE_COUNT || problemText.trim() ? "not-allowed" : "pointer", display: "inline-flex", opacity: isUploading || files.length >= MAX_FILE_COUNT || problemText.trim() ? 0.5 : 1 }}
+          >
+            파일 선택
+          </label>
+
+          {/* 직접 입력 시 파일 선택 제한 안내 */}
+          {problemText.trim() && (
+            <div
+              className="cm-muted"
+              style={{
+                marginTop: "10px",
+                fontSize: "12px",
+                color: "red"
+              }}
+            >
+              직접 입력한 문제를 지운 후 파일을 선택해 주세요.
+            </div>
+          )}
+
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "20px 0 12px" }}>
-          <div style={{ flex: 1, height: "1px", background: "var(--line)" }}></div>
-          <span className="cm-muted" style={{ fontSize: "13px" }}>또는 직접 입력</span>
-          <div style={{ flex: 1, height: "1px", background: "var(--line)" }}></div>
+
+
+        {/* 첨부 파일 목록 */}
+        {files.length > 0 && (
+
+          <div style={{ margin: "18px 0" }}>
+
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                marginBottom: "12px"
+              }}
+            >
+
+              <b>첨부 파일</b>
+
+              <span className="cm-muted">
+                {files.length} / {MAX_FILE_COUNT}개
+              </span>
+
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns:
+                  "repeat(auto-fill, minmax(120px, 1fr))",
+                gap: "10px"
+              }}
+            >
+
+              {files.map((file, index) => (
+
+                <div
+                  key={index}
+                  style={{
+                    border: "1px solid var(--line)",
+                    borderRadius: "10px",
+                    padding: "8px",
+                    minWidth: 0
+                  }}
+                >
+
+                  <div
+                    style={{
+                      position: "relative",
+                      height: "120px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center"
+                    }}
+                  >
+
+                    {/* 이미지 미리보기 */}
+                    {previews[index] ? (
+
+                      <img
+                        src={previews[index]}
+                        alt={file.name}
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "contain"
+                        }}
+                      />
+
+                    ) : (
+
+                      <b style={{ fontSize: "24px" }}>
+                        {file.type === PDF_TYPE
+                          ? "PDF"
+                          : "IMG"}
+                      </b>
+
+                    )}
+
+                    {/* 파일 삭제 버튼 */}
+                    <button
+                      type="button"
+                      aria-label={`${file.name} 삭제`}
+                      onClick={() => handleRemoveFile(index)}
+                      disabled={isUploading}
+                      style={{
+                        position: "absolute",
+                        top: "0",
+                        right: "0",
+                        border: "none",
+                        borderRadius: "50%",
+                        background: "#555",
+                        color: "#fff",
+                        width: "24px",
+                        height: "24px",
+                        cursor: isUploading ? "not-allowed" : "pointer"
+                      }}
+                    >
+                      ×
+                    </button>
+
+                  </div>
+
+                  {/* 파일명 */}
+                  <div
+                    title={file.name}
+                    style={{
+                      marginTop: "8px",
+                      fontSize: "12px",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap"
+                    }}
+                  >
+                    {file.name}
+                  </div>
+
+                  {/* 파일 용량 */}
+                  <div
+                    className="cm-muted"
+                    style={{ fontSize: "11px" }}
+                  >
+                    {formatFileSize(file.size)}
+                  </div>
+
+                </div>
+
+              ))}
+
+              {/* 파일 추가 버튼 */}
+              {files.length < MAX_FILE_COUNT && (
+
+                <label
+                  htmlFor={fileInputId}
+                  aria-disabled={isUploading}
+                  style={{
+                    border: "1px dashed var(--line)",
+                    borderRadius: "10px",
+                    minHeight: "166px",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    background: "transparent",
+                    color: "inherit",
+                    cursor: isUploading ? "not-allowed" : "pointer"
+                  }}
+                >
+
+                  <div style={{ fontSize: "26px" }}>+</div>
+
+                  <div className="cm-muted">
+                    파일 추가
+                  </div>
+
+                </label>
+
+              )}
+
+            </div>
+
+          </div>
+
+        )}
+
+
+        {/* 직접 입력 구분선 */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            margin: "20px 0 12px"
+          }}
+        >
+
+          <div
+            style={{
+              flex: 1,
+              height: "1px",
+              background: "var(--line)"
+            }}
+          />
+
+          <span
+            className="cm-muted"
+            style={{ fontSize: "13px" }}
+          >
+            또는 직접 입력
+          </span>
+
+          <div
+            style={{
+              flex: 1,
+              height: "1px",
+              background: "var(--line)"
+            }}
+          />
+
         </div>
-        <textarea className="cm-input" placeholder="문제 지문을 그대로 붙여넣거나 입력하세요" rows="4" style={{ resize: "vertical" }} />
+
+
+        {/* 문제 직접 입력 */}
+        <textarea
+          className="cm-input"
+          placeholder={
+            files.length > 0
+              ? "첨부 파일을 삭제하면 직접 입력할 수 있습니다."
+              : "문제 지문을 그대로 붙여넣거나 입력하세요"
+          }
+          rows="4"
+          value={problemText}
+          onChange={handleTextChange}
+          disabled={isUploading || files.length > 0}
+          style={{
+            resize: "vertical",
+            opacity: isUploading || files.length > 0 ? 0.6 : 1
+          }}
+        />
+
+
+        {/* 오류 메시지 */}
+        {errorMessage && (
+
+          <div
+            role="alert"
+            style={{
+              color: "#D64545",
+              fontSize: "13px",
+              marginTop: "12px"
+            }}
+          >
+            {errorMessage}
+          </div>
+
+        )}
+
       </div>
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "14px" }}>
-        <span className="cm-muted" style={{ alignSelf: "center", marginRight: "auto" }}>{KIND_INFO[kind].limitNote}</span>
-        <button className="cm-btn cm-primary" onClick={() => navigate(problemUrl(kind, '/recognition/1'))}>인식하기</button>
+
+
+      {/* 하단 버튼 영역 */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "flex-end",
+          gap: "10px",
+          marginTop: "14px",
+          flexWrap: "wrap"
+        }}
+      >
+
+        <span
+          className="cm-muted"
+          style={{
+            alignSelf: "center",
+            marginRight: "auto"
+          }}
+        >
+          {KIND_INFO[kind].limitNote}
+        </span>
+
+        <button
+          type="button"
+          className="cm-btn cm-primary"
+          onClick={handleUpload}
+          disabled={!canUpload}
+          style={{
+            opacity: canUpload ? 1 : 0.5,
+            cursor: canUpload
+              ? "pointer"
+              : "not-allowed"
+          }}
+        >
+          {isUploading ? "업로드 중..." : "인식하기"}
+        </button>
+
       </div>
-      {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
+
+
+      {/* 이용 방법 모달 */}
+      {modal === 'GuideModal' && (
+
+        <GuideModal
+          onClose={() => setModal(null)}
+        />
+
+      )}
+
     </>
   );
 }
