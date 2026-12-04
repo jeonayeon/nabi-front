@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useAtom } from 'jotai/react';
+import { tokenAtom } from '../../atoms';
 
 /**
  * 내 문의 (목록·답변 보기·추가 문의)
@@ -63,13 +65,12 @@ function PopupModal({ onClose }) {
             <div className="cm-field">
               <span className="cm-label">
                 파일 첨부{' '}
-                <span className="cm-tiny cm-muted">이미지 · PDF 3개까지</span>
               </span>
               <div>
                 <div className="cm-dropzone cm-inline" role="button" tabIndex="0">
                   <div>
                     <b>화면 캡처나 성적표를 붙여 주세요</b>
-                    <div className="cm-small cm-muted">이미지 · PDF 3개까지</div>
+                    <div className="cm-small cm-muted">이미지 · PDF 등</div>
                   </div>
                   <span className="cm-btn cm-sm cm-dark">파일 첨부</span>
                 </div>

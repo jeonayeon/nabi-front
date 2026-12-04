@@ -1,5 +1,5 @@
 import { useState } from 'react';
-
+import { Link } from 'react-router-dom';
 /**
  * 자주 묻는 질문
  * URL: /faq
@@ -7,67 +7,6 @@ import { useState } from 'react';
  * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
-/* 팝업: 새 문의 남기기 답변은 보통 하루 안에 알림으로 드려요 ✕ 문의 유형 문 */
-function PopupModal({ onClose }) {
-  return (
-    <>
-    <div className="cm-modal-back">
-      <section aria-label="새 문의 남기기" aria-modal="true" className="cm-modal cm-lg" role="dialog">
-        <div className="cm-modal-head">
-          <div>
-            <h2>새 문의 남기기</h2>
-            <p className="cm-desc">답변은 보통 하루 안에 알림으로 드려요</p>
-          </div>
-          <button aria-label="닫기" className="cm-modal-x" type="button" onClick={onClose}>✕</button>
-        </div>
-        <div className="cm-modal-body">
-          <div className="cm-stack">
-            <div className="cm-field">
-              <label htmlFor="iq-cat">문의 유형</label>
-              <select className="cm-input">
-                <option value="SOLVE">문제풀이 · 채점</option>
-                <option value="PLANNER">플래너</option>
-                <option value="CONSULT">입시 상담</option>
-                <option value="PAY">결제</option>
-                <option value="ACCOUNT">계정</option>
-                <option value="ETC">기타</option>
-              </select>
-            </div>
-            <div className="cm-field">
-              <label htmlFor="iq-title">제목</label>
-              <input className="cm-input" placeholder="제목을 입력하세요" />
-            </div>
-            <div className="cm-field">
-              <label htmlFor="iq-content">내용</label>
-              <textarea className="cm-input" placeholder="문의 내용을 자세히 적어 주세요" style={{ minHeight: "140px" }} />
-            </div>
-            <div className="cm-field">
-              <span className="cm-label">
-                파일 첨부{' '}
-                <span className="cm-tiny cm-muted">이미지 · PDF 3개까지</span>
-              </span>
-              <div>
-                <div className="cm-dropzone cm-inline" role="button" tabIndex="0">
-                  <div>
-                    <b>화면 캡처나 성적표를 붙여 주세요</b>
-                    <div className="cm-small cm-muted">이미지 · PDF 3개까지</div>
-                  </div>
-                  <span className="cm-btn cm-sm cm-dark">파일 첨부</span>
-                </div>
-                <input accept="image/*,.pdf" hidden multiple type="file" />
-              </div>
-            </div>
-            <div className="cm-row" style={{ justifyContent: "flex-end" }}>
-              <button className="cm-btn" type="button" onClick={onClose}>취소</button>
-              <button className="cm-btn cm-primary" type="button">문의 보내기</button>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-    </>
-  );
-}
 
 /* ---------- 더미 데이터 ---------- */
 const CATEGORIES = ['전체', '문제풀이', '플래너', '입시 상담', '결제', '계정', '기타'];
@@ -85,8 +24,6 @@ const FAQ_LIST = [
 ];
 
 export default function Faq() {
-  const [modal, setModal] = useState(false);
-
   const [cat, setCat] = useState('전체'); // 카테고리
   const [openIdx, setOpenIdx] = useState(null); // 현재 펼쳐진 질문
 
@@ -147,12 +84,10 @@ export default function Faq() {
 
           <div className="cm-card cm-note cm-between" style={{ marginTop: "16px" }}>
             <span>원하는 답을 못 찾았나요?</span>
-            <button className="cm-btn cm-dark cm-sm" type='button'
-              onClick={() => setModal('PopupModal')}>1:1 문의하기</button>
+            <Link to="/inquiry/write" className="cm-btn cm-dark cm-sm" type='button'>1:1 문의하기</Link>
           </div>
         </div>
       </div>
-      {modal === 'PopupModal' && <PopupModal onClose={() => setModal(null)}/>}
     </>
   );
 }

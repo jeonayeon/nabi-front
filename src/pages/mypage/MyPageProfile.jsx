@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { baseUrl, kaxios } from '../../config';
+import { useAtom } from 'jotai/react';
+import { tokenAtom } from '../../atoms';
 
 /**
  * 내 정보 수정 (프로필·학교 정보 변경)
@@ -10,7 +12,7 @@ import { baseUrl, kaxios } from '../../config';
 
 
 /* 팝업: 학교 찾기 학교 이름 2글자 이상으로 찾아요 ✕ 검색 ○○고등학교 서울  */
-function PopupModal({ onClose, onSelect }) {
+function PopupModal({ onClose, onSelect, token, setToken }) {
     // 학교 검색
     const [keyword, setKeyword] = useState(''); // 검색어
     const [schoolList, setSchoolList] = useState([]); // 검색 결과 목록
@@ -24,7 +26,7 @@ function PopupModal({ onClose, onSelect }) {
       }
       setKeywordErr('');
 
-      kaxios().get("/mypage/schoolSearch", {
+      kaxios(token, setToken).get("/mypage/schoolSearch", {
         params:{ name: keyword}
       }).then(res => {
         setSchoolList(res.data) // 받은 학교 목록 list에 넣기
@@ -87,6 +89,8 @@ function PopupModal({ onClose, onSelect }) {
 }
 
 export default function MyPageProfile() {
+  const [token, setToken] = useAtom(tokenAtom);
+
   const [modal, setModal] = useState(null); // 열린 팝업 이름
 
   const [isEdit, setIsEdit] = useState(false); // false: 보기, true: 수정
@@ -94,7 +98,7 @@ export default function MyPageProfile() {
   // 내 정보 불러오는 함수
   const [info, setInfo] = useState(null);
   const getMyProfile = () => {
-    kaxios().get("/mypage/myprofile")
+    kaxios(token, setToken).get("/mypage/myprofile")
       .then(res => {
         setInfo(res.data)
         console.log(res)
@@ -103,8 +107,8 @@ export default function MyPageProfile() {
       })
   }
   useEffect(() => {
-    getMyProfile()
-  },[])
+    token && getMyProfile()
+  },[token])
 
   // 프로필 이미지 변경
   const [pfile, setPfile] = useState(null); // 새로 바꾼 프로필 사진
@@ -116,12 +120,9 @@ export default function MyPageProfile() {
     setDelImg(false);
   }
 
-  const [nickErr, setNickErr] = useState('') // 닉네임 에러 문구
-
   // 저장/수정 모드 끝내기
   const endEdit = () => {
     setIsEdit(false) // ① 수정 모드 끝 → 칸 잠그고 버튼을 [수정]으로 되돌림
-    setNickErr('')
     setDelImg(false);
     setPfile(null); // ② 골라 뒀던 사진 파일을 비움 (이미 보냈으니까)
     getMyProfile(); // ③ 백에서 저장된 값을 다시 불러와서 화면에 보여 줌
@@ -129,19 +130,14 @@ export default function MyPageProfile() {
 
   // 프로필 정보 변경
   const submit = (e) => {
-    if(!info.nickname || info.nickname.trim() === '') {
-      setNickErr('닉네임을 입력해 주세요');
-      return; // 저장 안하고 멈춤
-    }
     let formData = new FormData();
-    formData.append("nickname", info.nickname)
     formData.append("grade", info.grade)
     info.schoolId != null && formData.append("schoolId", info.schoolId)
     info.statsAgree != null && formData.append("statsAgree", info.statsAgree)
     pfile && formData.append("pfile", pfile)
     delImg && formData.append("delImg", true)
 
-    kaxios().post("/mypage/profileModify", formData)
+    kaxios(token, setToken).post("/mypage/profileModify", formData)
       .then(res => {
         if(res.data === true) { // 백이 "저장 성공(true)"이라고 답하면
           endEdit();
@@ -211,16 +207,9 @@ export default function MyPageProfile() {
           </div>
           <div className="cm-form-grid">
             <div className="cm-field">
-              <label htmlFor="pf-nick">닉네임</label>
-              <input className="cm-input" value={info.nickname || ''} readOnly={!isEdit}
-                style={nickErr ? {borderColor:'#c0493c'}: undefined}
-                onChange={(e)=>{
-                  setInfo({...info, nickname: e.target.value});
-                  setNickErr(''); // 다시 입력하면 에러 삭제
-                }}/>
-              {nickErr
-                ? <span className="cm-help" style={{ color: '#c0493c' }}>{nickErr}</span>
-                : <span className="cm-help">언제든 바꿀 수 있어요</span>}  
+              <label htmlFor="pf-nick">이름</label>
+              <input className="cm-input" value={info.name || ''} readOnly disabled={isEdit}/>
+              <span className="cm-help">이름은 바꿀 수 없어요</span>
             </div>
             <div className="cm-field">
               <label htmlFor="pf-mail">이메일</label>
@@ -235,7 +224,8 @@ export default function MyPageProfile() {
           <div className="cm-form-grid">
             <div className="cm-field">
               <label htmlFor="pf-level">학교 구분</label>
-              <select className="cm-input" value={info.schoolLevel} disabled>
+              <select className="cm-input" value={info.schoolLevel || ''} disabled>
+                <option value="">학교를 먼저 찾아 주세요</option>
                 <option value="MIDDLE">중학교</option>
                 <option value="HIGH">고등학교</option>
               </select>
@@ -250,8 +240,9 @@ export default function MyPageProfile() {
             </div>
             <div className="cm-field">
               <label htmlFor="pf-grade">학년</label>
-              <select className="cm-input" value={info.grade} disabled={!isEdit}
+              <select className="cm-input" value={info.grade || ''} disabled={!isEdit}
                 onChange={(e) => setInfo({...info, grade: e.target.value})}>
+                <option value="" disabled>학년을 골라 주세요</option>
                 <option value="1">1학년</option>
                 <option value="2">2학년</option>
                 <option value="3">3학년</option>
@@ -283,6 +274,8 @@ export default function MyPageProfile() {
       </div>
       {modal === 'PopupModal' &&
         <PopupModal
+          token={token}
+          setToken={setToken}
           onClose={() => setModal(null)}
           onSelect={(s) => {
             setInfo({...info, schoolId: s.schoolId, schoolName: s.name, schoolLevel: s.schoolLevel});
