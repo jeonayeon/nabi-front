@@ -11,7 +11,7 @@ export default function Footer() {
         <footer className="cm-site-footer">
           <div className="cm-container">
             <div className="cm-foot-links">
-              <Link to="/notice">공지사항</Link>
+              <Link to="/notice/list">공지사항</Link>
               <Link to="/faq">자주 묻는 질문</Link>
               <Link to="/inquiry/write">1:1 문의</Link>
               <Link to="/mypage/inquiry">내 문의 내역</Link>

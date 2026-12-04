@@ -232,7 +232,7 @@ export default function App() {
         <Route path="/consult/stats" element={<ConsultStats />} />
         <Route path="/consult/roadmap" element={<ConsultRoadMap />} />
         <Route path="/consult/result" element={<ConsultResult />} />
-        <Route path="/notice" element={<Notice />} />
+        <Route path="/notice/list" element={<Notice />} />
         <Route path="/faq" element={<Faq />} />
         <Route path="/inquiry/write" element={<InquiryWrite />} />
         <Route path="/terms" element={<Terms />} />

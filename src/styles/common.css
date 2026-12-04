@@ -978,3 +978,15 @@ body{display:flex;flex-direction:column;min-height:100vh;}
 .cm-lock-ico{color:var(--cm-pt-d)}
 .cm-lock-list{list-style:none;margin:6px 0 8px;padding:12px 14px;width:100%;box-sizing:border-box;background:#FAF8F3;border-radius:12px;text-align:left;display:flex;flex-direction:column;gap:6px;font-size:13px}
 .cm-lock-list li::before{content:"✓";margin-right:8px;color:var(--cm-pt-d);font-weight:700}
+
+.notice-pinned {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 20px;
+  background-color: #FCEAE5;
+  color: #C77B6B;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  flex-shrink: 0;
+}

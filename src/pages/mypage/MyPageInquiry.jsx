@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useAtom } from 'jotai/react';
+import { tokenAtom } from '../../atoms';
 
 /**
  * 내 문의 (목록·답변 보기·추가 문의)
@@ -25,44 +27,6 @@ const LI_LIST = [
   { no: "3", title: "답변 확인", desc: "문의를 누르면 받은 답변을 볼 수 있어요." },
 ];
 
-/* 팝업: ✕ 처음 오셨나요? · 페이지 안내 1:1 문의, 이렇게 써요 이 화면에 */
-function GuideModal({ onClose }) {
-  return (
-    <>
-    <div className="cm-modal-back">
-      <section aria-modal="true" className="cm-modal cm-lg" role="dialog">
-        <div className="cm-modal-body">
-          <button aria-label="닫기" className="cm-modal-x gd-x" type="button" onClick={onClose}>✕</button>
-          <span className="cm-badge cm-b-mute">처음 오셨나요? · 페이지 안내</span>
-          <h2 style={{ fontSize: "22px", margin: "8px 0px 2px" }}>1:1 문의, 이렇게 써요</h2>
-          <p className="cm-muted cm-small">이 화면에서 할 수 있는 일 3가지예요.</p>
-          <ol className="cm-stack cm-s12" style={{ listStyle: "none", padding: "0px", margin: "14px 0px 0px" }}>
-            {LI_LIST.map((it, i) => (
-              <li key={i} className="cm-row cm-nowrap" style={{ alignItems: "flex-start" }}>
-                <span className="cs-step-title" style={{ margin: "0px" }}>
-                  <span className="cs-no">{it.no}</span>
-                </span>
-                <div>
-                  <b>{it.title}</b>
-                  <div className="cm-small cm-muted">{it.desc}</div>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <p className="cm-tiny cm-muted" style={{ marginTop: "12px" }}>안내는 페이지 맨 위 [이용 방법]으로 언제든 다시 볼 수 있어요.</p>
-        </div>
-        <div className="cm-modal-foot">
-          <label className="cm-check cm-grow">
-            <input type="checkbox" />
-            다시 보지 않기
-          </label>
-          <button className="cm-btn cm-dark" type="button" onClick={onClose}>시작하기</button>
-        </div>
-      </section>
-    </div>
-    </>
-  );
-}
 
 /* 팝업: 새 문의 남기기 답변은 보통 하루 안에 알림으로 드려요 ✕ 문의 유형 문 */
 function PopupModal({ onClose }) {
@@ -101,13 +65,12 @@ function PopupModal({ onClose }) {
             <div className="cm-field">
               <span className="cm-label">
                 파일 첨부{' '}
-                <span className="cm-tiny cm-muted">이미지 · PDF 3개까지</span>
               </span>
               <div>
                 <div className="cm-dropzone cm-inline" role="button" tabIndex="0">
                   <div>
                     <b>화면 캡처나 성적표를 붙여 주세요</b>
-                    <div className="cm-small cm-muted">이미지 · PDF 3개까지</div>
+                    <div className="cm-small cm-muted">이미지 · PDF 등</div>
                   </div>
                   <span className="cm-btn cm-sm cm-dark">파일 첨부</span>
                 </div>
@@ -143,10 +106,6 @@ export default function MyPageInquiry() {
                   </svg>
                 </span>
                 <h1>1:1 문의</h1>
-                <button className="cm-guide-btn" data-page="INQUIRY" type="button" onClick={() => setModal('GuideModal')}>
-                  <b>?</b>
-                  {' '}이용 방법
-                </button>
               </div>
               <p className="cm-ph-desc">궁금한 점을 남기면 답변을 알림으로 드려요</p>
             </div>
@@ -190,7 +149,6 @@ export default function MyPageInquiry() {
           </div>
         </div>
       </div>
-      {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
       {modal === 'PopupModal' && <PopupModal onClose={() => setModal(null)} />}
     </>
   );
