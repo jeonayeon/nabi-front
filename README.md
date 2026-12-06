@@ -121,7 +121,6 @@ src/
 | `/mypage/notiList` | `src/pages/mypage/MyPageNotiList.jsx` | 알림 내역 |
 | `/mypage/notiSetting` | `src/pages/mypage/MyPageNotiSetting.jsx` | 알림 설정 |
 | `/mypage/inquiry` | `src/pages/mypage/MyPageInquiry.jsx` | 내 문의 (목록·답변 보기·추가 문의) |
-| `/mypage/inquiry/:inquiryNum` | `src/pages/mypage/MyPageInquiryDetail.jsx` | 내 문의 상세 · 정의서에 없는 URL(아연 화면에 있음) |
 | `/mypage/withdraw` | `src/pages/mypage/MyPageWithdraw.jsx` | 회원 탈퇴 |
 | `/mypage/data` | `src/pages/mypage/MyPageData.jsx` | 내 데이터 관리 |
 | `/membership` | `src/pages/membership/Membership.jsx` | 요금제 선택 (월간/연간, 기능 비교) |

@@ -1,7 +1,8 @@
-import { useState , useEffect} from 'react';
+import { useState, useRef} from 'react';
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
-import { baseUrl, kaxios } from '../../config';
+import { kaxios } from '../../config';
+import { Link } from 'react-router-dom';
 
 /**
  * 1:1 문의 작성
@@ -9,13 +10,6 @@ import { baseUrl, kaxios } from '../../config';
  * 정의서: 아연_고객센터 탭
  * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
-
-/* ---------- 더미 데이터 ---------- */
-const LI_LIST = [
-  { no: "1", title: "유형 고르기", desc: "문의 유형을 먼저 골라요." },
-  { no: "2", title: "내용 · 파일", desc: "내용을 적고 이미지 · PDF를 3개까지 붙여요." },
-  { no: "3", title: "보내기", desc: "보낸 문의는 마이페이지 › 1:1 문의에서 확인해요." },
-];
 
 
 /* 팝업: ✓ 문의가 등록되었어요 답변이 오면 알림으로 알려 드릴게요. 닫기 내 문 */
@@ -32,8 +26,8 @@ function PopupModal({ onClose }) {
           </div>
         </div>
         <div className="cm-modal-foot">
-          <button className="cm-btn" type="button" onClick={onClose}>닫기</button>
-          <a className="cm-btn cm-dark">내 문의 보러가기</a>
+          <button className="cm-btn cm-sm" type="button" onClick={onClose}>닫기</button>
+          <Link to="/mypage/inquiry" className="cm-btn cm-dark cm-sm">내 문의 보러가기</Link>
         </div>
       </section>
     </div>
@@ -44,6 +38,43 @@ function PopupModal({ onClose }) {
 export default function InquiryWrite() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
 
+  const [token, setToken] = useAtom(tokenAtom);
+
+  const fileRef = useRef();
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [downFile, setDownFile] = useState(null);
+  const [category, setCategory] = useState('');
+
+  const [cateErr, setCateErr] = useState(false);
+  const [titleErr, setTitleErr] = useState(false);
+
+  const submit = () => {
+    setCateErr(!category);
+    setTitleErr(!title.trim());
+
+    if(!category || !title.trim()) {
+      return;
+    }
+
+    let formData = new FormData();
+
+    formData.append("title", title);
+    formData.append("content", content);
+    formData.append("category", category);
+    
+    if(downFile) {
+      formData.append("dfile", downFile);
+    }
+
+    kaxios(token, setToken).post("/mypage/inquiry/write", formData)
+      .then(res => {
+        console.log("등록 성공:", res.data);
+        setModal('PopupModal');
+      }).catch(err => {
+        console.log("등록 실패:", err)
+      })
+  }
 
   return (
     <>
@@ -66,7 +97,11 @@ export default function InquiryWrite() {
             <div className="cm-stack">
               <div className="cm-field">
                 <label htmlFor="iq-cat">문의 유형</label>
-                <select className="cm-input">
+                <select className={`cm-input ${cateErr ? 'cm-error' : ''}`}
+                  value={category}
+                  onChange={(e)=>{setCategory(e.target.value);
+                  setCateErr(false); }}>
+                  <option value="" disabled>유형을 선택해주세요</option>
                   <option value="SOLVE">문제풀이 · 채점</option>
                   <option value="PLANNER">플래너</option>
                   <option value="CONSULT">입시 상담</option>
@@ -77,36 +112,81 @@ export default function InquiryWrite() {
               </div>
               <div className="cm-field">
                 <label htmlFor="iq-title">제목</label>
-                <input className="cm-input" placeholder="제목을 입력하세요" />
+                <input value={title} className={`cm-input ${titleErr ? 'cm-error' : ''}`} required placeholder="제목을 입력하세요"
+                  onChange={(e) => {setTitle(e.target.value); setTitleErr(false);}}/>
               </div>
               <div className="cm-field">
                 <label htmlFor="iq-content">내용</label>
-                <textarea className="cm-input" placeholder="문의 내용을 자세히 적어 주세요" style={{ minHeight: "140px" }} />
+                <textarea value={content} className='cm-input' placeholder="문의 내용을 자세히 적어 주세요" style={{ minHeight: "140px" }}
+                  onChange={(e) => setContent(e.target.value)}/>
               </div>
               <div className="cm-field">
                 <span className="cm-label">
                   파일 첨부{' '}
                 </span>
                 <div>
-                  <div className="cm-dropzone cm-inline" role="button" tabIndex="0">
-                    <div>
-                      <b>화면 캡처나 성적표를 붙여 주세요</b>
-                      <div className="cm-small cm-muted">이미지 · PDF 등</div>
-                    </div>
-                    <span className="cm-btn cm-sm cm-dark">파일 첨부</span>
+                  <div className="cm-dropzone cm-inline" role="button" tabIndex="0"
+                    onClick={()=>fileRef.current?.click()}>
+                      {downFile ? (
+                          <div className="cm-row" style={{ width: "100%" }}>
+                            <span className="cm-small">{downFile.name}</span>
+                            <button type='button'
+                              onClick={(e)=>{e.stopPropagation(); setDownFile(null);
+                              fileRef.current.value = '';}}
+                              style={{
+                                  marginLeft: "auto",
+                                  border: "none",
+                                  background: "none",
+                                  padding: 0,
+                                  color: "#999",
+                                  fontSize: "13px",
+                                  cursor: "pointer"
+                              }}
+                              >삭제</button>
+                          </div>
+                      ) : (
+                        <>
+                          <div>
+                            <b>관련된 파일을 첨부해 주세요</b>
+                            <div className="cm-small cm-muted">이미지 · PDF 등의 파일 첨부 가능</div>
+                          </div>
+                          <span className="cm-btn cm-sm cm-dark">파일 첨부</span>
+                        </>
+                      )}
                   </div>
-                  <input accept="image/*,.pdf" hidden multiple type="file" />
+                  <input ref={fileRef} accept="image/*,.pdf" hidden type="file"
+                    onChange={(e) => setDownFile(e.target.files[0])}/>
                 </div>
               </div>
               <div className="cm-row" style={{ justifyContent: "flex-end" }}>
-                <button className="cm-btn" type="button">취소</button>
-                <button className="cm-btn cm-primary" type="button" onClick={() => setModal('PopupModal')}>문의 보내기</button>
+                <button className="cm-btn" type="button"
+                  onClick={()=>{
+                    setModal(null);
+                    setCategory('');
+                    setTitle('');
+                    setContent('');
+                    setDownFile(null);
+                    setCateErr(false);
+                    setTitleErr(false);
+                  }}>취소</button>
+                <button className="cm-btn cm-primary" type="button"
+                  onClick={submit}>문의 보내기</button>
               </div>
             </div>
           </div>
         </div>
       </div>
-      {modal === 'PopupModal' && <PopupModal onClose={() => setModal(null)} />}
+      {modal === 'PopupModal' && (
+        <PopupModal onClose={() => {
+          setModal(null);
+          setCategory('');
+          setTitle('');
+          setContent('');
+          setDownFile(null);
+          setCateErr(false);
+          setTitleErr(false);
+          if(fileRef.current) fileRef.current.value='';}} />
+          )}
     </>
   );
 }

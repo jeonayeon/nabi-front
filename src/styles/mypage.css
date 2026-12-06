@@ -18,7 +18,7 @@
 .my-ym.cm-now i{width:16px;height:16px;margin-top:1px;border:3px solid var(--cm-ink);background:var(--cm-white)}
 .my-ex-group{display:grid;grid-template-columns:80px minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--cm-line)}
 .my-ex-group:last-child{border-bottom:0}
-.my-ex-row{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 0;font-size:14px}
+.my-ex-row{display:grid;grid-template-columns:140px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:36px;padding:6px 0;font-size:14px;color:var(--cm-ink)}
 .my-dday{font-weight:700;font-size:22px;color:var(--cm-ink);line-height:1}
 .my-ms-link.cm-on:where(.cm-screen *, .cm-lock-card *){background:var(--cm-mark)}
 .my-ms-link{display:flex;align-items:center;gap:10px}
@@ -35,6 +35,15 @@
 .my-ex-btn{width:100%;border:0;font:inherit;text-align:left;cursor:pointer}
 .my-ex-row.my-ex-btn{background:none;color:inherit;border-radius:8px;padding:6px 8px;margin:0 -8px;width:calc(100% + 16px)}
 .my-ex-row.my-ex-btn:hover{background:var(--cm-soft)}
+.my-ex-row .ex-date{display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.my-ex-row .ex-dot{width:9px;height:9px;border-radius:50%;flex:none}
+.my-ex-row .ex-type{font-size:12px;color:var(--cm-muted);margin-left:4px}
+.my-ex-row .ex-right{font-size:13px}
+.my-ex-row.ex-past,.my-ex-row.ex-past .ex-type,.my-ex-row.ex-past .ex-right{color:#A8A29A}
+.my-ex-row.ex-past .ex-dot{background:#CFC9BF}
+.my-ex-row.ex-future .ex-dot{border:1.5px solid var(--cm-ink);background:#fff}
+.my-ex-row.ex-future .ex-right{color:var(--cm-muted)}
+.my-ex-row .ex-right.ex-warn{color:var(--cm-pt-d)}
 button.my-ex-now{border:0}
 button.my-ex-now:hover{filter:brightness(1.04)}
 .my-ed-exam{border-bottom:1px solid var(--cm-line);padding-bottom:10px}
@@ -110,3 +119,33 @@ button.my-ex-now:hover{filter:brightness(1.04)}
 .ex2-dayx{margin-left:auto;width:24px;height:24px;font-size:11px}
 .ex2-add:disabled{opacity:.5;cursor:default}
 .ex2-day{grid-template-columns:minmax(96px,auto) minmax(0,1fr)}
+
+/* ===== 시험 목록 (A-2안: 지난 · 지금 · 앞으로) ===== */
+.tl-sec{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--cm-muted);margin:4px 0 8px}
+.tl-sec:not(:first-child){margin-top:18px}
+.tl-more{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--cm-muted);cursor:pointer}
+.tl-item{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px;margin-bottom:4px;border:0;border-radius:12px;background:none;font:inherit;color:var(--cm-ink);text-align:left;cursor:pointer}
+.tl-item:hover{background:var(--cm-soft)}
+.tl-item.past{color:#A8A29A;font-size:13px;padding:5px 12px}
+.tl-date{width:78px;flex:none;font-size:13px;font-variant-numeric:tabular-nums}
+.tl-name{flex:1;min-width:0;font-weight:600}
+.tl-item.past .tl-name{font-weight:400}
+.tl-type{font-size:12px;color:var(--cm-muted);font-weight:400;margin-left:6px}
+.tl-item.past .tl-type{color:inherit}
+.tl-dd{flex:none;font-size:12.5px;font-weight:800;color:var(--cm-pt-d);background:var(--cm-pt-l);border-radius:999px;padding:2px 10px}
+.tl-dd.tl-nodate{background:none;border:1px dashed var(--cm-pt-fill)}
+.tl-go{font-size:12.5px;font-weight:600;color:var(--cm-muted)}
+
+/* 지금 */
+.tl-item.now{display:block;background:var(--cm-pt-l);padding:14px 16px;margin:4px 0 8px}
+.tl-item.now:hover{background:var(--cm-pt-l);filter:brightness(.985)}
+.tl-now-top{display:flex;align-items:center;gap:10px}
+.tl-now-dd{font-size:13px;font-weight:800;color:#fff;background:var(--cm-pt);border-radius:999px;padding:3px 11px}
+.tl-now-name{font-size:16px;font-weight:700}
+.tl-now-top .tl-go{margin-left:auto;color:var(--cm-pt-d)}
+.tl-now-range{font-size:12.5px;color:var(--cm-muted);margin:4px 0 10px}
+.tl-subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.tl-sub{background:#fff;border-radius:10px;padding:8px 10px;font-size:12.5px}
+.tl-sub b{display:block;font-size:11.5px;color:var(--cm-pt-d);margin-bottom:2px}
+
+.tl-item.past .tl-go{color:inherit;font-weight:400}
