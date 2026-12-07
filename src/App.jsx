@@ -80,7 +80,6 @@ import MyPagePayment from './pages/mypage/MyPagePayment';
 import MyPageNotiList from './pages/mypage/MyPageNotiList';
 import MyPageNotiSetting from './pages/mypage/MyPageNotiSetting';
 import MyPageInquiry from './pages/mypage/MyPageInquiry';
-import MyPageInquiryDetail from './pages/mypage/MyPageInquiryDetail';
 import MyPageWithdraw from './pages/mypage/MyPageWithdraw';
 import Membership from './pages/membership/Membership';
 import Checkout from './pages/membership/Checkout';
@@ -140,6 +139,7 @@ import AdminNotificationList from './pages/admin/notifications/AdminNotification
 import AdminNotificationWrite from './pages/admin/notifications/AdminNotificationWrite';
 import AdminNotificationDetail from './pages/admin/notifications/AdminNotificationDetail';
 import LoginSuccess from './pages/auth/LoginSuccess';
+import AtomLogger from './pages/planner/AtomLogger';
 
 /**
  * 라우트 — 정의서 「화면 목록 (front url)」 탭 기준
@@ -149,6 +149,8 @@ import LoginSuccess from './pages/auth/LoginSuccess';
  */
 export default function App() {
   return (
+    <>
+    <AtomLogger/>
     <Routes>
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<Login />} />
@@ -251,7 +253,6 @@ export default function App() {
           <Route path="notiList" element={<MyPageNotiList />} />
           <Route path="notiSetting" element={<MyPageNotiSetting />} />
           <Route path="inquiry" element={<MyPageInquiry />} />
-          <Route path="inquiry/:inquiryNum" element={<MyPageInquiryDetail />} />
           <Route path="withdraw" element={<MyPageWithdraw />} />
         </Route>
         <Route path="/admin" element={<AdminLayout />}>
@@ -306,5 +307,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </>
   );
 }
