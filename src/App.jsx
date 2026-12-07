@@ -140,6 +140,7 @@ import AdminNotificationWrite from './pages/admin/notifications/AdminNotificatio
 import AdminNotificationDetail from './pages/admin/notifications/AdminNotificationDetail';
 import LoginSuccess from './pages/auth/LoginSuccess';
 import AtomLogger from './pages/planner/AtomLogger';
+import FindIdDone from './pages/auth/FindIdDone';
 
 /**
  * 라우트 — 정의서 「화면 목록 (front url)」 탭 기준
@@ -155,6 +156,7 @@ export default function App() {
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<Login />} />
         <Route path="/findId" element={<FindId />} />
+        <Route path="/findId/done" element={<FindIdDone />} />
         <Route path="/loginSuccess" element={<LoginSuccess />} />
         <Route path="/findPassword" element={<FindPassword />} />
         <Route path="/findPassword/reset" element={<FindPasswordReset />} />
