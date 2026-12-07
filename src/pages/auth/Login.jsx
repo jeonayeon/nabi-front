@@ -110,11 +110,11 @@ export default function Login() {
 
           {/* 소셜 로그인 */}
           <div style={{ display: "flex", gap: "10px", marginBottom: "18px" }}>
-              <a href={`${baseUrl}/social/kakao`}>
+              <a href={`${baseUrl}/api/oauth2/authorization/kakao`}>
                 <img src="/kakao_login.png" width="100px" height="25px" />
               </a>
               &nbsp;&nbsp;&nbsp;&nbsp;
-              <a href={`${baseUrl}/social/naver`}>
+              <a href={`${baseUrl}/api/oauth2/authorization/naver`}>
                 <img src="/NAVER_login.png" width="100px" height="25px" />
               </a>
           </div> 

@@ -70,7 +70,7 @@ export default function Join() {
 
 
 
-  
+
   // 1. 회원가입 제출 함수
   const submit = (e) => {
       e.preventDefault()
@@ -97,7 +97,7 @@ export default function Join() {
   const checkId = (e) => {
     e.preventDefault()
 
-    kaxios(null, null).post("/doubleId", null,
+    kaxios(null, null).post("/join/doubleId", null,
         {
           params: {id}
         }
@@ -118,7 +118,7 @@ export default function Join() {
   const verifyEmail = (e) => {
     e.preventDefault()
 
-    kaxios(null, null).post("/verifyEmail", null, 
+    kaxios(null, null).post("/join/verifyEmail", null, 
       {
         params: {email}
       }
@@ -140,7 +140,7 @@ export default function Join() {
   const checkEmailCode = (e) => {
     e.preventDefault()
 
-    kaxios(null, null).post("/checkEmailCode", null,
+    kaxios(null, null).post("/join/checkEmailCode", null,
       {
         params: {email, emailCode}
       }
