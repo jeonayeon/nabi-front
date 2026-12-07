@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router-dom';
 /**
  * 비밀번호 재설정 완료
  * URL: /findPassword/done
- * 정의서: 정회_로그인·회원가입 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
+
+
+
+
 
 export default function FindPasswordDone() {
   const navigate = useNavigate();

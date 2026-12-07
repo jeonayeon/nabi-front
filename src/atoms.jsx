@@ -1,4 +1,6 @@
 import { atomWithStorage, createJSONStorage } from 'jotai/utils'
+import { atom } from 'jotai'
+
 
 export const tokenAtom = atomWithStorage(
     'token',
@@ -11,6 +13,14 @@ export const memberAtom = atomWithStorage(
     null,
     createJSONStorage(()=>sessionStorage)
 );
+
+export const joinFormAtom = atom({
+    name: '',
+    loginId: '',
+    email: '',
+    passwordHash: '',
+    profile: null
+})
 
 export const naesinMake1Atom = atomWithStorage(
     'naesinMake1',
