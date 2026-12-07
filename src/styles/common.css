@@ -780,7 +780,7 @@ body{display:flex;flex-direction:column;min-height:100vh;}
 .cm-modal-foot{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:12px 24px 22px}
 .cm-kv-box{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--cm-line);border-radius:8px;padding:11px 14px;font-size:14px}
 .cm-kv-box b{font-variant-numeric:tabular-nums}
-.cm-done-ico{width:52px;height:52px;border-radius:26px;background:var(--cm-ink);color:var(--cm-white);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;margin:0 auto 10px}
+.cm-done-ico{width:52px;height:52px;border-radius:26px;background:#E4816C;color:var(--cm-white);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;margin:0 auto 10px}
 .cm-tablebox{overflow-x:auto;border:1px solid var(--cm-line);border-radius:10px;background:var(--cm-white)}
 :where(.cm-root) table{border-collapse:collapse;width:100%;font-size:14px}
 :where(.cm-root) th,:where(.cm-root) td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--cm-line);vertical-align:middle}
@@ -989,4 +989,38 @@ body{display:flex;flex-direction:column;min-height:100vh;}
   font-weight: 600;
   line-height: 1.5;
   flex-shrink: 0;
+}
+
+/* 문의 등록 완료 모달 */
+.cm-modal .cm-modal-foot .cm-btn{
+    height:32px;
+    min-height:32px;
+    padding:0 12px;
+    font-size:13px;
+}
+
+/* 내 문의 보러가기 버튼 색상 */
+.cm-modal-foot .cm-btn.cm-dark {
+    background: #E4816C !important;
+    border-color: #E4816C !important;
+    color: #fff !important;
+}
+
+.cm-modal-foot .cm-btn.cm-dark:hover {
+    background: #D87560 !important;
+    border-color: #D87560 !important;
+}
+
+/* 문의 작성 필수값 오류 */
+.cm-modal-back ~ .cm-error,
+.cm-screen .cm-error {
+    border: 1px solid #E4816C !important;
+    outline: none;
+}
+
+/* 내 문의 상세 모달: 답변 대기 뱃지를 목록과 같게 */
+.cm-screen .iq-detail .cm-badge.cm-b-mute {
+  background: #FFFFFF !important;
+  color: var(--cm-pt-d) !important;
+  border: 1px solid var(--cm-pt-fill) !important;
 }

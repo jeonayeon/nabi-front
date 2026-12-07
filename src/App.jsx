@@ -81,7 +81,6 @@ import MyPagePayment from './pages/mypage/MyPagePayment';
 import MyPageNotiList from './pages/mypage/MyPageNotiList';
 import MyPageNotiSetting from './pages/mypage/MyPageNotiSetting';
 import MyPageInquiry from './pages/mypage/MyPageInquiry';
-import MyPageInquiryDetail from './pages/mypage/MyPageInquiryDetail';
 import MyPageWithdraw from './pages/mypage/MyPageWithdraw';
 import Membership from './pages/membership/Membership';
 import Checkout from './pages/membership/Checkout';
@@ -255,7 +254,6 @@ export default function App() {
           <Route path="notiList" element={<MyPageNotiList />} />
           <Route path="notiSetting" element={<MyPageNotiSetting />} />
           <Route path="inquiry" element={<MyPageInquiry />} />
-          <Route path="inquiry/:inquiryNum" element={<MyPageInquiryDetail />} />
           <Route path="withdraw" element={<MyPageWithdraw />} />
         </Route>
         <Route path="/admin" element={<AdminLayout />}>
