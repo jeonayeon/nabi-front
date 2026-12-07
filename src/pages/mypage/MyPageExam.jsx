@@ -17,7 +17,7 @@ const LI_LIST = [
   { no: "3", title: "D-day", desc: "다음 시험까지 남은 날이 위에 표시돼요." },
 ];
 
-const TYPE_LABEL = { NAESIN: '내신', MOCK: '모의고사', SUNEUNG: '수능' };
+const TYPE_LABEL = { NAESIN: '내신', JEONGSI: '모의고사 · 수능' };
 // "2026-12-08" → "12월 8일"
 const fmt = (d) => new Date(d).toLocaleDateString('ko-KR', {month: 'long', day: 'numeric'});
 // "2026-12-01" → "12월 1일 (화)"
@@ -26,13 +26,17 @@ const fmtW = (d) => `${fmt(d)} (${'일월화수목금토'[new Date(d).getDay()]}
 const shortW = (d) => `${Number(d.slice(5,7))}/${Number(d.slice(8, 10))} (${'일월화수목금토'[new Date(d).getDay()]})`;
 
 // 과목 일정을 날짜별로 묶기 → [["2026-12-01", ["국어","수학"]], ...]
-  const groupByDate = (subjects) =>
-    Object.entries(
-      subjects.reduce((acc, s) => {
-        (acc[s.examDate] = acc[s.examDate] || []).push(s.subjectName);
-        return acc;
-      },{})
-    );
+const groupByDate = (subjects) => {
+  const result = {}; // 빈 객체 만들기, 날짜별 과목 저장할 공간
+  subjects.forEach((s) => { // 과목 하나씩 꺼내서 확인
+    const date = s.examDate; // 날짜 가져오기
+    if(result[date] === undefined) { // 해당 날짜 없으면 빈 배열 만들기
+      result[date] = [];
+    }
+    result[date].push(s.subjectName); // 같은 날짜에 있는 과목 계속 추가
+  });
+  return Object.entries(result); // 객체를 배열로 변환
+};
 
 
   /* 팝업: ✕ 처음 오셨나요? · 페이지 안내 시험 일정, 이렇게 써요 이 화면에서 */
@@ -75,7 +79,7 @@ function GuideModal({ onClose }) {
 }
 
 /* 팝업: 일정 관리 앞으로 볼 시험의 기간과 과목별 날짜를 직접 넣어요 ✕ 2학기 */
-function PopupModal({ onClose }) {
+function PopupModal({ onClose, subjectList  }) {
   //  시험 일정 등록
   // days - 시험 하나에 들어있는 과목별 일정 목록(id, date, subjects)
   const [addForms, setAddForms] = useState([{id:Date.now(), examName: "", examType: "", startDate: "", endDate: "", days: []}]); // [추가한 시험 입력 폼들을 저장하는 배열, 기존 배열에 새로운 시험 정보를 추가]
@@ -84,17 +88,6 @@ function PopupModal({ onClose }) {
 
   const [openId, setOpenId] = useState(null);
   const toggle = (id) => setOpenId(openId === id ? null : id);
-
-  // 과목 목록
-  const [subjectList, setSubjectList] = useState([]);
-  useEffect(()=> {
-    kaxios(token, setToken).get("mypage/subjects")
-      .then(res => {
-        setSubjectList(res.data);
-      }).catch(err => {
-        console.log("과목 목록 오류", err);
-      })
-  },[]);
 
   // 시험 추가 버튼 누르면 입력 폼 배열에 추가 
   const addExamForm = () => {
@@ -306,8 +299,7 @@ function PopupModal({ onClose }) {
                   >
                     <option value="" disabled>시험 유형</option>
                     <option value="NAESIN">내신</option>
-                    <option value="MOCK">모의고사</option>
-                    <option value="SUNEUNG">수능</option>
+                    <option value="JEONGSI">모의고사 · 수능</option>
                   </select>
 
                   <input
@@ -352,6 +344,7 @@ function PopupModal({ onClose }) {
                     onClick={() => toggle(form.id)}>
                     <span>과목별 일정</span>
                     <span className="cm-muted">
+                      {/* reduce() - 과목 개수 계산 */}
                       {!form.startDate || !form.endDate ? '기간을 먼저 넣어 주세요'
                         : form.days.length
                           ? `${form.days.length}일 · ${form.days.reduce((sum, d) => sum + d.subjects.length, 0)}과목 `
@@ -423,50 +416,325 @@ function PopupModal({ onClose }) {
   );
 }
 
+
 /* 팝업: 시험 상세 (보기) */
-function ExamDetailModal({ exam, ddayText, onClose }) {
+function ExamDetailModal({ exam, ddayText, today, onClose, onChange, subjectList }) {
+  const [edit, setEdit] = useState(false); // 수정 모드인지 여부
+  const [confirmDel, setConfirmDel] = useState(false); // 삭제 확인 여부
+  const [token, setToken] = useAtom(tokenAtom);
+
+  const past = ddayText === '지난 시험';
+
+  const delArea = confirmDel ? (
+    <div className="ex-del-ask">
+      <span>과목 일정까지 모두 삭제돼요</span>
+      <button className="ex-del-link" type="button"
+        onClick={()=>setConfirmDel(false)}>취소</button>
+      <button className="ex-del-link ex-del-ok" type="button"
+        onClick={()=>{}}>삭제</button>
+    </div>
+  ) : (
+    <button
+      className="ex-del-link"
+      type="button"
+      onClick={() => setConfirmDel(true)}>시험 삭제
+    </button>
+  );
+
+  // 일정 수정 - 입력값 저장하는 공간
+  const [form, setForm] = useState({});
+  const [formErr, setFormErr] = useState({}); // 입력하지 않은 칸 있는지 여부
+  // 과목 일정 수정
+  const [days, setDays] = useState([]);
+  const [dayErr, setDayErr] = useState(false);
+
+  // 서버에서 받은 과목 목록을 날짜별로 묶기
+
+  // 수정 버튼 누르면 실행
+  const openEdit = () => {
+    setForm({ // 기존 정보 입력칸에 채우기
+      examName: exam.examName,
+      examType: exam.examType,
+      startDate: exam.startDate,
+      endDate: exam.endDate
+    });
+    setFormErr({}); // 이전 오류 초기화
+    setEdit(true); // 수정 모드로 변경
+  };
+
+  // 입력값 바뀌면 실행
+  const change = (key, value) => {
+    setForm({...form, [key]: value}); // 변경된 부분만 수정
+    setFormErr({...formErr, [key]: false}); // 해당 입력칸 오류 표시 해제
+  };
+
+  // 저장 버튼 누를때 실행
+  const save = () => {
+    // 입력값 검사
+    const errs = {
+      examName: !form.examName?.trim(),
+      examType: !form.examType,
+      startDate: !form.startDate,
+      endDate: !form.endDate || form.endDate < form.startDate // 종료일이 시작일보다 빠른지 확인
+    };
+    setFormErr(errs); // 오류 정보 저장
+    // 객체에서 값만 꺼내 배열로 만듦
+    // → some() : 배열 안에 true가 하나라도 있는지 확인, 하나라도 있으면 true 전부 false면 false → 따라서 오류가 있으면 return으로 저장 함수 종료
+    if(Object.values(errs).some((v) => v)) return; 
+
+    kaxios(token, setToken).post(`/mypage/exam/modify/${exam.scheduleId}`, form)
+      .then(res => {
+        setEdit(false);
+        onChange();
+        console.log("일정 수정 성공", res.data)
+      }).catch(err => {
+        console.log("일정 수정 실패", err)
+      })
+  }
+
+  // 일정 삭제
+
 
   return (
     <>
-    <div className="cm-modal-back">
-      <section aria-label={exam.examName} aria-modal="true" className="cm-modal" role="dialog">
-        <div className="cm-modal-head">
-          <div>
-            <div className="cm-row" style={{ gap: 6, marginBottom: 6 }}>
-              <span className="tl-dd">{ddayText}</span >
-              <span className="tl-type" style={{ marginLeft: 0 }}>{TYPE_LABEL[exam.examType]}</span>
+      <div className="cm-modal-back">
+        <section
+          aria-label={exam.examName}
+          aria-modal="true"
+          className="cm-modal"
+          role="dialog"
+        >
+          <div className="cm-modal-head">
+            <div>
+              {edit ? (
+                <>
+                  <h2>시험 수정</h2>
+                  <p className="cm-desc">바꾼 내용은 저장을 눌러야 반영돼요</p>
+                </>
+              ) : (
+                <>
+                  <div className="cm-row" style={{ gap: 6, marginBottom: 6 }}>
+                    <span className="tl-dd">{ddayText}</span>
+                    <span className="tl-type" style={{ marginLeft: 0 }}>
+                      {TYPE_LABEL[exam.examType]}
+                    </span>
+                  </div>
+                  <h2>{exam.examName}</h2>
+                  <p className="cm-desc">
+                    {`${fmtW(exam.startDate)} ~ ${fmtW(exam.endDate)}`}
+                  </p>
+                </>
+              )}
             </div>
-            <h2>{exam.examName}</h2> 
-            <p className="cm-desc">
-              {`${fmtW(exam.startDate)} ~ ${fmtW(exam.endDate)}`}
-            </p>
+
+            <button
+              aria-label="닫기"
+              className="cm-modal-x"
+              type="button"
+              onClick={onClose}
+            >
+              ✕
+            </button>
           </div>
-          <button aria-label="닫기" className="cm-modal-x" type="button"
-            onClick={onClose}>✕</button>
-        </div>
-        <div className="cm-modal-body">
-          <b className="cm-small" style={{ display: 'block', marginBottom: 8 }}>과목별 일정</b>
-          {exam.subjects.length > 0 ? (
-            <div className="tl-subs">
-              {groupByDate(exam.subjects).map(([date, names]) => (
-                <div key={date} className="tl-sub" style={{ background: 'var(--cm-soft)' }}>
-                  <b>{shortW(date)}</b>{names.join(' · ')}
+
+          <div className="cm-modal-body">
+            {edit ? (
+              <>
+                <div className="ex-ed-grid">
+                  <div className="cm-field ex-ed-full">
+                    <label>시험 이름</label>
+                    <input className={`cm-input ${formErr.examName ? 'cm-error' : ''}`}
+                      value={form.examName} onChange={(e) => change('examName', e.target.value)}/>
+                  </div>
+
+                  <div className="cm-field ex-ed-full">
+                    <label>유형</label>
+                    <select className={`cm-input ${formErr.examType ? 'cm-error' : ''}`}
+                      value={form.examType} onChange={(e) => change('examType', e.target.value)}>
+                      {Object.entries(TYPE_LABEL).map(([v, l]) => (
+                        <option key={v} value={v}>{l}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="cm-field">
+                    <label>시작일</label>
+                    <input
+                      className={`cm-input ${formErr.startDate ? 'cm-error' : ''}`}
+                      type="date"
+                      value={form.startDate}
+                      onChange={(e) => change('startDate', e.target.value)}
+                    />
+                  </div>
+
+                  <div className="cm-field">
+                    <label>종료일</label>
+                    <input
+                      className={`cm-input ${formErr.endDate ? 'cm-error' : ''}`}
+                      type="date"
+                      value={form.endDate}
+                      onChange={(e) => change('endDate', e.target.value)}
+                    />
+                  </div>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <p className="cm-small cm-muted" style={{ padding: '8px 0' }}>아직 과목별 일정이 없어요</p>
-          )}
-        </div>
-        <div className="cm-modal-foot">
-          <button className="cm-btn" type="button"
-            onClick={onClose}>닫기</button>
-        </div>
-      </section>
-    </div>
+
+                <b
+                  className="cm-small"
+                  style={{ display: 'block', margin: '20px 0 4px' }}
+                >
+                  과목별 일정
+                </b>
+
+                <div className="ex2-days">
+                  {groupByDate(exam.subjects).map(([date, subs]) => (
+                    <div className="ex2-day" key={date}>
+                      <input
+                        className="cm-input cm-sm ex2-dpick"
+                        type="date"
+                        defaultValue={date}
+                        min={exam.startDate}
+                        max={exam.endDate}
+                      />
+
+                      <div className="ex2-subs">
+                        {subs.map((name) => (
+                          <span className="ex2-sub" key={name}>
+                            {name}
+                            <button type="button" aria-label={`${name} 빼기`}>
+                              ✕
+                            </button>
+                          </span>
+                        ))}
+
+                        <select className="ex2-add" defaultValue="">
+                          <option value="" disabled>+ 과목</option>
+                        </select>
+
+                        <button
+                          className="ex2-x ex2-dayx"
+                          type="button"
+                          aria-label="날짜 삭제"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <button className="ex2-addday" type="button">
+                  + 날짜 추가
+                </button>
+              </>
+            ) : (
+              <>
+                <b
+                  className="cm-small"
+                  style={{ display: 'block', marginBottom: 8 }}
+                >
+                  과목별 일정
+                </b>
+
+                {exam.subjects.length > 0 ? (
+                  <div className="ex-memo">
+                    {groupByDate(exam.subjects).map(([date, subs]) => {
+                      const done = date < today;
+
+                      return (
+                        <div
+                          className={`ex-memo-row${done ? ' done' : ''}`}
+                          key={date}
+                        >
+                          <span className="ex-memo-box">
+                            {done && (
+                              <svg
+                                width="10"
+                                height="10"
+                                viewBox="0 0 12 12"
+                                fill="none"
+                                stroke="#fff"
+                                strokeWidth="2.2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M2.5 6.2 5 8.6 9.5 3.6" />
+                              </svg>
+                            )}
+                          </span>
+
+                          <span className="ex-memo-name">
+                            {subs.join(' · ')}
+                          </span>
+
+                          <span className="ex-memo-date">
+                            {shortW(date)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="cm-small cm-muted" style={{ padding: '8px 0' }}>
+                    아직 과목별 일정이 없어요
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+
+          <div className="cm-modal-foot">
+            {edit ? (
+              <>
+                {delArea}
+
+                <div className="ex-foot-r">
+                  <button
+                    className="cm-btn cm-primary"
+                    type="button"
+                    onClick={save}>저장
+                  </button>
+
+                  <button
+                    className="cm-btn"
+                    type="button"
+                    onClick={() => {
+                      setEdit(false);
+                      setConfirmDel(false);
+                    }}>취소
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                {past ? delArea : <span />}
+
+                <div className="ex-foot-r">
+                  {!past && (
+                    <button
+                      className="cm-btn cm-primary"
+                      type="button"
+                      onClick={openEdit}>
+                      수정
+                    </button>
+                  )}
+
+                  <button
+                    className="cm-btn"
+                    type="button"
+                    onClick={onClose}>
+                    닫기
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+      </div>
     </>
   );
 }
+
 
 
 export default function MyPageExam() {
@@ -488,6 +756,16 @@ export default function MyPageExam() {
         console.log("시험 목록 오류", err)
       })
   }
+
+  // 과목 목록 (시험 추가 · 상세 모달 둘 다 사용)
+  // 화면 처음 열림 → 서버에 과목 목록 요청 → 서버에서 데이터 도착 → setSubjectList()로 과목 목록 저장 → 화면에 과목 목록 표시
+  const [subjectList, setSubjectList] = useState([]);
+  useEffect(() => {
+    token && kaxios(token, setToken).get("/mypage/subjects")
+      .then(res => setSubjectList(res.data))
+      .catch(err => console.log("과목 목록 오류", err));
+  }, [token]);
+
   // 화면 열릴때 목록 불러오기
   useEffect(() => {
     token && getExamList();
@@ -499,6 +777,7 @@ export default function MyPageExam() {
   const today =
     `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2, '0')}`;
   // 지난 시험
+  // 시험 목록 하나씩 확인 → 종료일 여부 확인 → 있으면, today보다 이전 것만 pastList에 넣음 → reverse() : 배열 순서 반대로
   const pastList = examList.filter((e) => e.endDate && e.endDate < today).reverse();
   // 아직 안 끝난 시험
   const upcoming = examList.filter((e)=>e.startDate && e.endDate >= today);
@@ -533,6 +812,7 @@ export default function MyPageExam() {
     const short = (n) => (n.length > 6 ? n.slice(0, 6) + '…' : n);
     // ---------------------------------------------------
     // 눌러서 연 시험
+    // 선택한 시험 번호와 일치하는 시험 하나를 찾음
     const selectExam = examList.find((e)=>e.scheduleId === selectId);
     // 모달 위 뱃지 글자
     const ddayText = (e) => e.endDate < today ? '지난 시험' : dday(e.startDate);
@@ -689,11 +969,15 @@ export default function MyPageExam() {
         </section>
         <p className="cm-tiny cm-muted">날짜가 지나면 "앞으로 → 지금 → 지난 시험"으로 저절로 넘어가요 · 시험 날짜는 [일정 관리]에서 직접 넣어요</p>
       </div>
+      {/* 부모 컴포넌트에서 어떤 모달을 화면에 보여줄지 결정하는 부분
+        핵심 개념 - 부모 컴포넌트가 자식 컴포넌트에 필요한 데이터와 함수를 전달 → 전달하는 값을 props라고 부름*/}
       {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
-      {modal === 'PopupModal' && <PopupModal onClose={() => {setModal(null); getExamList();}} />}
+        {/* setModal(null) - 팝업 닫기, getExamList() - 시험 목록 다시 불러오기, 새로운 일정을 등록하기 때문에 */}
+      {modal === 'PopupModal' && <PopupModal subjectList={subjectList} onClose={() => {setModal(null); getExamList();}} />} 
       {/* selectExam && - "찾은 시험이 있으면 열어라"
-          modal === 'selectExam' - modal 상태가 이 글자와 같으면 열어라 */}
-      {selectExam && <ExamDetailModal exam={selectExam} ddayText={ddayText(selectExam)} onClose={() => SetSelectId(null)} />}
+          modal === 'selectExam' - modal 상태가 이 글자와 같으면 열어라
+          부모가 찾은 시험 정보를 자식에게 전달, 시험의 디데이 정보 계산해서 전달, 오늘 날짜 전달, 변경 끝나면 목록을 갱신, 모달 닫기*/}
+      {selectExam && <ExamDetailModal subjectList={subjectList} exam={selectExam} ddayText={ddayText(selectExam)} today={today} onChange={getExamList} onClose={() => SetSelectId(null)} />}
     </>
   );
 }
