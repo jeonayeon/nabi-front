@@ -1,0 +1,35 @@
+import { useEffect } from "react"
+import { kaxios } from "../../config"
+import { tokenAtom, memberAtom } from "../../atoms"
+import { useAtom, useSetAtom } from "jotai"
+
+
+
+export default function LoginSuccess() {
+
+    const [token, setToken] = useAtom(tokenAtom);
+    const setMember = useSetAtom(memberAtom)
+
+
+    useEffect(()=> {
+        kaxios(tokenAtom, setToken).post("/auth/social")
+        .then(res=> {
+            setMember(res.data)  // body => 사용자 정보 저장
+            navigate("/today")
+        })
+        .catch(err=> {
+            console.log(err)
+        })
+    }, [])
+
+
+    return(<>
+    </>)
+}
+
+
+// 소셜 로그인 성공 시, 
+// 1) 처음 여길 들릴 땐, 1분짜리 refreshToken인 temp_token만 가지고 옴
+// 2) 그럼 얘가 다시 /auth/social로 보냄 그럼 거기서 createAllToken 함수에 의해 accessToken과 refreshToken 둘 다 재발급되어서 res로 돌아옴
+//    그때 일반 로그인과 똑같이 헤더에 accessToken, 헤더+쿠키에 refreshToken, 바디에 사용자 정보 담아왔으니까 똑같이 처리하면 됨
+

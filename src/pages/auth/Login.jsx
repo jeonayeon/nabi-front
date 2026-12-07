@@ -3,6 +3,7 @@ import { kaxios } from "../../config"
 import { tokenAtom, memberAtom } from "../../atoms"
 import { useSetAtom } from "jotai/react"
 import { useNavigate } from 'react-router-dom'
+import { baseUrl } from "../../config"
 
 
 /**
@@ -17,7 +18,7 @@ export default function Login() {
   const [password, setPassword] = useState('')
 
   const setToken = useSetAtom(tokenAtom)
-  const setUser = useSetAtom(memberAtom)
+  const setMember = useSetAtom(memberAtom)
   
   const navigate = useNavigate();
 
@@ -33,8 +34,8 @@ export default function Login() {
 
       kaxios(null, setToken).post("/login", formData)
           .then(res=> {
-            setToken(res.headers.authorization)  // header => accessToken 저장
-            setUser(res.data)  // body => 사용자 정보 저장
+            // setToken(res.headers.authorization)  // header => accessToken 저장 // config.jsx의 kaxios에서 매번 이 작업을 자동으로 해주니까 불필요!
+            setMember(res.data)  // body => 사용자 정보 저장
             navigate("/today")
           }).catch(err=> {
             console.log(err)
@@ -107,10 +108,16 @@ export default function Login() {
           </div>
 
 
+          {/* 소셜 로그인 */}
           <div style={{ display: "flex", gap: "10px", marginBottom: "18px" }}>
-            <button className="cm-social-btn cm-social-kakao" onClick={() => navigate('/today')}>💬 카카오로 시작</button>
-            <button className="cm-social-btn cm-social-naver" onClick={() => navigate('/today')}>Ⓝ 네이버로 시작</button>
-          </div>
+              <a href={`${baseUrl}/social/kakao`}>
+                <img src="/kakao_login.png" width="100px" height="25px" />
+              </a>
+              &nbsp;&nbsp;&nbsp;&nbsp;
+              <a href={`${baseUrl}/social/naver`}>
+                <img src="/NAVER_login.png" width="100px" height="25px" />
+              </a>
+          </div> 
 
 
           <div style={{ textAlign: "center", fontSize: "15px" }}>

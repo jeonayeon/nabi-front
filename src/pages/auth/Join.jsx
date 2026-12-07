@@ -51,13 +51,13 @@ export default function Join() {
   const [id, setId] = useState('')
   const [email, setEmail] = useState('')
   const [emailCode, setEmailCode] = useState('')
+  const [emailSent, setEmailSent] = useState(false)
   const [password, setPassword] = useState('')
   const [passwordCofirm, setPasswordConfirm] = useState('')
   
   const fileRef = useRef(null)   // 숨겨진 못생긴 버튼을 대신 눌러주는 용도
   const imgRef = useRef(null)    // 미리보기 이미지 태그를 직접 바꿔주는 용도
 
-  const [emailSent, setEmailSent] = useState(false)
   
   const [idMsg, setIdMsg] = useState(null)
   const [emailMsg, setEmailMsg] = useState(null)
@@ -70,6 +70,7 @@ export default function Join() {
 
 
 
+  
   // 1. 회원가입 제출 함수
   const submit = (e) => {
       e.preventDefault()

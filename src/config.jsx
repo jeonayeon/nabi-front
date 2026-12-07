@@ -4,7 +4,7 @@ import { resolvePath } from "react-router"
 export const baseUrl = "http://localhost:8080"
 export const reactUrl = "http://localhost:5173"
 
-export const kaxios = (token, dispatch) => {
+export const kaxios = (token, setToken) => {
     let instance = axios.create({
         baseURL: baseUrl,
         withCredentials: true, 
@@ -18,7 +18,7 @@ export const kaxios = (token, dispatch) => {
     instance.interceptors.response.use(
         response=>{
             if(response.headers.authorization){
-                dispatch(response.headers.authorization)
+                setToken(response.headers.authorization)
             }
             return response;
         },

@@ -4,7 +4,6 @@ import AuthLayout from './layouts/AuthLayout';
 import AdminLayout from './layouts/AdminLayout';
 import MyPage from './pages/mypage/MyPage';
 import Jokbo from './pages/jokbo/Jokbo';
-import JoinSubscribe from './pages/auth/JoinSubscribe';
 import MainHome from './pages/home/MainHome';
 import Login from './pages/auth/Login';
 import FindId from './pages/auth/FindId';
@@ -140,6 +139,7 @@ import AdminNoticeEdit from './pages/admin/notice/AdminNoticeEdit';
 import AdminNotificationList from './pages/admin/notifications/AdminNotificationList';
 import AdminNotificationWrite from './pages/admin/notifications/AdminNotificationWrite';
 import AdminNotificationDetail from './pages/admin/notifications/AdminNotificationDetail';
+import LoginSuccess from './pages/auth/LoginSuccess';
 
 /**
  * 라우트 — 정의서 「화면 목록 (front url)」 탭 기준
@@ -153,13 +153,13 @@ export default function App() {
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<Login />} />
         <Route path="/findId" element={<FindId />} />
+        <Route path="/loginSuccess" element={<LoginSuccess />} />
         <Route path="/findPassword" element={<FindPassword />} />
         <Route path="/findPassword/reset" element={<FindPasswordReset />} />
         <Route path="/findPassword/done" element={<FindPasswordDone />} />
         <Route path="/join" element={<Join />} />
         <Route path="/join/school" element={<JoinSchool />} />
         <Route path="/join/success" element={<JoinSuccess />} />
-        <Route path="/join/subscribe" element={<JoinSubscribe />} />
       </Route>
       <Route element={<UserLayout />}>
         <Route path="/" element={<MainHome />} />
