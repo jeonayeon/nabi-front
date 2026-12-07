@@ -17,7 +17,7 @@ const LI_LIST = [
   { no: "3", title: "D-day", desc: "다음 시험까지 남은 날이 위에 표시돼요." },
 ];
 
-const TYPE_LABEL = { NAESIN: '내신', MOCK: '모의고사', SUNEUNG: '수능' };
+const TYPE_LABEL = { NAESIN: '내신', JEONGSI: '모의고사 · 수능' };
 // "2026-12-08" → "12월 8일"
 const fmt = (d) => new Date(d).toLocaleDateString('ko-KR', {month: 'long', day: 'numeric'});
 // "2026-12-01" → "12월 1일 (화)"
@@ -299,8 +299,7 @@ function PopupModal({ onClose, subjectList  }) {
                   >
                     <option value="" disabled>시험 유형</option>
                     <option value="NAESIN">내신</option>
-                    <option value="MOCK">모의고사</option>
-                    <option value="SUNEUNG">수능</option>
+                    <option value="JEONGSI">모의고사 · 수능</option>
                   </select>
 
                   <input
