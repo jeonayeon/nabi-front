@@ -53,30 +53,23 @@ export default function NaesinPlanerMake() {
   const [startInfo, setStartInfo] = useState(false);
   const [naesinMake1, setNaesinMake1] = useAtom(naesinMake1Atom)
   const [errors, setErrors] = useState({});
-  const [mode, setMode] = useState('exam');   // 'exam' | 'manual'
-  const [form, setForm] = useState({
-    planType:'NAESIN',
-    subjects: [ ],          
-    planStart: TODAY,
-    planEnd: '',
-    exam: {},
-    roadMap: true,
-    jokbo: true,
-  });
+  // 2단계에서 [이전]으로 돌아왔을 때 아톰에 저장된 값으로 시작. 없으면 기본값
+  const [mode, setMode] = useState(() =>
+    naesinMake1 && !naesinMake1.exam?.id && naesinMake1.planEnd ? 'manual' : 'exam')   // 'exam' | 'manual'
+  const [form, setForm] = useState(() => naesinMake1
+    ? { ...naesinMake1, planStart: naesinMake1.planStart < TODAY ? TODAY : naesinMake1.planStart }   // 며칠 지났으면 시작일은 오늘로
+    : {
+        planType:'NAESIN',
+        subjects: [ ],
+        planStart: TODAY,
+        planEnd: '',
+        exam: {},
+        roadMap: true,
+        jokbo: true,
+      });
   //지금은 더미 데이터 나중에는 디비에서 가져올거임
   const [examList,setExamList] = useState([]);
   const [examStatus, setExamStatus] = useState('idle'); // 'idle' | 'ok' | 'fail'
-
-
-
-  useEffect(() => {
-    console.log(form);
-    console.log(examList)
-  }, [form, examList]);
-
-  useEffect(() => {
-  console.log(naesinMake1);
-}, [naesinMake1]);
 
   const shownSubjects = (form.exam.subjects ?? []).filter(s => form.subjects.includes(s.subjectCode));
 

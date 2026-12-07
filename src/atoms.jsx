@@ -25,3 +25,10 @@ export const naesinMake2Atom = atomWithStorage(
     createJSONStorage(()=>sessionStorage),
     { getOnInit: true }
 );
+
+export const naesinMake3Atom = atomWithStorage(
+    'naesinMake3',
+    null,
+    createJSONStorage(() => sessionStorage),
+    { getOnInit: true }
+);

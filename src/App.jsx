@@ -139,6 +139,8 @@ import AdminNoticeEdit from './pages/admin/notice/AdminNoticeEdit';
 import AdminNotificationList from './pages/admin/notifications/AdminNotificationList';
 import AdminNotificationWrite from './pages/admin/notifications/AdminNotificationWrite';
 import AdminNotificationDetail from './pages/admin/notifications/AdminNotificationDetail';
+import AtomLogger from './pages/planner/AtomLogger';
+
 
 /**
  * 라우트 — 정의서 「화면 목록 (front url)」 탭 기준
@@ -148,6 +150,8 @@ import AdminNotificationDetail from './pages/admin/notifications/AdminNotificati
  */
 export default function App() {
   return (
+    <>
+    <AtomLogger/>
     <Routes>
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<Login />} />
@@ -304,5 +308,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </>
   );
 }
