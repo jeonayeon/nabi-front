@@ -41,6 +41,7 @@ export default function Header({ guest = false }) {
   const accessToken = useAtomValue(tokenAtom)
   const isLogin = !!accessToken
 
+  const isAdmin = pathname.startsWith('/admin')
 
   const member = useAtomValue(memberAtom)
 
@@ -109,6 +110,7 @@ export default function Header({ guest = false }) {
 
 
           {/* 2. 필터 */}
+          {!isAdmin && (
           <nav className="cm-mainnav">
             <div className={navCls('today')} id="cm-nav-today">
               <Link to="/today">오늘의 학습</Link>
@@ -194,6 +196,7 @@ export default function Header({ guest = false }) {
               </div>
             </div>
           </nav>
+        )}
         </div>
 
 

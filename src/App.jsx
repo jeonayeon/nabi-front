@@ -257,7 +257,9 @@ export default function App() {
           <Route path="inquiry" element={<MyPageInquiry />} />
           <Route path="withdraw" element={<MyPageWithdraw />} />
         </Route>
-        <Route path="/admin" element={<AdminLayout />}>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+      <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="members/list" element={<AdminMemberList />} />
@@ -306,8 +308,6 @@ export default function App() {
           <Route path="notifications/write" element={<AdminNotificationWrite />} />
           <Route path="notifications/detail" element={<AdminNotificationDetail />} />
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
     </Routes>
     </>
   );

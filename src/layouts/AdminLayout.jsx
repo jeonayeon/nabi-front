@@ -1,10 +1,17 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import { useAtomValue } from 'jotai';
+import { tokenAtom, memberAtom } from '../atoms';
+import { Navigate } from 'react-router-dom';
+import Header from '../components/common/Header'; 
+
 
 /**
  * 관리자 틀 — 왼쪽 메뉴 + 관리자 화면
  * 정의서: 정회_관리자 탭 · /admin 으로 들어오면 /admin/dashboard
  * 메뉴 활성 표시는 주소 앞부분(예: /admin/billing/…)으로 정해요.
  */
+
+
 const SECTION = {
   '/admin/dashboard': ['/admin/dashboard'],
   '/admin/members/list': ['/admin/members'],
@@ -22,9 +29,28 @@ const SECTION = {
 };
 
 export default function AdminLayout() {
+
   const { pathname } = useLocation();
+
+
+  // 로그인 안했거나 role이 ADMIN이 아니면 튕기도록
+  const token = useAtomValue(tokenAtom)
+  const member = useAtomValue(memberAtom)
+
+  if (!token || member?.role !== 'ADMIN') {
+    return <Navigate to="/login" replace />
+  }
+
+
+
+
+
+
   const linkCls = (to) => ((SECTION[to] || [to]).some((p) => pathname.startsWith(p)) ? 'cm-on' : undefined);
   return (
+    <>
+    <Header />
+    <div id="cm-view" className="cm-page">
     <div className="mp-layout ad-layout">
     <div className="mp-side">
       <h4>관리자 페이지</h4>
@@ -52,5 +78,7 @@ export default function AdminLayout() {
         <Outlet />
       </div>
     </div>
+    </div>
+  </>
   );
 }
