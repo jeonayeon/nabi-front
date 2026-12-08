@@ -194,3 +194,12 @@ button.my-ex-now:hover{filter:brightness(1.04)}
 .my-trend.down{background:#F1F1EF;color:#5E5E5A}
 .cm-pop .my-trend{background:rgba(255,255,255,.28);color:#fff}
 .cm-v .my-trend{margin-left:8px}
+
+.ex-del-ask button:focus,.ex-del-ask button:focus-visible{outline:none !important;box-shadow:none !important}
+
+/* 성적 보기 - 칸은 유지, 잠금만 (흐려지지 않게) */
+.my-view .cm-input:disabled{opacity:1;color:var(--cm-ink);background:#fff;cursor:default;-webkit-appearance:none;appearance:none}
+
+/* 성적 화면 - 삭제 링크 조금 크게 */
+.cm-note .ex-del-link{font-size:14px}
+.cm-note .ex-del-ask{font-size:13.5px}

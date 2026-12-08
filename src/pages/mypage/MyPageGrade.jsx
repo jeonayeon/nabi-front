@@ -68,6 +68,7 @@ function GuideModal({ onClose }) {
   );
 }
 
+
 export default function MyPageGrade() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
 
@@ -213,7 +214,8 @@ export default function MyPageGrade() {
             {loaded && naesinList.length === 0 &&
               <p className='cm-small cm-muted'>등록된 내신 성적이 없어요</p>}
             {(openN ? naesinList : naesinList.slice(0, LIMIT)).map((n) => (
-              <button className="tl-item" type="button" key={n.scoreId}>
+              <button className="tl-item" type="button" key={n.scoreId}
+                onClick={() => navigate(`/mypage/grade/reg?scoreId=${n.scoreId}`)}>
                 <span className="tl-date">고{n.schoolGrade} {n.semester}학기</span>
                 <span className="tl-name">학기 성적</span>
                 <span className="tl-go">평균 {avgText(n.avgGrade)}등급 ›</span>
@@ -236,7 +238,8 @@ export default function MyPageGrade() {
             {loaded && mockList.length === 0 &&
               <p className='cm-cmall cm-muted'>등록된 모의고사 성적이 없어요</p>}
             {(openM ? mockList : mockList.slice(0, LIMIT)).map((m) => (
-              <button key={m.mockId} className="tl-item" type="button" onClick={() => setSelM(m)}>
+              <button key={m.mockId} className="tl-item" type="button"
+                onClick={() => navigate(`/mypage/grade/reg?type=MOCK&mockId=${m.mockId}`)}>
                 <span className="tl-date">{m.examDate?.slice(0,10).replaceAll('-', '.')}</span>
                 <span className="tl-name">
                   {m.examName}

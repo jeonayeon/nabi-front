@@ -273,8 +273,10 @@ function MyPageGradeRegMock() {
             <button className="cm-guide-btn" data-page="GRADE_REG" type="button" onClick={() => setModal('GuideModal')}>
               <b>?</b>{' '}이용 방법
             </button>
-            <a className="cm-back" style={{ marginLeft: 'auto', cursor: 'pointer' }}
-              onClick={() => navigate('/mypage/grade')}>← 성적 목록</a>                
+            {!isEdit && (
+              <a className="cm-back" style={{ marginLeft: 'auto', cursor: 'pointer' }}
+                onClick={() => navigate('/mypage/grade')}>← 성적 목록</a>     
+            )}
           </div>
         </div>
 
@@ -452,6 +454,9 @@ export default function MyPageGradeReg() {
   // === 'MOCK' - 값이 'MOCK'랑 같은지 비교. true or false
   const view = params.get('type') === 'MOCK' ? 'mock' : 'naesin'; // MOCK이 아니면 전부 다 main(=NAESIN 화면)
   
+  const scoreId = params.get('scoreId'); // 있으면 수정 모드
+  const isEdit = !!scoreId; // !! → 값이 있으면 true, 없으면 false
+
   const navigate = useNavigate();
   const [token, setToken] = useAtom(tokenAtom);
   const fileRef = useRef();
@@ -462,6 +467,46 @@ export default function MyPageGradeReg() {
   const [loading, setLoading] = useState(false); // 사진 읽는 중
   const [msg, setMsg] = useState(''); // 안내 문구
   const [fileName, setFileName] = useState(''); // 올린 파일 이름
+
+  // 처음 불러온 줄을 기억 → 저장할 때 화면에 없는 줄을 찾아서 삭제 요청을 보냄
+  const [origin, setOrigin] = useState([]);
+  // 삭제 한번 더 확인
+  const [confirmDel, setConfirmDel] = useState(false);
+  // 수정 버튼 눌렀는지
+  const [editing, setEditing] = useState(false);
+  // 상세 보기 상태(입력 잠금)
+  const readOnly = isEdit && !editing;
+
+  // 취소할 때 원래 값으로 되돌리기 위해
+  // 서버 과목 → 표 한 줄
+  const toRow = (s) => ({
+    id: s.subjectScoreId,
+    subjectScoreId: s.subjectScoreId,
+    subject: s.subject ?? '',
+    subjectType: s.subjectType ?? '',
+    credit: s.credit ?? '',
+    rawScore: s.rawScore ?? '',
+    subjectAvg: s.subjectAvg ?? '',
+    achievement: s.achievement ?? '',
+    rankGrade: s.rankGrade ?? '',
+    studentCnt: s.studentCnt ?? '',
+  });
+
+  // 수정 모드면 기존 성적 불러와서 표 채우기
+  useEffect(() => {
+    if(!token || !scoreId) return;
+    kaxios(token, setToken).get(`/mypage/score/naesin/${scoreId}`)
+      .then((res) => {
+        const list = res.data;
+        setOrigin(list);
+        if(list[0]) {
+          setSchoolGrade(list[0].schoolGrade);
+          setSemester(list[0].semester);
+        }
+        setRows(list.map(toRow));
+
+      }).catch((err) => console.log('성적 불러오기 오류', err));
+  },[token, scoreId]);
 
   // 표 칸 하나 바꾸기
   const changeRow = (id, key, value) =>
@@ -533,40 +578,86 @@ export default function MyPageGradeReg() {
     return creditSum ? (sum / creditSum).toFixed(2) : null;
   })();
 
-  // 저장
+  // 줄 하나 → 서버에 보낼 모양
+  const toBody = (r) => {
+    const etc = r.subjectType === ETC_TYPE; // 등급 없는 과목은 점수 칸 비움
+    return {
+      schoolGrade,
+      semester,
+      subject: r.subject.trim(),
+      subjectType: r.subjectType || null,
+      credit: toNum(r.credit),
+      rawScore: etc ? null : toNum(r.rawScore),
+      subjectAvg: etc ? null : toNum(r.subjectAvg),
+      achievement: r.achievement || null,
+      rankGrade: etc ? null : toNum(r.rankGrade),
+      studentCnt: etc ? null : toNum(r.studentCnt),      
+    };
+  };
+
+  // 저장 - 등록 모드 / 수정 모드
   const save = () => {
     const list = rows.filter((r) => r.subject.trim()); //과목명 있는 줄만
     if(list.length == 0) {
       setMsg('과목을 하나 이상 입력해 주세요');
       return;
     }
-    const body = list.map((r) => {
-      const etc = r.subjectType === ETC_TYPE; // 등급 없는 과목은 점수 칸 비움
-      return {
-        schoolGrade,
-        semester,
-        subject: r.subject.trim(),
-        subjectType: r.subjectType || null,
-        credit: toNum(r.credit),
-        rawScore: etc ? null : toNum(r.rawScore),
-        subjectAvg: etc ? null : toNum(r.subjectAvg),
-        achievement: r.achievement || null,
-        rankGrade: etc ? null : toNum(r.rankGrade),
-        studentCnt: etc ? null : toNum(r.studentCnt)
-      };
-    });
+    const api = kaxios(token, setToken);
 
-  kaxios(token, setToken).post('/mypage/score/naesin/write', body)
-    .then(() => navigate('/mypage/grade', { state: { saved: `${schoolGrade}학년 ${semester}학기 성적이 저장됐어요` }}))
+    // 등록 모드 - 기존 그대로
+    if(!isEdit) {
+      api.post('/mypage/score/naesin/write', list.map(toBody))
+        .then(() => navigate('/mypage/grade', { state: { saved: `${schoolGrade}학년 ${semester}학기 성적이 저장됐어요` }}))
+        .catch((err) => {
+        console.log("성적 저장 오류", err)
+        setMsg('저장하지 못했어요 · 이미 등록한 학년·학기인지 확인해 주세요');
+      });
+    return;
+  }
+  
+  // 수정 모드
+  const jobs = [
+    // 1. 학년, 학기
+    () => api.post(`/mypage/score/naesin/modify/${scoreId}`, {schoolGrade, semester}),
+    // 2. 화면에서 지운 줄 삭제
+    ...origin
+      .filter((o) => !list.some((r) => r.subjectScoreId === o.subjectScoreId))
+      .map((o) => () => api.post(`/mypage/score/naesin/subject/delete/${o.subjectScoreId}`)),
+    // 3. 새로 추가한 줄
+    ...list.filter((r) => !r.subjectScoreId)
+      .map((r) => () => api.post('/mypage/score/naesin/subject/write', {...toBody(r), scoreId: Number(scoreId)})),
+    // 4. 원래 있던 줄 수정 (전체 덮어쓰기)
+    ...list.filter((r) => r.subjectScoreId)
+      .map((r) => () => api.post(`/mypage/score/naesin/subject/modify/${r.subjectScoreId}`, toBody(r))),        
+  ];
+
+  // 하나씩 차례로 실행 (동시에 보내면 서버 평균 계산 꼬일 수 있음
+  jobs.reduce((p, job) => p.then(job), Promise.resolve())
+    .then(() => navigate('/mypage/grade', {state: {saved: `${schoolGrade}학년 ${semester}학기 성적을 수정했어요`}}))
     .catch((err) => {
-      console.log("성적 저장 오류", err)
-      setMsg('저장하지 못했어요 · 이미 등록한 학년·학기인지 확인해 주세요');
+      console.log("성적 수정 오류", err);
+      setMsg('수정하지 못했어요 · 이미 등록한 학년·학기인지 확인해 주세요');
     });
   };
 
-
-
+  // 삭제 목록으로
+  const remove = () => {
+    kaxios(token, setToken).post(`/mypage/score/naesin/delete/${scoreId}`)
+      .then(() => navigate('/mypage/grade', {state: {saved: '성적을 삭제했어요'}}))
+      .catch((err) => console.log('성적 삭제 오류', err));
+  };
   
+  // 수정 취소 원래 값으로 되돌리고 보기 상태
+  const cancelEdit = () => {
+    setRows(origin.map(toRow));
+    if(origin[0]) {
+      setSchoolGrade(origin[0].schoolGrade);
+      setSemester(origin[0].semester);
+    }
+    setMsg('');
+    setEditing(false);
+  };
+
   if (view === 'mock') return <MyPageGradeRegMock />;
   return (
     <>
@@ -582,60 +673,71 @@ export default function MyPageGradeReg() {
                 <path d="M15 4l5 5L9 20H4v-5zM13 6l5 5" />
               </svg>
             </span>
-            <h1>성적 입력</h1>
+            <h1>{!isEdit ? '성적 입력' : editing ? '성적 수정' : '성적 보기'}</h1>
             <button className="cm-guide-btn" data-page="GRADE_REG" type="button" onClick={() => setModal('GuideModal')}>
               <b>?</b>
               {' '}이용 방법
             </button>
-            <a className="cm-back" style={{ marginLeft: 'auto', cursor: 'pointer' }}
-              onClick={() => navigate('/mypage/grade')}>← 성적 목록</a>            
+            {!isEdit && (
+              <a className="cm-back" style={{ marginLeft: 'auto', cursor: 'pointer' }}
+                onClick={() => navigate('/mypage/grade')}>← 성적 목록</a>  
+            )}
           </div>
         </div>
-        <div className="cm-seg" role="tablist">
-          <button aria-selected="true" className="cm-on" role="tab" type="button">고등 내신</button>
-          <button aria-selected="false" role="tab" type="button"
-            onClick={()=>navigate('/mypage/grade/reg?type=MOCK')}>모의고사 · 수능</button>
-        </div>
-        <div className="cm-dropzone cm-inline" style={{cursor: loading ? 'default' : 'pointer'}}
-          onClick={() => {if(!loading) fileRef.current?.click();}}>
-          <div>
-            <b>성적표 찍어서 올리기</b>
-            {fileName ? (
-              <div className='cm-small'>
-                {fileName}{loading ? '· 읽는 중…' : ' · 아래 표를 확인하고 틀린 칸은 고쳐 주세요'}
-              </div>
-          ) : (
-            <div className="cm-small cm-muted">사진이나 PDF를 올리면 아래 표가 자동으로 채워져요 · 잘못 읽힌 칸은 바로 고치면 돼요 · 없으면 표에 직접 입력</div>
-          )}
+        {!isEdit && (
+          <div className="cm-seg" role="tablist">
+            <button aria-selected="true" className="cm-on" role="tab" type="button">고등 내신</button>
+            <button aria-selected="false" role="tab" type="button"
+              onClick={()=>navigate('/mypage/grade/reg?type=MOCK')}>모의고사 · 수능</button>
           </div>
-        </div>
-        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,.pdf" hidden onChange={upload}/>
-        <div className="cm-form-grid cm-g3">
-          <div className="cm-field">
-            <label htmlFor="gr-y">학년</label>
-            <select className="cm-input" id="gr-y" value={schoolGrade}
-              onChange={(e) => setSchoolGrade(Number(e.target.value))}>
-              <option value={1}>1학년</option>
-              <option value={2}>2학년</option>
-              <option value={3}>3학년</option>
-            </select>
+        )}
+        {!isEdit && (
+          <>
+          <div className="cm-dropzone cm-inline" style={{cursor: loading ? 'default' : 'pointer'}}
+            onClick={() => {if(!loading) fileRef.current?.click();}}>
+            <div>
+              <b>성적표 찍어서 올리기</b>
+              {fileName ? (
+                <div className='cm-small'>
+                  {fileName}{loading ? '· 읽는 중…' : ' · 아래 표를 확인하고 틀린 칸은 고쳐 주세요'}
+                </div>
+            ) : (
+              <div className="cm-small cm-muted">사진이나 PDF를 올리면 아래 표가 자동으로 채워져요 · 잘못 읽힌 칸은 바로 고치면 돼요 · 없으면 표에 직접 입력</div>
+            )}
+            </div>
           </div>
-          <div className="cm-field">
-            <label htmlFor="gr-s">학기</label>
-            <select id="gr-s" className="cm-input" value={semester}
-              onChange={(e) => setSemester(Number(e.target.value))}>
-              <option value={1}>1학기</option>
-              <option value={2}>2학기</option>
-            </select>
-          </div> 
-          <div className="cm-field">
-            <label htmlFor="gr-a">평균 등급 (자동 계산)</label>
-            <input id="gr-a" className="cm-input" readOnly tabIndex={-1}
-              value={avgPreview ? `${avgPreview} 등급` : ''} />
-          </div>                   
-        </div>
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,.pdf" hidden onChange={upload}/>
+          </>
+        )}
+        <fieldset disabled={readOnly} className={readOnly ? 'my-view' : ''} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+          <div className="cm-form-grid cm-g3">
+            <div className="cm-field">
+              <label htmlFor="gr-y">학년</label>
+              <select className="cm-input" id="gr-y" value={schoolGrade}
+                onChange={(e) => setSchoolGrade(Number(e.target.value))}>
+                <option value={1}>1학년</option>
+                <option value={2}>2학년</option>
+                <option value={3}>3학년</option>
+              </select>
+            </div>
+            <div className="cm-field">
+              <label htmlFor="gr-s">학기</label>
+              <select id="gr-s" className="cm-input" value={semester}
+                onChange={(e) => setSemester(Number(e.target.value))}>
+                <option value={1}>1학기</option>
+                <option value={2}>2학기</option>
+              </select>
+            </div> 
+            <div className="cm-field">
+              <label htmlFor="gr-a">평균 등급 (자동 계산)</label>
+              <input id="gr-a" className="cm-input" readOnly tabIndex={-1}
+                value={avgPreview ? `${avgPreview} 등급` : ''} />
+            </div>  
+          </div>
+        </fieldset>
 
         <p className="cm-hint-box">2025년 고1부터 내신은 5등급제(석차등급 1~5)와 성취도(A~E)를 함께 받아요. 학기말 성적표(학생부)에 있는 값을 그대로 옮겨 적어 주세요.</p>
+        <fieldset disabled={readOnly} className={readOnly ? 'my-view' : ''} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <div className="cm-tablebox">
           <table>
             <thead>
@@ -737,8 +839,10 @@ export default function MyPageGradeReg() {
                   </td>
                   {/* 줄 삭제 */}
                   <td>
-                    <button className="cm-btn cm-xs cm-ghost" aria-label="과목 빼기" type="button"
-                      onClick={() => removeRow(r.id)}>✕</button>
+                    {!readOnly && (
+                      <button className="cm-btn cm-xs cm-ghost" aria-label="과목 빼기" type="button"
+                        onClick={() => removeRow(r.id)}>✕</button>
+                    )}
                   </td>
                   </tr>
                 );
@@ -746,18 +850,40 @@ export default function MyPageGradeReg() {
             </tbody>
           </table>
         </div>
-        <button className="cm-textlink" style={{ alignSelf: "flex-start" }} type="button"
-          onClick={addRow}>+ 과목 추가</button>
+        </fieldset>
+
+        {!readOnly && (
+          <button className="cm-textlink" style={{ alignSelf: "flex-start" }} type="button"
+            onClick={addRow}>+ 과목 추가</button>
+        )}
         <div className="cm-card cm-note cm-between">
           {msg ? (
             <span className="cm-small" style={{ color: 'var(--cm-pt-d)' }}>{msg}</span>
+          ) : readOnly ? (
+            confirmDel ? (
+              <div className="ex-del-ask">
+                <span>과목 성적까지 모두 삭제돼요</span>
+                <button className="ex-del-link" type="button" onClick={() => setConfirmDel(false)}>취소</button>
+                <button className="ex-del-link ex-del-ok" type="button" onClick={remove}>삭제</button>
+              </div>
+            ) : (
+              <button className="ex-del-link" type="button" onClick={() => setConfirmDel(true)}>성적 삭제</button>
+            )
           ) : (
-            <span className="cm-small">저장하면 정시 상담 · 수능 최저 계산에 바로 쓰여요</span>
+            <span className="cm-small">저장하면 내신 상담 · 목표 학교 판정에 바로 쓰여요</span>
           )}
           <div className="cm-row">
-            <a className="cm-btn" onClick={() => navigate('/mypage/grade')}>취소</a>
-            <button className="cm-btn cm-primary" type="button"
-              onClick={save}>저장</button>
+            {readOnly ? (
+              <>
+                <a className="cm-btn" onClick={() => navigate('/mypage/grade')}>목록</a>
+                <button className="cm-btn cm-primary" type="button" onClick={() => setEditing(true)}>수정</button>
+              </>
+            ) : (
+              <>
+                <a className="cm-btn" onClick={isEdit ? cancelEdit : () => navigate('/mypage/grade')}>취소</a>
+                <button className="cm-btn cm-primary" type="button" onClick={save}>저장</button>
+              </>
+            )}
           </div>
         </div>
       </div>
