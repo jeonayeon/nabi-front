@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 /**
  * 성적 관리
@@ -17,6 +17,17 @@ const LI_LIST = [
   { no: "2", title: "성적 등록", desc: "내신 · 모의고사 성적을 직접 넣거나 성적표 사진으로 채워요." },
   { no: "3", title: "수정 · 삭제", desc: "등록한 성적을 눌러 고치거나 지워요." },
 ];
+
+// 상승·하락 아이콘 - 꺾은선 + 화살표 (글자색 따라감)
+const Trend = ({ up }) => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+    style={{ verticalAlign: '-2px', margin: '0 2px' }} aria-hidden="true">
+    {up
+      ? <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />    // 오른쪽 위로 올라가는 선
+      : <path d="M3 7l6 6 4-4 8 8M15 17h6v-6" />}  // 오른쪽 아래로 내려가는 선
+  </svg>
+);
 
 /* 팝업: ✕ 처음 오셨나요? · 페이지 안내 성적 관리, 이렇게 써요 이 화면에서 */
 function GuideModal({ onClose }) {
@@ -57,8 +68,79 @@ function GuideModal({ onClose }) {
   );
 }
 
+
 export default function MyPageGrade() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
+
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [toast, setToast] = useState(location.state?.saved ?? ''); // 저장 완료 문구
+
+  const [token, setToken] = useAtom(tokenAtom);
+  const [naesinList, setNaesinList] = useState([]); // 학기별 내신(최신 학기부터)
+  const [mockList, setMockList] = useState([]); // 모의고사
+  const [totalAvg, setTotalAvg] = useState(null); // 내신 전체 평균(학점 가중)
+
+  // 화면에 보여줄 목록 개수
+  const LIMIT = 4; // 처음에 보여줄 개수
+  const [openN, setOpenN] = useState(false); // 내신 전체 보기 펼침
+  const [openM, setOpenM] = useState(false); // 모의고사 전체 보기 펼침
+  const [selN, setSelN] = useState(null); // 상세 볼 내신
+  const [selM, setSelM] = useState(null); // 상세 볼 모고
+
+  const [loaded, setLoaded] = useState(false); // 3개 다 불러왔는지
+
+  // 평균 표시 값 없으면 '-'
+  const avgText = (v) => (v == null ? '-' : Number(v).toFixed(2));
+
+  // 화면 열릴때 가져오는 거 - 내신 목록 먼저, 끝나면 나머지 (토큰 재발급 겹침 방지)
+  useEffect(() => {
+    if(!token) return; // 토큰 없으면 기다림, 들어오면 실행
+    const api = kaxios(token, setToken);
+
+    // 3개 동시에 보내고 다 끝나면 한 번에 연결
+    Promise.all([
+      api.get("/mypage/score/naesin/list"),
+      api.get("/mypage/score/mock/list"),
+      api.get("/mypage/score/naesin/avg")
+    ])
+      .then(([n,m,a]) => {
+        setNaesinList(n.data);
+        setMockList(m.data);
+        setTotalAvg(a.data || null);
+      })
+        .catch((err) => console.log("성적 불러오기 오류", err))
+        .finally(() => setLoaded(true));
+  },[token]);
+
+  // 성적 등록하고 뜨는 알림
+  useEffect(() => {
+    if (!toast) return;
+    navigate(location.pathname, { replace: true });   // 넘어온 state 비우기 → 새로고침해도 다시 안 뜸
+    const t = setTimeout(() => setToast(''), 2500);  // 2.5초 뒤 사라짐
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  // 직전 대비 변화 - 등급은 숫자가 작을수록 좋음 → 줄면 ▲ 상승
+  const diffText = (cur, prev) => {
+    if(cur == null || prev == null) return null;
+    const d = Number(cur) - Number(prev);
+    if(d === 0) return <> · 변화 없음</>;
+    const up = d < 0;
+    return (
+      <> <span className={`my-trend ${up ? '' : 'down'}`}>
+        <Trend up={up} />{Math.abs(d).toFixed(2)} {up ? '상승' : '하락'}
+      </span></>
+    );
+  };
+
+  // 내신 목록이 최신순 → [0]이 최근 학기
+  const lastN = naesinList[0]; // 최근 학기
+  const prevN = naesinList[1]; // 직전 학기
+  const firstN = naesinList[naesinList.length - 1]; // 첫 학기
+  const lastM = mockList[0]; // 최근 모고
+  const prevM = mockList[1]; // 그 전 모고
+
   return (
     <>
       <div className="cm-stack cm-s24">
@@ -87,69 +169,90 @@ export default function MyPageGrade() {
         </div>
         <div className="cm-stats cm-c3">
           <div className="cm-stat cm-pop">
-            <span className="cm-k">내신 평균 (확정)</span>
+            <span className="cm-k">내신 평균</span>
             <span className="cm-v">
-              1.9
+              {!loaded ? '...' : totalAvg != null ? totalAvg.toFixed(2) : '-'}
               <small>등급</small>
+              {loaded && diffText(lastN?.avgGrade, prevN?.avgGrade)}
             </span>
-            <span className="cm-s">고1 1학기까지 · 5등급제</span>
+            <span className="cm-s">
+              {!loaded ? '...' : !lastN ? '등록된 내신이 없어요'
+                : naesinList.length === 1
+                  ? `고${lastN.schoolGrade} ${lastN.semester}학기`
+                  : `고${firstN.schoolGrade} ${firstN.semester}학기 ~ 고${lastN.schoolGrade} ${lastN.semester}학기`}
+            </span>
           </div>
           <div className="cm-stat">
             <span className="cm-k">최근 모의고사</span>
-            <span className="cm-v">국 3 · 수 2 · 영 2</span>
-            <span className="cm-s">2026 9월 학력평가</span>
+            <span className="cm-v">
+              {!loaded ? '...' : lastM
+                ? <>평균 {Number(lastM.avgGrade).toFixed(2)}<small>등급</small>{diffText(lastM.avgGrade, prevM?.avgGrade)}</>
+                : '-'}
+            </span>
+            <span className="cm-s">
+              {lastM
+                ? `${lastM.examName} · ${lastM.examDate.replaceAll('-', '.')}`
+                : '등록된 모의고사가 없어요'}
+            </span>
           </div>
           <div className="cm-stat">
             <span className="cm-k">등록된 성적</span>
-            <span className="cm-v">내신 2 · 모의고사 2</span>
+            <span className="cm-v">{!loaded ? '...' : `내신 ${naesinList.length} · 모의고사 ${mockList.length}`}</span>
           </div>
         </div>
         <section className="cm-card cm-strong">
           <div className="cm-card-head">
             <h2>내신</h2>
-            <a className="cm-btn cm-sm">+ 내신 등록</a>
+            {naesinList.length > LIMIT && (
+              <button className="tl-more" type="button"
+                onClick={()=>setOpenN(!openN)}>
+                  {openN ? '접기 ▴' : `전체 보기 (${naesinList.length}) ▾`}
+                </button>
+            )}              
           </div>
-          <div className="cm-list">
-            <div className="cm-li">
-              <b style={{ width: "100px" }}>고1 1학기</b>
-              <span className="cm-tag">학기 성적</span>
-              <span className="cm-small cm-muted cm-grow">성적표 기준 · 9과목 · 평균 1.9등급</span>
-              <a className="cm-btn cm-sm">보기 · 수정</a>
-              <button className="cm-btn cm-sm cm-danger" type="button">삭제</button>
-            </div>
-            <div className="cm-li">
-              <b style={{ width: "100px" }}>고1 2학기</b>
-              <span className="cm-tag">중간고사</span>
-              <span className="cm-small cm-muted cm-grow">원점수만 · 9과목 · 진행 중 학기 추정에 써요</span>
-              <a className="cm-btn cm-sm">보기 · 수정</a>
-              <button className="cm-btn cm-sm cm-danger" type="button">삭제</button>
-            </div>
+          <div className="my-score-list">
+            {loaded && naesinList.length === 0 &&
+              <p className='cm-small cm-muted'>등록된 내신 성적이 없어요</p>}
+            {(openN ? naesinList : naesinList.slice(0, LIMIT)).map((n) => (
+              <button className="tl-item" type="button" key={n.scoreId}
+                onClick={() => navigate(`/mypage/grade/reg?scoreId=${n.scoreId}`)}>
+                <span className="tl-date">고{n.schoolGrade} {n.semester}학기</span>
+                <span className="tl-name">학기 성적</span>
+                <span className="tl-go">평균 {avgText(n.avgGrade)}등급 ›</span>
+              </button>
+            ))} 
           </div>
         </section>
+
         <section className="cm-card cm-strong">
           <div className="cm-card-head">
             <h2>모의고사</h2>
-            <a className="cm-btn cm-sm">+ 모의고사 등록</a>
+            {mockList.length > LIMIT && (
+              <button className='tl-more' type='button'
+                onClick={()=>setOpenM(!openM)}>
+                  {openM ? '접기 ▴' : `전체 보기 (${mockList.length}) ▾`}
+                </button>
+            )}            
           </div>
-          <div className="cm-list">
-            <div className="cm-li">
-              <b style={{ width: "100px" }}>2026 9월</b>
-              <span className="cm-tag">학력평가</span>
-              <span className="cm-small cm-muted cm-grow">국 3 · 수 2 · 영 2 · 통사 2 · 통과 3</span>
-              <a className="cm-btn cm-sm">보기 · 수정</a>
-              <button className="cm-btn cm-sm cm-danger" type="button">삭제</button>
-            </div>
-            <div className="cm-li">
-              <b style={{ width: "100px" }}>2026 6월</b>
-              <span className="cm-tag">학력평가</span>
-              <span className="cm-small cm-muted cm-grow">국 3 · 수 3 · 영 2 · 통사 2 · 통과 3</span>
-              <a className="cm-btn cm-sm">보기 · 수정</a>
-              <button className="cm-btn cm-sm cm-danger" type="button">삭제</button>
-            </div>
+          <div className="my-score-list">
+            {loaded && mockList.length === 0 &&
+              <p className='cm-cmall cm-muted'>등록된 모의고사 성적이 없어요</p>}
+            {(openM ? mockList : mockList.slice(0, LIMIT)).map((m) => (
+              <button key={m.mockId} className="tl-item" type="button"
+                onClick={() => navigate(`/mypage/grade/reg?type=MOCK&mockId=${m.mockId}`)}>
+                <span className="tl-date">{m.examDate?.slice(0,10).replaceAll('-', '.')}</span>
+                <span className="tl-name">
+                  {m.examName}
+                  <span className="tl-type">{m.examKind === 'SUNEUNG' ? '수능' : (m.examOrg || '모의고사')}</span>
+                </span>
+                <span className="tl-go">평균 {avgText(m.avgGrade)}등급 ›</span>                
+              </button>
+            ))}  
           </div>
         </section>
       </div>
       {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
+      {toast && <div className="my-toast">✓ {toast}</div>}
     </>
   );
 }
