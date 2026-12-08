@@ -204,7 +204,7 @@ export default function App() {
         <Route path="/naesinPlaner/make/study" element={<NaesinPlanerMakeStudy />} />
         <Route path="/naesinPlaner/make/time" element={<NaesinPlanerMakeTime />} />
         <Route path="/naesinPlaner/make/subjects" element={<NaesinPlanerMakeSubjects />} />
-        <Route path="/naesinPlaner/make/subject/:subject" element={<NaesinPlanerMakeSubjectDetail />} />
+        <Route path="/naesinPlaner/make/subject/:code" element={<NaesinPlanerMakeSubjectDetail />} />
         <Route path="/naesinPlaner/make/draft" element={<NaesinPlanerMakeDraft />} />
         <Route path="/naesinPlaner/modify" element={<NaesinPlanerEdit />} />
         <Route path="/naesinPlaner/modify/confirm" element={<NaesinPlanerEditConfirm />} />

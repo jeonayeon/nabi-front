@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAtom } from 'jotai';
 import Modal from '../../../components/common/Modal';
-import { naesinMake1Atom, naesinMake2Atom, naesinMake3Atom } from '../../../atoms';
+import { naesinMake1Atom, naesinMake2Atom, naesinMake3Atom, naesinMake4Atom, tokenAtom } from '../../../atoms';
+import { kaxios } from '../../../config';
 
 /**
  * 내신 플랜 만들기 3단계 · 일정·시간 배분 (10번)
@@ -88,6 +89,11 @@ export default function NaesinPlanerMakeTime() {
   const [offEnd, setOffEnd] = useState('');
   const [offError, setOffError] = useState('');
   const [naesinMake1] = useAtom(naesinMake1Atom);
+  const [naesinMake4, setNaesinMake4] = useAtom(naesinMake4Atom);
+  const [token, setToken] = useAtom(tokenAtom);
+  const [planLoading, setPlanLoading] = useState(false);
+  const [planDone, setPlanDone] = useState(0);      // 끝난 과목 수 (로딩 화면의 n/3)
+  const [planError, setPlanError] = useState('');
 
   const ratio = naesinMake2?.ratio;
   const proposal = ratio?.ratios ?? [];
@@ -150,6 +156,73 @@ export default function NaesinPlanerMakeTime() {
   });
   const resetToProposal = () =>
     setNaesinMake3(prev => ({ ...prev, fromSig: sig, pcts: baseline, edited: [] }));
+
+  // 과목 하나의 플랜 생성 요청 본문. 이 값이 그대로 캐시 키가 된다
+  const buildPlanBody = (code) => {
+    const sub = (naesinMake2?.interp?.subjects ?? []).find(s => s.subject === code);
+    const exam = (naesinMake1?.exam?.subjects ?? []).find(s => s.subjectCode === code);
+    const pct = cur.pcts?.[code] ?? 0;
+    return {
+      today: todayStr(),
+      planStart: naesinMake1?.planStart,
+      planEnd: naesinMake1?.planEnd,
+      subject: code,
+      examDate: exam?.examDate ?? null,
+      ratioPct: pct,
+      weeklyMinutes: Math.round(totalMinutes * pct / 100),
+      items: (sub?.items ?? []).map((it, i) => ({ ...it, itemKey: it.itemKey ?? `${code}-${i + 1}` })),
+      wish: naesinMake2?.books?.[code]?.wish ?? '',
+    };
+  };
+
+  // [다음]: 과목마다 한 번씩 동시에 부르고, 모두 끝나면 다음 화면으로 간다
+  const goNext = async () => {
+    if (planLoading) return;
+    setPlanError('');
+    setPlanDone(0);
+    setPlanLoading(true);
+    const saved = naesinMake4?.subjects ?? {};
+
+    const results = await Promise.all(rows.map(async ({ code }) => {
+      const body = buildPlanBody(code);
+      const key = JSON.stringify(body);
+      // 입력이 지난번과 같으면 AI를 다시 부르지 않는다
+      if (saved[code]?.key === key && saved[code]?.result) {
+        setPlanDone(d => d + 1);
+        return { code, key, result: saved[code].result, ok: true, cached: true };
+      }
+      try {
+        const res = await kaxios(token, setToken).post('/naesinPlaner/plan', body);
+        const result = res.data;
+        if (!result || !Array.isArray(result.sections)) throw new Error('플랜 응답 모양이 이상해요');
+        setPlanDone(d => d + 1);
+        return { code, key, body, result, ok: true };
+      } catch (err) {
+        console.log(err);
+        return { code, ok: false };
+      }
+    }));
+
+    // 성공한 과목은 실패한 과목이 있어도 저장해 둔다 (다시 누르면 실패한 과목만 다시 부른다)
+    setNaesinMake4(prev => {
+      const subjects = { ...(prev?.subjects ?? {}) };
+      const viewed = { ...(prev?.viewed ?? {}) };
+      results.forEach(r => {
+        if (!r.ok || r.cached) return;          // 저장된 결과를 그대로 쓴 과목은 건드리지 않는다 (다시 만들기로 바꾼 결과를 지키려고)
+        subjects[r.code] = { key: r.key, body: r.body, result: r.result };
+        delete viewed[r.code];                  // 새로 만든 과목은 다시 확인해야 한다
+      });
+      return { ...prev, subjects, viewed };
+    });
+    setPlanLoading(false);
+
+    const failed = results.filter(r => !r.ok).map(r => SUBJECT_META[r.code]?.name ?? r.code);
+    if (failed.length > 0) {
+      setPlanError(`${failed.join(', ')} 플랜을 만들지 못했어요. 다시 눌러 주세요.`);
+      return;
+    }
+    navigate('/naesinPlaner/make/subjects');
+  };
 
   const bannerText = single
     ? '과목이 하나라 100%로 정해졌어요.'
@@ -317,12 +390,25 @@ export default function NaesinPlanerMakeTime() {
           )}
         </div>
         <br/>
+        {planError && <div style={{ color: "#d64545", fontSize: "12.5px", marginBottom: "8px", textAlign: "right" }}>{planError}</div>}
         <div style={{ display: "flex", justifyContent: "space-between" }}>
-          <button className="cm-btn cm-btn-outline" onClick={() => navigate("/naesinPlaner/make/study")}>이전</button>
-          <button className="cm-btn cm-primary" disabled={sum !== 100 || totalMinutes === 0}>다음 · 과목별 플랜 확인</button>
+          <button className="cm-btn cm-btn-outline" disabled={planLoading} onClick={() => navigate("/naesinPlaner/make/study")}>이전</button>
+          <button className="cm-btn cm-primary" disabled={sum !== 100 || totalMinutes === 0 || planLoading} onClick={goNext}>다음 · 과목별 플랜 확인</button>
         </div>
       </div>
       {modal === 'ReportModal' && <ReportModal onClose={() => setModal(null)} />}
+      {planLoading && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(255,255,255,0.88)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div className="cm-card" style={{ width: "360px", textAlign: "center" }}>
+            <b>과목별 플랜을 만드는 중이에요</b>
+            <div className="cm-muted" style={{ margin: "6px 0 14px" }}>과목마다 구간과 할 일을 나누고 있어요 · 10~20초 걸려요</div>
+            <div className="cm-bar-bg">
+              <div className="cm-bar-fill" style={{ width: `${rows.length ? (planDone / rows.length) * 100 : 0}%`, transition: "width .3s" }}></div>
+            </div>
+            <div className="cm-muted" style={{ marginTop: "8px" }}>{planDone}/{rows.length} 과목 완료</div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
