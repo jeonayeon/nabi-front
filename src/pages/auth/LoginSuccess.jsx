@@ -2,14 +2,16 @@ import { useEffect } from "react"
 import { kaxios } from "../../config"
 import { tokenAtom, memberAtom } from "../../atoms"
 import { useAtom, useSetAtom } from "jotai"
+import { useNavigate } from "react-router-dom"
 
 
 
 export default function LoginSuccess() {
 
-    const [token, setToken] = useAtom(tokenAtom);
+    const [token, setToken] = useAtom(tokenAtom)
     const setMember = useSetAtom(memberAtom)
 
+    const navigate = useNavigate()
 
     useEffect(()=> {
         kaxios(tokenAtom, setToken).post("/auth/social")
@@ -23,6 +25,7 @@ export default function LoginSuccess() {
     }, [])
 
 
+    
     return(<>
     </>)
 }

@@ -41,6 +41,17 @@ const groupByDate = (subjects) => {
 
   /* 팝업: ✕ 처음 오셨나요? · 페이지 안내 시험 일정, 이렇게 써요 이 화면에서 */
 function GuideModal({ onClose }) {
+  const [hide, setHide] = useState(false); // 다시 보지 않기 체크 여부
+  
+  // 체크되어 있으면 기억
+  const close = () => {
+    // hide가 true면 숨기기 체크 → 브라우저의 localStorage에 숨김 설정 저장
+    // 'guide-EXAM'이라는 이름으로 'hide'라는 값을 저장 
+    if(hide) localStorage.setItem('guide-EXAM', 'hide');
+    // 부모 컴포넌트에 모달을 닫아달라고 요청
+    onClose();
+  };
+
   return (
     <>
     <div className="cm-modal-back">
@@ -67,10 +78,12 @@ function GuideModal({ onClose }) {
         </div>
         <div className="cm-modal-foot">
           <label className="cm-check cm-grow">
-            <input type="checkbox" />
+            <input type="checkbox"
+              checked={hide}
+              onChange={(e)=>setHide(e.target.checked)}/>
             다시 보지 않기
           </label>
-          <button className="cm-btn cm-dark" type="button" onClick={onClose}>시작하기</button>
+          <button className="cm-btn cm-dark" type="button" onClick={close}>시작하기</button>
         </div>
       </section>
     </div>
@@ -425,16 +438,30 @@ function ExamDetailModal({ exam, ddayText, today, onClose, onChange, subjectList
 
   const past = ddayText === '지난 시험';
 
-  const delArea = confirmDel ? (
+  // 시험 일정 삭제
+  const remove = () => {
+    kaxios(token, setToken).post(`/mypage/exam/delete/${exam.scheduleId}`)
+      .then(() => {
+        onClose(); // 모달 닫기
+        onChange(); // 목록 다시 불러오기
+        console.log("일정 삭제 성공")
+      }).catch(err => {
+        console.log("일정 삭제 오류", err);
+      })
+  }
+
+  // 시험 일정 삭제 클릭 → 정말 삭제할건지 한번 더 확인
+  // 삭제 확인창 보여줄지, 시험 삭제 버튼 보여줄지 결정
+  const delArea = confirmDel ? ( // confirmDel이 true면 실행 → 즉 삭제 버튼 누른 상황
     <div className="ex-del-ask">
       <span>과목 일정까지 모두 삭제돼요</span>
       <button className="ex-del-link" type="button"
         onClick={()=>setConfirmDel(false)}>취소</button>
       <button className="ex-del-link ex-del-ok" type="button"
-        onClick={()=>{}}>삭제</button>
+        onClick={remove}>삭제</button>
     </div>
   ) : (
-    <button
+    <button // confirmDel이 false → 삭제 버튼 안 누름, 처음 화면에 보이는 버튼
       className="ex-del-link"
       type="button"
       onClick={() => setConfirmDel(true)}>시험 삭제
@@ -449,6 +476,48 @@ function ExamDetailModal({ exam, ddayText, today, onClose, onChange, subjectList
   const [dayErr, setDayErr] = useState(false);
 
   // 서버에서 받은 과목 목록을 날짜별로 묶기
+  // [{ id, date, subjects: [{ examSubjectId, subjectCode, subjectName }] }]
+  const toDays = (subjects) => {
+    const result = [];
+    subjects.forEach((s) => {
+      let day = result.find((d) => d.date === s.examDate); // 같은 날짜 줄 있는지 찾기
+      if(!day) { // 없으면 새 줄 만들기
+        day = {id:s.examDate, date:s.examDate, subjects:[]};
+        result.push(day);
+      }
+      day.subjects.push({examSubjectId: s.examSubjectId, subjectCode: s.subjectCode, subjectName:s.subjectName});
+    });
+    return result;
+  };
+
+  // 날짜 줄 하나만 바꾸는 공통 함수
+  const updateDay = (dayId, fn) => {
+    setDays(days.map((d) => d.id === dayId ? fn(d) : d));
+  } 
+
+  // 날짜 줄 추가, 삭제, 날짜 변경
+  const addDay = () => setDays([...days, {id:Date.now(), date:'', subjects:[]}]);
+  const removeDay = (dayId) => {
+    setDays(days.filter((d) => d.id !== dayId));
+  }
+  const changeDate = (dayId, date) => {
+    updateDay(dayId, (d) => ({...d, date}));
+    setDayErr(false);
+  }
+
+  // 과목 추가 - 새 과목은 examSubjectId가 null → 저장할때 추가로 보냄
+  const addSubject = (dayId, code) => {
+    updateDay(dayId, (d) => ({
+      ...d, subjects:[...d.subjects, {
+        examSubjectId:null,
+        subjectCode:code,
+        subjectName:subjectList.find((s)=>s.subjectCode === code)?.name || ''
+      }],
+    }));
+  }
+
+  // 과목 빼기
+  const removeSubject = (dayId, code) => updateDay(dayId, (d) => ({...d, subjects: d.subjects.filter((s)=>s.subjectCode !== code)}));
 
   // 수정 버튼 누르면 실행
   const openEdit = () => {
@@ -456,10 +525,12 @@ function ExamDetailModal({ exam, ddayText, today, onClose, onChange, subjectList
       examName: exam.examName,
       examType: exam.examType,
       startDate: exam.startDate,
-      endDate: exam.endDate
+      endDate: exam.endDate,
     });
     setFormErr({}); // 이전 오류 초기화
-    setEdit(true); // 수정 모드로 변경
+    setDays(toDays(exam.subjects)); // 원래 과목 일정 채우기
+    setDayErr(false);
+    setEdit(true); // 수정 모드로 변경    
   };
 
   // 입력값 바뀌면 실행
@@ -478,21 +549,55 @@ function ExamDetailModal({ exam, ddayText, today, onClose, onChange, subjectList
       endDate: !form.endDate || form.endDate < form.startDate // 종료일이 시작일보다 빠른지 확인
     };
     setFormErr(errs); // 오류 정보 저장
+
+    // 과목이 있는 줄은 날짜가 있어야 함, 시험기간 안이어야 함
+    const badDay = days.some((d) => d.subjects.length && (
+      !d.date || d.date < form.startDate || d.date > form.endDate
+    ));
+    setDayErr(badDay);
+
     // 객체에서 값만 꺼내 배열로 만듦
     // → some() : 배열 안에 true가 하나라도 있는지 확인, 하나라도 있으면 true 전부 false면 false → 따라서 오류가 있으면 return으로 저장 함수 종료
-    if(Object.values(errs).some((v) => v)) return; 
+    if(Object.values(errs).some((v) => v) || badDay) return; 
 
-    kaxios(token, setToken).post(`/mypage/exam/modify/${exam.scheduleId}`, form)
-      .then(res => {
+    // 수정한 과목을 한 줄씩 펼치기 → [{ examSubjectId, subjectCode, subjectName, examDate }]
+    const edited = days.flatMap((d) => d.subjects.map((s) => ({...s, examDate:d.date })));
+    const original = exam.subjects;
+    
+    // 과목 삭제
+    const toDelete = original.filter((o) => !edited.some((e) => e.examSubjectId === o.examSubjectId));
+    // 과목 추가
+    const toAdd = edited.filter((e) => !e.examSubjectId);
+    // 날짜 변경
+    const toModify = edited.filter((e) => e.examSubjectId &&
+      original.find((o) => o.examSubjectId === e.examSubjectId)?.examDate !== e.examDate);
+
+    const api = kaxios(token, setToken);
+
+    // 1) 시험 정보 수정 → 과목 삭제, 추가, 수정 한번에
+    api.post(`/mypage/exam/modify/${exam.scheduleId}`, form)
+      .then(() => Promise.all([
+        ...toDelete.map((s) => api.post(`/mypage/exam/subject/delete/${s.examSubjectId}`)),
+        ...toAdd.map((s) => api.post(`/mypage/exam/${exam.scheduleId}/subject/write`, {
+          examDate: s.examDate,
+          subjectCode: s.subjectCode,
+          subjectName: s.subjectName,
+          examName: form.examName,
+          examType: form.examType
+        })),
+        ...toModify.map((s) => api.post(`/mypage/exam/subject/modify/${s.examSubjectId}`, {
+          examDate: s.examDate,
+          subjectCode: s.subjectCode,
+          subjectName: s.subjectName
+        })),
+      ])).then(() => {
         setEdit(false);
-        onChange();
-        console.log("일정 수정 성공", res.data)
+        onChange(); // 목록 다시 불러오기
+        console.log("일정 수정 성공")
       }).catch(err => {
         console.log("일정 수정 실패", err)
       })
-  }
-
-  // 일정 삭제
+  };
 
 
   return (
@@ -586,43 +691,48 @@ function ExamDetailModal({ exam, ddayText, today, onClose, onChange, subjectList
                 </b>
 
                 <div className="ex2-days">
-                  {groupByDate(exam.subjects).map(([date, subs]) => (
-                    <div className="ex2-day" key={date}>
+                  {days.map((day) => (
+                    <div className="ex2-day" key={day.id}>
                       <input
                         className="cm-input cm-sm ex2-dpick"
                         type="date"
-                        defaultValue={date}
-                        min={exam.startDate}
-                        max={exam.endDate}
-                      />
-
+                        value={day.date}
+                        min={form.startDate}
+                        max={form.endDate}
+                        onChange={(e)=>changeDate(day.id, e.target.value)}/>
                       <div className="ex2-subs">
-                        {subs.map((name) => (
-                          <span className="ex2-sub" key={name}>
-                            {name}
-                            <button type="button" aria-label={`${name} 빼기`}>
-                              ✕
-                            </button>
+                        {day.subjects.map((s) => (
+                          <span className="ex2-sub" key={s.subjectCode}>
+                            {s.subjectName}
+                            <button type="button" aria-label={`${s.subjectName} 빼기`}
+                              onClick={()=>removeSubject(day.id, s.subjectCode)}>✕</button>
                           </span>
                         ))}
-
-                        <select className="ex2-add" defaultValue="">
+                        <select className="ex2-add" aria-label="과목 추가" value=""
+                          onChange={(e)=>addSubject(day.id, e.target.value)}>
                           <option value="" disabled>+ 과목</option>
+                          {subjectList.map((s) => (
+                            <option key={s.subjectCode} value={s.subjectCode}
+                            disabled={day.subjects.some((x) => x.subjectCode === s.subjectCode)}>
+                              {s.name}
+                            </option>
+                          ))}
                         </select>
-
                         <button
                           className="ex2-x ex2-dayx"
                           type="button"
                           aria-label="날짜 삭제"
-                        >
-                          ✕
-                        </button>
+                          onClick={() => removeDay(day.id)}>✕</button>
                       </div>
                     </div>
                   ))}
                 </div>
-
-                <button className="ex2-addday" type="button">
+                {dayErr && (
+                  <p className="cm-tiny" style={{ color: 'var(--cm-pt-d)', marginTop: 6 }}>
+                    과목이 있는 날짜는 시험 기간 안에서 골라 주세요
+                  </p>
+                )}                  
+                <button className="ex2-addday" type="button" onClick={addDay}>
                   + 날짜 추가
                 </button>
               </>
@@ -738,7 +848,10 @@ function ExamDetailModal({ exam, ddayText, today, onClose, onChange, subjectList
 
 
 export default function MyPageExam() {
-  const [modal, setModal] = useState(null); // 열린 팝업 이름
+  // 다시 보지 않기 안 하면 계속 이용방법 열기
+  // 체크하면 guide-EXAM 저장됨
+  const [modal, setModal] = useState(
+    localStorage.getItem('guide-EXAM') === 'hide' ? null : 'GuideModal');
 
   const [token, setToken] = useAtom(tokenAtom);
 

@@ -1,14 +1,60 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import { kaxios } from '../../config';
+
 
 /**
  * 새 비밀번호 설정
  * URL: /findPassword/reset
- * 정의서: 정회_로그인·회원가입 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
+
+
 export default function FindPasswordReset() {
+
   const navigate = useNavigate();
+
+  const location = useLocation()
+  const { loginId } = location.state || {}
+
+  const [password, setPassword] = useState('')
+  const [passwordConfirm, setPasswordConfirm] = useState('')
+  const [passwordMsg, setPasswordMsg] = useState('')
+  
+  
+
+  // 1. 비밀번호 일치 확인
+  const CheckPasswordConfirm = (e) => {
+    setPasswordConfirm(e)
+
+    if (e === '') {
+      setPasswordMsg(null)
+    } else if (e === password) {
+      setPasswordMsg({ type: 'success', text: '비밀번호가 일치합니다.'})
+    } else {
+      setPasswordMsg({ type: 'error', text: '비밀번호가 일치하지 않습니다.'})
+    }
+  }
+
+
+  // 2. 비밀번호 재설정
+  const changePassword = (e) => {
+    
+    kaxios(null, null).post("/login/changePassword", null, 
+      {
+        params: {loginId, password}
+      }
+    ).then(res=> {
+      navigate("/findPassword/done")
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+
+
+
+
   return (
     <>
       <div className="cm-authwrap" style={{ maxWidth: "440px" }}>
@@ -25,6 +71,8 @@ export default function FindPasswordReset() {
             </svg>
             나비
           </div>
+
+
           <h1 style={{ fontSize: "22px", textAlign: "center", marginBottom: "14px" }}>비밀번호 찾기</h1>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", minWidth: "74px", whiteSpace: "nowrap" }}>
@@ -37,15 +85,25 @@ export default function FindPasswordReset() {
               <div style={{ fontSize: "12px", color: "var(--ink)", fontWeight: 650 }}>비밀번호 재설정</div>
             </div>
           </div>
+
+
+
           <p className="cm-muted" style={{ textAlign: "center", margin: "18px 0 22px" }}>새 비밀번호를 입력해주세요.</p>
           <b style={{ display: "block", marginBottom: "6px" }}>새 비밀번호</b>
           {' '}
-          <input className="cm-input" placeholder="영문·숫자·특수문자 포함 8자 이상" style={{ marginBottom: "16px" }} type="password" />
+          <input className="cm-input" placeholder="영문·숫자·특수문자 포함 8자 이상" style={{ marginBottom: "16px" }} type="password" 
+                          name="password" onChange={(e)=>setPassword(e.target.value)} />
           {' '}
           <b style={{ display: "block", marginBottom: "6px" }}>새 비밀번호 확인</b>
           {' '}
-          <input className="cm-input" placeholder="비밀번호를 다시 입력" style={{ marginBottom: "22px" }} type="password" />
-          <button className="cm-btn cm-primary" style={{ width: "100%" }} onClick={() => navigate('/findPassword/done')}>변경하기</button>
+          <input className="cm-input" placeholder="비밀번호를 다시 입력" style={{ marginBottom: "22px" }} type="password" 
+                          name="passwordConfirm" onChange={(e)=>CheckPasswordConfirm(e.target.value)}/>
+
+          <div style={{ fontSize: "13px", marginTop: "6px", marginBottom: "18px", color: passwordMsg?.type === 'success' ? "#2563eb" : "#dc2626" }}>
+            {passwordMsg?.text}
+          </div>  
+          
+          <button className="cm-btn cm-primary" style={{ width: "100%" }} onClick={changePassword}>변경하기</button>
         </div>
       </div>
     </>

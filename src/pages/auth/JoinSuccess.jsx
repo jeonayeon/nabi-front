@@ -3,12 +3,15 @@ import { useNavigate } from 'react-router-dom';
 /**
  * 회원가입 완료
  * URL: /join/success
- * 정의서: 정회_로그인·회원가입 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
+
+
 export default function JoinSuccess() {
+
   const navigate = useNavigate();
+  
+  
   return (
     <>
       <div className="cm-authwrap" style={{ maxWidth: "440px" }}>

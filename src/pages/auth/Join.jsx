@@ -2,7 +2,8 @@ import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { kaxios } from '../../config'
 import Modal from '../../components/common/Modal';
-
+import { useAtom, useSetAtom } from 'jotai';
+import { joinFormAtom } from '../../atoms';
 
 
 /**
@@ -68,29 +69,33 @@ export default function Join() {
 
   const [modal, setModal] = useState(null)
 
+  const setJoinForm = useSetAtom(joinFormAtom)
 
+  // 약관동의
+  const [agreeAll, setAgreeAll] = useState(false)
+  const [agreements, setAgreements] = useState(CARD_LIST.map(() => false))
 
 
   // 1. 회원가입 제출 함수
-  const submit = (e) => {
-      e.preventDefault()
+  // const submit = (e) => {
+  //     e.preventDefault()
 
-      let formData = new FormData()
-      formData.append("profile", profile)
-      formData.append("name", name)
-      formData.append("loginId", id)
-      formData.append("email", email)
-      formData.append("passwordHash", password)
+  //     let formData = new FormData()
+  //     formData.append("profile", profile)
+  //     formData.append("name", name)
+  //     formData.append("loginId", id)
+  //     formData.append("email", email)
+  //     formData.append("passwordHash", password)
 
-      kaxios(null, null).post("/join", formData)
-          .then(res=> {
-              if(res.data === true) {
-                  navigate("/login")
-              }
-          }).catch(err=> {
-            console.log(err)
-          })
-  }
+  //     kaxios(null, null).post("/join", formData)
+  //         .then(res=> {
+  //             if(res.data === true) {
+  //                 navigate("/login")
+  //             }
+  //         }).catch(err=> {
+  //           console.log(err)
+  //         })
+  // }
 
 
   // 2. 아이디 중복 확인
@@ -178,9 +183,35 @@ export default function Join() {
   }
 
 
+  // 6. 다음 단계로 이동
+  const goNext = (e) => {
+    e.preventDefault()
+
+    // 필수 약관동의 해야지 넘어갈 수 있음
+    const requiredOk = CARD_LIST.every((it, i) => !it.hasSpan || agreements[i])
+    if (!requiredOk) {
+      alert('필수 약관에 동의해주세요.')
+      return
+    }
+
+    setJoinForm({name, loginId: id, email, passwordHash: password, profile})
+    navigate('/join/school')
+  }
 
 
 
+  // 7. 약관동의
+  const toggleAll = (checked) => {
+    setAgreeAll(checked)
+    setAgreements(CARD_LIST.map(() => checked))
+  }
+
+  const toggleOne = (index, checked) => {
+    const next = [...agreements]
+    next[index] = checked
+    setAgreements(next)
+    setAgreeAll(next.every(Boolean))  // 개별 체크 변경될 때마다 전체동의 상태도 같이 갱신
+  }
 
 
   return (
@@ -263,9 +294,10 @@ export default function Join() {
                           type="text" name="emailCode" required onChange={(e)=>setEmailCode(e.target.value)} />
                   <button className="cm-btn cm-btn-outline" style={{ whiteSpace: "nowrap" }} onClick={checkEmailCode}>확인</button>
                 </div>
-              <div style={{ fontSize: "13px", marginTop: "6px", color: emailCheckMsg?.type === 'success' ? "#2563eb" : "#dc2626" }}>
-                {emailCheckMsg?.text}
-              </div>
+              
+                <div style={{ fontSize: "13px", marginTop: "6px", color: emailCheckMsg?.type === 'success' ? "#2563eb" : "#dc2626" }}>
+                  {emailCheckMsg?.text}
+                </div>
               </div>
             )}
 
@@ -287,20 +319,16 @@ export default function Join() {
             {/* 6. 약관동의 */}
             <div className="cm-card" style={{ background: "var(--info-bg)", border: "none", padding: "14px", marginBottom: "18px" }}>
               <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 650, marginBottom: "8px" }}>
-                <input type="checkbox" />
+                <input type="checkbox" checked={agreeAll} onChange={(e)=>toggleAll(e.target.checked)} />
                 전체 동의
               </label>
               <hr className="cm-sep" style={{ margin: "6px 0" }} />
               {CARD_LIST.map((it, i) => (
                 <div key={i} className="cm-flex-between" style={{ padding: "4px 0" }}>
                   <label style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <input type="checkbox" />
-                    {it.hasSpan && (
-                      <span style={{ color: "var(--bad)" }}>[필수]</span>
-                    )}
-                    {it.hasDesc && (
-                      <span className="cm-muted">[선택]</span>
-                    )}
+                    <input type="checkbox" checked={agreements[i]} onChange={(e)=>toggleOne(i, e.target.checked)} />
+                    {it.hasSpan && <span style={{ color: "var(--bad)" }}>[필수]</span>}
+                    {it.hasDesc && <span className="cm-muted">[선택]</span>}
                     {' '}{it.text}
                   </label>
                   <span className="cm-small-link" onClick={() => setModal('PopupModal')}>보기</span>
@@ -310,7 +338,7 @@ export default function Join() {
 
 
             <button className="cm-btn cm-primary" style={{ width: "100%", marginBottom: "14px" }} 
-                    onClick={submit}>
+                    onClick={goNext}>
             다음 단계
             </button>
             

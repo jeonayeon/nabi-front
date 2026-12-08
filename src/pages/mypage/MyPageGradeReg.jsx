@@ -1,6 +1,8 @@
-import { useState } from 'react';
-
-import { useSearchParams } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { useAtom } from 'jotai/react';
+import { tokenAtom } from '../../atoms';
+import { kaxios } from '../../config';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 
 /**
  * 성적 입력 (?type=SCHOOL/MOCK)
@@ -10,6 +12,15 @@ import { useSearchParams } from 'react-router-dom';
  */
 
 /* ---------- 더미 데이터 ---------- */
+const ETC_TYPE = "체육·예술·과탐실험"; // 등급 없는 과목 구분
+
+// 표 빈 줄 하나
+const newRow = () => ({
+  id: Date.now() + Math.random(),
+  subject: "", subjectType: "", credit: "",
+  rawScore: "", subjectAvg: "", achievement: "", rankGrade: "", studentCnt: "",
+});
+
 const FIELD_LIST = [
   { for: "gr-y", text: "학년", options: [{ text: "1학년" }, { text: "2학년" }, { text: "3학년" }] },
   { for: "gr-s", text: "학기", options: [{ text: "1학기" }, { text: "2학기" }] },
@@ -210,11 +221,11 @@ function MyPageGradeRegMock() {
         </div>
         <div className="cm-seg" role="tablist">
           <button aria-selected="false" role="tab" type="button">고등 내신</button>
-          <button aria-selected="true" className="cm-on" role="tab" type="button">모의고사</button>
+          <button aria-selected="true" className="cm-on" role="tab" type="button">모의고사 · 수능</button>
         </div>
         <div className="cm-dropzone cm-inline">
           <div>
-            <b>모의고사 성적표 찍어서 올리기</b>
+            <b>모의고사 · 수능 성적표 찍어서 올리기</b>
             <div className="cm-small cm-muted">사진이나 PDF를 올리면 아래 표가 자동으로 채워져요 · 잘못 읽힌 칸은 바로 고치면 돼요 · 없으면 표에 직접 입력</div>
           </div>
           <span className="cm-btn cm-sm cm-dark">사진 · 파일 올리기</span>
@@ -303,6 +314,102 @@ export default function MyPageGradeReg() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
   const [params] = useSearchParams();
   const view = params.get('type') === 'MOCK' ? 'mock' : 'main'; // ?type=SCHOOL(고등 내신) | MOCK(모의고사)
+  
+  const navigate = useNavigate();
+  const [token, setToken] = useAtom(tokenAtom);
+  const fileRef = useRef();
+
+  const [schoolGrade, setSchoolGrade] = useState(1); // 학년
+  const [semester, setSemester] = useState(1); // 학기
+  const [rows, setRows] = useState([newRow()]); // 표(과목 줄들)
+  const [loading, setLoading] = useState(false); // 사진 읽는 중
+  const [msg, setMsg] = useState(''); // 안내 문구
+  const [fileName, setFileName] = useState(''); // 올린 파일 이름
+
+  // 표 칸 하나 바꾸기
+  const changeRow = (id, key, value) =>
+    setRows(rows.map((r) => (
+      r.id === id ? {...r, [key]: value} : r )));
+
+  const addRow = () => setRows([...rows, newRow()]);
+  const removeRow = (id) => setRows(rows.filter((r) => r.id !== id));
+  
+  // 빈칸 → null, 나머지 → 숫자
+  const toNum = (v) => (v === '' || v === null || v === undefined
+    ? null : Number(v));
+
+  // 사진·PDF 올리기 → AI가 읽은 값으로 표 채우기
+  const upload = (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    setFileName(file.name);
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('type', 'NAESIN');
+    setLoading(true);
+    setMsg('');
+
+    kaxios(token, setToken).post('/mypage/score/parse', formData)
+      .then(res => {
+        if(res.data.error || !res.data.subjects) {
+          setMsg("성적표를 읽지 못했어요 · 표에 직접 입력해 주세요");
+          return;
+        }
+        // 파이썬 칸 이름(name, raw...)이든 저장 칸 이름(subject, rawScore...)이든 다 받기
+        setRows(res.data.subjects.map((s) => ({
+          id: Date.now() + Math.random(),
+          subject: s.subject ?? s.name ?? '',
+          subjectType: s.subjectType ?? s.category ?? '',
+          credit: s.credit ?? '',
+          rawScore: s.rawScore ?? s.raw ?? '',
+          subjectAvg: s.subjectAvg ?? s.avg ?? '',
+          achievement: s.achievement ?? s.achieve ?? '',
+          rankGrade: s.rankGrade ?? s.rank ?? '', 
+          studentCnt: s.studentCnt ?? s.count ?? ''
+        })));
+      }).catch((err) => {
+        console.log("성적표 읽기 오류", err);
+        setMsg('성적표를 읽지 못했어요 · 표에 직접 입력해 주세요');
+      }).finally(() => {
+        setLoading(false);
+        if (fileRef.current) fileRef.current.value = ''; // 같은 파일 다시 올릴 수 있게
+      });
+  };
+
+  // 저장
+  const save = () => {
+    const list = rows.filter((r) => r.subject.trim()); //과목명 있는 줄만
+    if(list.length == 0) {
+      setMsg('과목을 하나 이상 입력해 주세요');
+      return;
+    }
+    const body = list.map((r) => {
+      const etc = r.subjectType === ETC_TYPE; // 등급 없는 과목은 점수 칸 비움
+      return {
+        schoolGrade,
+        semester,
+        subject: r.subject.trim(),
+        subjectType: r.subjectType || null,
+        credit: toNum(r.credit),
+        rawScore: etc ? null : toNum(r.rawScore),
+        subjectAvg: etc ? null : toNum(r.subjectAvg),
+        achievement: r.achievement || null,
+        rankGrade: etc ? null : toNum(r.rankGrade),
+        studentCnt: etc ? null : toNum(r.studentCnt)
+      };
+    });
+
+  kaxios(token, setToken).post('/mypage/score/naesin/write', body)
+    .then(() => navigate('/mypage/grade'))
+    .catch((err) => {
+      console.log("성적 저장 오류", err)
+      setMsg('저장하지 못했어요 · 이미 등록한 학년·학기인지 확인해 주세요');
+    });
+  };
+
+
+
+  
   if (view === 'mock') return <MyPageGradeRegMock />;
   return (
     <>
@@ -328,27 +435,52 @@ export default function MyPageGradeReg() {
         </div>
         <div className="cm-seg" role="tablist">
           <button aria-selected="true" className="cm-on" role="tab" type="button">고등 내신</button>
-          <button aria-selected="false" role="tab" type="button">모의고사</button>
+          <button aria-selected="false" role="tab" type="button"
+            onClick={()=>navigate('/mypage/grade/reg?type=MOCK')}>모의고사 · 수능</button>
         </div>
         <div className="cm-dropzone cm-inline">
           <div>
             <b>성적표 찍어서 올리기</b>
+            {fileName ? (
+              <div className='cm-small'>
+                {fileName}{loading ? '· 읽는 중…' : ' · 아래 표를 확인하고 틀린 칸은 고쳐 주세요'}
+              </div>
+          ) : (
             <div className="cm-small cm-muted">사진이나 PDF를 올리면 아래 표가 자동으로 채워져요 · 잘못 읽힌 칸은 바로 고치면 돼요 · 없으면 표에 직접 입력</div>
+          )}
           </div>
-          <span className="cm-btn cm-sm cm-dark">사진 · 파일 올리기</span>
+          <button className="cm-btn cm-sm cm-dark"
+            type="button" disabled={loading}
+            onClick={() => fileRef.current?.click()}>
+              사진 · 파일 올리기</button>
+          <input ref={fileRef} type="file" accept='image/*,.pdf' hidden onChange={upload}/>
         </div>
         <div className="cm-form-grid cm-g3">
-          {FIELD_LIST.map((it, i) => (
-            <div key={i} className="cm-field">
-              <label htmlFor={it.for}>{it.text}</label>
-              <select className="cm-input">
-                {it.options.map((x, xi) => (
-                  <option key={xi}>{x.text}</option>
-                ))}
-              </select>
-            </div>
-          ))}
+          <div className="cm-field">
+            <label htmlFor="gr-y">학년</label>
+            <select className="cm-input" id="gr-y" value={schoolGrade}
+              onChange={(e) => setSchoolGrade(Number(e.target.value))}>
+              <option value={1}>1학년</option>
+              <option value={2}>2학년</option>
+              <option value={3}>3학년</option>
+            </select>
+          </div>
+          <div className="cm-field">
+            <label htmlFor="gr-s">학기</label>
+            <select id="gr-s" className="cm-input" value={semester}
+              onChange={(e) => setSemester(Number(e.target.value))}>
+              <option value={1}>1학기</option>
+              <option value={2}>2학기</option>
+            </select>
+          </div>          
+          <div className="cm-field">
+            <label htmlFor="gr-k">성적 구분</label>
+            <select id="gr-k" className="cm-input">
+              <option>학기 성적 (성적표)</option>
+            </select>
+          </div>
         </div>
+        {msg && <p className="cm-small" style={{ color: 'var(--cm-pt-d)' }}>{msg}</p>}
         <p className="cm-hint-box">2025년 고1부터 내신은 5등급제(석차등급 1~5)와 성취도(A~E)를 함께 받아요. 학기말 성적표(학생부)에 있는 값을 그대로 옮겨 적어 주세요.</p>
         <div className="cm-tablebox">
           <table>
@@ -366,38 +498,57 @@ export default function MyPageGradeReg() {
               </tr>
             </thead>
             <tbody>
-              {TR_LIST.map((it, i) => (
-                <tr key={i}>
+              {rows.map((r) => {
+                const etc = r.subjectType === ETC_TYPE; // 등급 없는 과목인지
+                
+                return(
+                <tr key={r.id}>
+                  {/* 과목명 */}
                   <td>
-                    <b>{it.title}</b>
+                    <input className="cm-input cm-xs" style={{ width: "110px" }} placeholder="과목명"
+                      value={r.subject}
+                      onChange={(e) => changeRow(r.id, 'subject', e.target.value)} />
                   </td>
+                  {/* 과목 구분 */}
                   <td>
-                    <select className="cm-input cm-xs" defaultValue={it.selected}>
+                    <select className="cm-input cm-xs" style={{ width: "150px" }} value={r.subjectType}
+                      onChange={(e) => changeRow(r.id, 'subjectType', e.target.value)}>
+                      <option value="" disabled>-</option>
                       <option>보통교과</option>
-                      <option>체육·예술·과탐실험</option>
+                      <option>{ETC_TYPE}</option>
                     </select>
                   </td>
+                  {/* 학점 */}
                   <td>
-                    <input className="cm-input cm-xs" style={{ width: "52px" }} defaultValue={it.value} />
+                    <input className="cm-input cm-xs" style={{ width: "52px" }}
+                      value={r.credit}
+                      onChange={(e) => changeRow(r.id, 'credit', e.target.value)} />
                   </td>
+                  {/* 원점수 */}
                   <td>
-                    {it.hasInput && (
-                      <input className="cm-input cm-xs" style={{ width: "64px" }} defaultValue={it.value2} />
-                    )}
-                    {it.hasDesc && (
+                    {etc ? (
                       <span className="cm-muted">—</span>
+                    ) : (
+                      <input className="cm-input cm-xs" style={{ width: "64px" }}
+                        value={r.rawScore}
+                        onChange={(e) => changeRow(r.id, 'rawScore', e.target.value)} />
                     )}
                   </td>
+                  {/* 과목 평균 */}
                   <td>
-                    {it.hasInput2 && (
-                      <input className="cm-input cm-xs" style={{ width: "64px" }} defaultValue={it.value3} />
-                    )}
-                    {it.hasDesc2 && (
+                    {etc ? (
                       <span className="cm-muted">—</span>
+                    ) : (
+                      <input className="cm-input cm-xs" style={{ width: "64px" }}
+                        value={r.subjectAvg}
+                        onChange={(e) => changeRow(r.id, 'subjectAvg', e.target.value)} />
                     )}
                   </td>
+                  {/* 성취도 */}
                   <td>
-                    <select className="cm-input cm-xs" style={{ width: "62px" }} defaultValue={it.selected2}>
+                    <select className="cm-input cm-xs" style={{ width: "62px" }} value={r.achievement}
+                      onChange={(e) => changeRow(r.id, 'achievement', e.target.value)}>
+                      <option value="" disabled>-</option>
                       <option>A</option>
                       <option>B</option>
                       <option>C</option>
@@ -405,33 +556,40 @@ export default function MyPageGradeReg() {
                       <option>E</option>
                     </select>
                   </td>
+                  {/* 석차등급 */}
                   <td>
-                    {it.hasInput3 && (
-                      <select className="cm-input cm-xs" style={{ width: "56px" }} defaultValue={it.selected3}>
-                        <option>1</option>
-                        <option>2</option>
-                        <option>3</option>
-                        <option>4</option>
-                        <option>5</option>
+                    {etc ? (
+                      <span className="cm-muted">—</span>
+                    ) : (
+                      <select className="cm-input cm-xs" style={{ width: "56px" }} value={r.rankGrade}
+                        onChange={(e) => changeRow(r.id, 'rankGrade', e.target.value)}>
+                        <option value="" disabled>-</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
                       </select>
                     )}
-                    {it.hasDesc3 && (
-                      <span className="cm-muted">—</span>
-                    )}
                   </td>
+                  {/* 수강자 수 */}
                   <td>
-                    {it.hasInput4 && (
-                      <input className="cm-input cm-xs" style={{ width: "64px" }} defaultValue="236" />
-                    )}
-                    {it.hasDesc4 && (
+                    {etc ? (
                       <span className="cm-muted">—</span>
+                    ) : (
+                      <input className="cm-input cm-xs" style={{ width: "64px" }}
+                        value={r.studentCnt}
+                        onChange={(e) => changeRow(r.id, 'studentCnt', e.target.value)} />
                     )}
                   </td>
+                  {/* 줄 삭제 */}
                   <td>
-                    <button className="cm-btn cm-xs cm-ghost" aria-label="과목 빼기" type="button">✕</button>
+                    <button className="cm-btn cm-xs cm-ghost" aria-label="과목 빼기" type="button"
+                      onClick={() => removeRow(r.id)}>✕</button>
                   </td>
-                </tr>
-              ))}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -439,8 +597,9 @@ export default function MyPageGradeReg() {
         <div className="cm-card cm-note cm-between">
           <span className="cm-small">저장하면 내신 상담 · 목표 학교 판정에 바로 쓰여요</span>
           <div className="cm-row">
-            <a className="cm-btn">취소</a>
-            <button className="cm-btn cm-primary" type="button">저장</button>
+            <a className="cm-btn" onClick={() => navigate(-1)}>취소</a>
+            <button className="cm-btn cm-primary" type="button"
+              onClick={save}>저장</button>
           </div>
         </div>
       </div>

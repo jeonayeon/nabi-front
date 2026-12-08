@@ -1,24 +1,97 @@
 import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { joinFormAtom } from '../../atoms';
+import { kaxios } from '../../config';
+import { useAtomValue } from 'jotai';
+
 
 /**
  * 회원가입 학교 정보 입력
  * URL: /join/school
- * 정의서: 정회_로그인·회원가입 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
-/* ---------- 더미 데이터 ---------- */
-const CHIP_LIST = [
-  { on: false, chip: "중1" },
-  { on: false, chip: "중2" },
-  { on: false, chip: "중3" },
-  { on: true, chip: "고1" },
-  { on: false, chip: "고2" },
-  { on: false, chip: "고3" },
-];
+
+
 
 export default function JoinSchool() {
+
+  // 일단 먼저 joinFormAtom으로 가지고 넘어온 값들 빼내기
+  const { name, loginId, email, passwordHash, profile } = useAtomValue(joinFormAtom)
+
+
+  const [schoolKeyword, setSchoolKeyword] = useState('')
+  const [schoolId, setSchoolId] = useState('')
+  const [schoolList, setSchoolList] = useState(null)
+  const [grade, setGrade] = useState('')
+
   const navigate = useNavigate();
+
+  
+
+  // 1. 회원가입 제출 함수
+  const submit = (e) => {
+      e.preventDefault()
+
+      let formData = new FormData()
+      formData.append("profile", profile)
+      formData.append("name", name)
+      formData.append("loginId", loginId)
+      formData.append("email", email)
+      formData.append("passwordHash", passwordHash)
+      formData.append("schoolId", schoolId)
+      formData.append("grade", grade)
+
+      kaxios(null, null).post("/join", formData)
+          .then(res=> {
+              if(res.data === true) {
+                  navigate("/join/success")
+              }
+          }).catch(err=> {
+            console.log(err)
+          })
+  }
+
+
+  // 2. 학교 검색
+  const search = (e) => {
+      e.preventDefault()
+
+      kaxios(null, null).post("/join/searchSchool", null, 
+        {
+          params: {schoolKeyword}
+        }
+      ).then(res=> {
+        return res.data
+      }).then(data=> {
+        setSchoolList(data)  // data = [{schoolId:1001, name:"코스타 고등학교"}, ...] 형태의 배열 그 자체, 백엔드에서 List로 내려주고 있으니까 
+      }).catch(err=> {
+        console.log(err)
+      })
+  }
+
+  // 3. schoolList 중에 해당하는 학교 선택
+  const schoolSelect = (school) => {
+
+    setSchoolId(school.schoolId)
+    setSchoolKeyword(school.name)  // 입력창에 선택한 학교명 표시
+    setSchoolList(null)  // 선택했으면 목록 닫기
+  }
+
+  // 4. 학년 선택
+  const gradeSelect = (grade) => {
+    setGrade(grade)
+  }
+
+
+  // 5. 학교 정보 나중에 입력하기
+  const skipSchool = (e) => {
+    e.preventDefault()
+
+    setSchoolId(null)
+    setGrade(null)
+  }
+
+
   return (
     <>
       <div className="cm-authwrap" style={{ maxWidth: "480px" }}>
@@ -35,37 +108,71 @@ export default function JoinSchool() {
             </svg>
             나비
           </div>
+
+
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", minWidth: "74px", whiteSpace: "nowrap" }}>
               <div className="cm-stepcircle cm-done">✓</div>
               <div style={{ fontSize: "12px", color: "var(--ink)", fontWeight: 500 }}>기본 정보</div>
             </div>
+
             <div style={{ width: "46px", height: "1.5px", background: "var(--accent)", margin: "13px 2px 0" }}></div>
+
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", minWidth: "74px", whiteSpace: "nowrap" }}>
               <div className="cm-stepcircle cm-on">2</div>
               <div style={{ fontSize: "12px", color: "var(--ink)", fontWeight: 650 }}>학교 정보</div>
             </div>
           </div>
+
+
           <div style={{ marginTop: "18px" }}>
             <h1 style={{ fontSize: "22px", marginBottom: "6px" }}>학교 정보 입력</h1>
             <p className="cm-muted" style={{ marginBottom: "18px" }}>다니고 있는 학교와 학년을 알려주세요.</p>
+
+
+            {/* 학교 입력 */}
             <b style={{ display: "block", marginBottom: "6px" }}>학교</b>
             <div style={{ display: "flex", gap: "8px", marginBottom: "18px" }}>
-              <input className="cm-input" placeholder="학교 이름 2글자 이상 입력 (예: 서울고)" defaultValue="" />
-              <button className="cm-btn cm-btn-outline" style={{ whiteSpace: "nowrap" }}>검색</button>
+              <input className="cm-input" placeholder="학교 이름 2글자 이상 입력 (예: 서울고)" value={schoolKeyword}
+                      type="text" onChange={(e)=>setSchoolKeyword(e.target.value)} />
+              <button className="cm-btn cm-btn-outline" style={{ whiteSpace: "nowrap" }} onClick={search}>검색</button>
             </div>
+
+              {schoolList && schoolList.length > 0 && (
+                <ul style={{ marginBottom: "18px", border: "1px solid var(--line)", borderRadius: "8px", overflow: "hidden" }}>
+                  {schoolList.map((school) => (
+                    <li key={school.schoolId} 
+                        style={{ padding: "10px 12px", cursor: "pointer" }}
+                        onClick={() => schoolSelect(school)}>
+                      {school.name} ({school.schoolId})
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {schoolList && schoolList.length === 0 && (
+                <div className="cm-muted" style={{ marginBottom: "18px" }}>해당하는 학교가 없습니다.</div>
+              )}
+
+
+
+            {/* 학년 입력 */}
             <b style={{ display: "block", marginBottom: "8px" }}>학년</b>
             <div className="cm-grid3" style={{ gap: "8px", marginBottom: "22px" }}>
-              {CHIP_LIST.map((it, i) => (
-                <div key={i} className={`cm-chip${it.on ? ' cm-on' : ''}`} style={{ justifyContent: "center" }}>{it.chip}</div>
-              ))}
+                <div key={1} className={`cm-chip${grade === 1 ? ' cm-on' : ''}`} style={{ justifyContent: "center" }} onClick={()=> gradeSelect(1)}>1학년</div>
+                <div key={2} className={`cm-chip${grade === 2 ? ' cm-on' : ''}`} style={{ justifyContent: "center" }} onClick={()=> gradeSelect(2)}>2학년</div>
+                <div key={3} className={`cm-chip${grade === 3 ? ' cm-on' : ''}`} style={{ justifyContent: "center" }} onClick={()=> gradeSelect(3)}>3학년</div>
             </div>
+
+
             <div style={{ display: "flex", gap: "10px", marginBottom: "14px" }}>
-              <button className="cm-btn cm-btn-outline" style={{ flex: 1 }}>이전</button>
-              <button className="cm-btn cm-primary" style={{ flex: 1 }} onClick={() => navigate('/join/success')}>가입하기</button>
+              <button className="cm-btn cm-btn-outline" style={{ flex: 1 }} onClick={() => navigate('/join')}>이전</button>
+              <button className="cm-btn cm-primary" style={{ flex: 1 }} onClick={submit}>가입하기</button>
             </div>
+
+
             <div style={{ textAlign: "center" }}>
-              <span className="cm-small-link" onClick={() => navigate('/join/success')}>학교 정보 나중에 입력하기</span>
+              <span className="cm-small-link" onClick={skipSchool}>학교 정보 나중에 입력하기</span>
             </div>
           </div>
         </div>

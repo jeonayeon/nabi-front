@@ -1,4 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useAtom } from 'jotai/react';
+import { tokenAtom } from '../../atoms';
+import { kaxios } from '../../config';
+import { Link } from 'react-router-dom';
 
 /**
  * 성적 관리
@@ -78,7 +82,7 @@ export default function MyPageGrade() {
               </div>
               <p className="cm-ph-desc">내신과 모의고사 성적을 등록하고 관리해요</p>
             </div>
-            <a className="cm-btn cm-primary">+ 성적 등록</a>
+            <Link to="/mypage/grade/reg" className="cm-btn cm-primary">+ 성적 등록</Link>
           </div>
         </div>
         <div className="cm-stats cm-c3">
