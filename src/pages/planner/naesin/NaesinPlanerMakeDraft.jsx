@@ -38,6 +38,7 @@ const NOTE_KIND = {
   TIME_SHORT: { label: '시간 부족', style: { background: 'var(--bad-bg)', borderColor: 'var(--bad)', color: 'var(--bad)' } },
   OVERLAP: { label: '몰림', style: {} },
   UNBOUGHT: { label: '구입 전', style: {} },
+  LECTURE_TIME: { label: '인강 시간', style: {} },
   CHECK: { label: '점검', style: { background: 'var(--info-bg)' } },
 };
 /* 점검 카드는 노션 설계상 코드가 쓰는 고정 문구다 */
@@ -45,7 +46,7 @@ const CHECK_NOTE = { kind: 'CHECK', title: '월요일마다 점검해요', desc:
 
 /*
  * 5번 통합 배분 결과 자리 (더미). 5번을 만들면 이 모양 그대로 응답을 받아 바꾼다.
- *  taskCount : { mine: 내 학습 할 일 수, suggest: 범위 제안 할 일 수 }
+ *  taskCount : { mine: 내 학습 할 일 수, suggest: 추천(일정에 넣은 제안) 할 일 수, suggestAdded: 추천 제안 수, suggestOffered: 제안 칸에만 둔 제안 수 }
  *  notes     : 5-B가 쓴 확인해 볼 점 [{ kind, title, desc }] (점검 카드는 코드가 뒤에 붙인다)
  */
 
@@ -104,7 +105,7 @@ export default function NaesinPlanerMakeDraft() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const draft = naesinMake5?.result;
-  const taskCount = draft?.taskCount ?? { mine: 0, suggest: 0 };
+  const taskCount = draft?.taskCount ?? { mine: 0, suggest: 0, suggestOffered: 0 };
 
   // 3단계 비율 제안 순서대로, 플랜이 만들어진 과목만 쓴다
   const ratios = naesinMake2?.ratio?.ratios ?? [];
@@ -134,7 +135,7 @@ export default function NaesinPlanerMakeDraft() {
     { desc: "플랜 기간", number: `${days}일`, desc2: `${fmtDotDay(planStart)} ~ ${fmtDotDay(planEnd)}` },
     { desc: "시험", number: `${codes.length}과목`, desc2: codes.map(c => SUBJECT_META[c]?.name ?? c).join('·') },
     { desc: "총 공부 시간", number: `약 ${totalHours}시간`, desc2: `주 ${weekHours}시간 기준` },
-    { desc: "할 일 수", number: `${taskCount.mine + taskCount.suggest}개`, desc2: `내 학습 ${taskCount.mine} · 범위 제안 ${taskCount.suggest}` },
+    { desc: "할 일 수", number: `${taskCount.mine + taskCount.suggest}개`, desc2: `내 학습 ${taskCount.mine} · 추천 ${taskCount.suggest}${taskCount.suggestOffered > 0 ? ` · 제안 칸 ${taskCount.suggestOffered}개 대기` : ''}` },
   ];
   const CARD_LIST = ratios.filter(r => codes.includes(r.subject)).map(r => ({
     background: SUBJECT_META[r.subject]?.color ?? '#999',
@@ -174,7 +175,7 @@ export default function NaesinPlanerMakeDraft() {
       [setNaesinMake1, setNaesinMake2, setNaesinMake3, setNaesinMake4, setNaesinMake5].forEach(set => set(null));
     } catch (err) {
       console.log(err);
-      setSaveError('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.')
+      setSaveError(err.response?.status === 409 ? '이미 진행 중인 플랜이 있어요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
       setSaving(false);
     }
   };
