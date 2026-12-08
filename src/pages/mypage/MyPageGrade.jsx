@@ -82,7 +82,7 @@ export default function MyPageGrade() {
   const [totalAvg, setTotalAvg] = useState(null); // 내신 전체 평균(학점 가중)
 
   // 화면에 보여줄 목록 개수
-  const LIMIT = 4; // 처음에 보여줄 개수
+  const LIMIT = 3; // 처음에 보여줄 개수
   const [openN, setOpenN] = useState(false); // 내신 전체 보기 펼침
   const [openM, setOpenM] = useState(false); // 모의고사 전체 보기 펼침
   const [selN, setSelN] = useState(null); // 상세 볼 내신

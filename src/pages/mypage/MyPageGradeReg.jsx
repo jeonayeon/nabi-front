@@ -6,7 +6,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 
 /**
  * 성적 입력 (?type=SCHOOL/MOCK)
- * URL: /mypage/gradeReg
+ * URL: /mypage/grade/reg
  * 정의서: 아연_마이페이지 탭
  * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
@@ -50,9 +50,9 @@ const newMockRow = (area = '') => ({
 const mockRows = () =>
   ['국어', '수학', '영어', '한국사', '통합사회', '통합과학'].map((a) => newMockRow(a));
 
-// 값 없는 칸 - 입력칸 너비만큼 자리 잡고 가운데 짝대기
+// 값 없는 칸 - 입력칸 글자 시작 위치에 맞춰 왼쪽 정렬
 const Dash = ({ w }) => (
-  <span className="cm-muted" style={{ display: 'inline-block', width: w, textAlign: 'center' }}>—</span>
+  <span className="cm-muted" style={{ display: 'inline-block', width: w, textAlign: 'left', paddingLeft: '10px', boxSizing: 'border-box' }}>—</span>
 );
 
 const LI_LIST = [
@@ -108,6 +108,12 @@ function MyPageGradeRegMock() {
   const [token, setToken] = useAtom(tokenAtom);
   const fileRef = useRef();
 
+  const [params] = useSearchParams();
+  // 있으면 보기 수정 모드
+  const mockId = params.get('mockId');
+  // 값이 있으면 true, 없으면 false
+  const isEdit = !!mockId;
+
   const [examName, setExamName] = useState(''); // 시험 이름
   const [examDate, setExamDate] = useState(''); // 시험 날짜
   const [org, setOrg] = useState(''); // 시행 기관
@@ -117,6 +123,50 @@ function MyPageGradeRegMock() {
   const [loading, setLoading] = useState(false); // 사진 읽는 중
   const [msg, setMsg] = useState(''); // 안내 문구
   const [fileName, setFileName] = useState(''); // 올린 파일 이름
+
+  // 처음 불러온 영역 기억
+  const [origin, setOrigin] = useState([]);
+  // 삭제 한번 더 확인
+  const [confirmDel, setConfirmDel] = useState(false);
+  // 수정 버튼 눌렀는지
+  const [editing, setEditing] = useState(false);
+  // 상세 보기 상태(입력 잠금)
+  const readOnly = isEdit && !editing;
+
+  // 취소할 때 원래 값으로 되돌리기 위해
+  // 서버 과목 → 표 한 줄
+  const toRow = (a) => ({
+    id: a.areaScoreId,
+    areaScoreId: a.areaScoreId,
+    area: a.area ?? '',
+    elective: a.elective ?? '',
+    rawScore: a.rawScore ?? '',
+    stdScore: a.stdScore ?? '',
+    percentile: a.percentile ?? '',
+    grade: a.grade ?? '',
+  });  
+  
+  // 서버 값으로 시험 정보 채우기 (불러올때, 취소할떄 사용)
+  const fillinfo = (f) => {
+    setExamName(f.examName ?? '');
+    setExamDate(f.examDate ?? '');
+    setOrg(f.org ?? '');
+    setMockGrade(f.schoolGrade ?? 1);
+    setExamKind(f.examKind ?? 'MOCK');    
+  };
+
+  // 수정 모드면 기존 성적 불러와서 표 채우기
+  useEffect(() => {
+    if(!token || !mockId) return;
+    kaxios(token, setToken).get(`/mypage/score/mock/${mockId}`)
+      .then((res) => {
+        const  list = res.data;
+        setOrigin(list);
+        if(list[0]) fillinfo(list[0]);      
+        setRows(list.map(toRow));
+      })
+      .catch((err) => console.log('모의고사 불러오기 오류', err));
+  }, [token, mockId])
 
   // 표 칸 하나 바꾸기
   const changeMockRow = (id, key, value) => 
@@ -199,6 +249,21 @@ function MyPageGradeRegMock() {
       })
   }  
 
+    // 삭제
+    const remove = () => {
+      kaxios(token, setToken).post(`/mypage/score/mock/delete/${mockId}`)
+      .then(() => navigate('/mypage/grade', { state: { saved: '성적을 삭제했어요' } }))
+      .catch((err) => console.log('모의고사 삭제 오류', err));       
+    };
+    
+    // 수정 취소
+    const cancelEdit = () => {
+      setRows(origin.map(toRow));
+      if(origin[0]) fillinfo(origin[0]);        
+      setMsg('');
+      setEditing(false);
+    };
+    
   // 저장
   // 흐름 : 입력 확인 → 표에서 영역 있는 줄만 고름 → 줄마다 시험 정보+점수 묶기 → 스프링에 보냄 → 성공하면 성적 목록으로 이동
   const save = () => {
@@ -223,35 +288,58 @@ function MyPageGradeRegMock() {
       return;
     }
 
-    // 줄마다 서버에 보낼 모양 바꾸기
-    // 백은 영역 목록만 받고, 시험 정보는 첫 줄에서 꺼내 씀 → 줄마다 똑같은 시험 정보 같이 붙여서 보냄
-    const body = list.map((r) => {
-      // 영어 한국사 제2외국어는 절대평가 → 표준점수 백분위 없으므로 null
-      const abs = ABS_AREAS.includes(r.area);
-
+    // 줄 하나 → 서버에 보낼 모양
+    const toBody = (r) => {
+      const abs = ABS_AREAS.includes(r.area); // 절대평가는 표점·백분위 없음
       return {
-        // 시험 정보 - 모든 줄 공통
         schoolGrade: mockGrade,
         examKind,
         examName: examName.trim(),
         examDate,
-        org: org || null, 
-
-        // 영역별 점수
+        org: org || null,
         area: r.area.trim(),
-        elective: r.elective || null, // 선택과목
-        rawScore: toNum(r.rawScore), // 원점수 빈칸이면 null, 아니면 숫자
-        stdScore: abs ? null : toNum(r.stdScore), // 표준점수
-        percentile: abs ? null : toNum(r.percentile),  // 백분위
-        grade: toNum(r.grade)
+        elective: r.area === '제2외국어' ? (r.elective || null) : null,
+        rawScore: toNum(r.rawScore),
+        stdScore: abs ? null : toNum(r.stdScore),
+        percentile: abs ? null : toNum(r.percentile),
+        grade: toNum(r.grade),
       };
-    });
-    // 스프링에 보내기, 성공 - 성적 목록 화면 / 실패 - 안내 문구
-    kaxios(token, setToken).post('/mypage/score/mock/write', body)
-      .then(() => navigate('/mypage/grade', { state: { saved: `${examName.trim()} 성적이 저장됐어요` } }))
+    };
+    const api = kaxios(token, setToken);
+
+    // 등록 모드
+    if (!isEdit) {
+      api.post('/mypage/score/mock/write', list.map(toBody))
+        .then(() => navigate('/mypage/grade', { state: { saved: `${examName.trim()} 성적이 저장됐어요` } }))
+        .catch((err) => {
+          console.log('모의고사 저장 오류', err);
+          setMsg('저장하지 못했어요 · 이미 등록한 시험(이름·날짜)인지 확인해 주세요');
+        });
+      return;
+    }
+
+    // 수정 모드 - 하나씩 차례로
+    const jobs = [
+      // 1. 시험 정보
+      () => api.post(`/mypage/score/mock/modify/${mockId}`, {
+        examName: examName.trim(), examDate, examOrg: org || null, schoolGrade: mockGrade, examKind,
+      }),
+      // 2. 지운 줄
+      ...origin
+        .filter((o) => !list.some((r) => r.areaScoreId === o.areaScoreId))
+        .map((o) => () => api.post(`/mypage/score/mock/area/delete/${o.areaScoreId}`)),
+      // 3. 새 줄
+      ...list.filter((r) => !r.areaScoreId)
+        .map((r) => () => api.post('/mypage/score/mock/area/write', { ...toBody(r), mockId: Number(mockId) })),
+      // 4. 기존 줄 수정
+      ...list.filter((r) => r.areaScoreId)
+        .map((r) => () => api.post(`/mypage/score/mock/area/modify/${r.areaScoreId}`, toBody(r))),
+    ];
+    jobs.reduce((p, job) => p.then(job), Promise.resolve())
+      .then(() => navigate('/mypage/grade', { state: { saved: `${examName.trim()} 성적을 수정했어요` } }))
       .catch((err) => {
-        console.log('모의고사 저장 오류', err)
-        setMsg('저장하지 못했어요 · 이미 등록한 시험(이름·날짜)인지 확인해 주세요');
+        console.log('모의고사 수정 오류', err);
+        setMsg('수정하지 못했어요 · 이미 등록한 시험(이름·날짜)인지 확인해 주세요');
       });
   };
 
@@ -269,7 +357,7 @@ function MyPageGradeRegMock() {
                 <path d="M15 4l5 5L9 20H4v-5zM13 6l5 5" />
               </svg>
             </span>
-            <h1>성적 입력</h1>
+            <h1>{!isEdit ? '성적 입력' : editing ? '성적 수정' : '성적 보기'}</h1>
             <button className="cm-guide-btn" data-page="GRADE_REG" type="button" onClick={() => setModal('GuideModal')}>
               <b>?</b>{' '}이용 방법
             </button>
@@ -280,160 +368,190 @@ function MyPageGradeRegMock() {
           </div>
         </div>
 
-        {/* 탭 */}
-        <div className="cm-seg" role="tablist">
-          <button aria-selected="false" role="tab" type="button"
-            onClick={() => navigate('/mypage/grade/reg?type="NAESIN"')}>고등 내신</button>
-          <button aria-selected="true" className="cm-on" role="tab" type="button">모의고사 · 수능</button>
-        </div>
+        {!isEdit && (
+          <>
+            {/* 탭 */}
+            <div className="cm-seg" role="tablist">
+              <button aria-selected="false" role="tab" type="button"
+                onClick={() => navigate('/mypage/grade/reg?type="NAESIN"')}>고등 내신</button>
+              <button aria-selected="true" className="cm-on" role="tab" type="button">모의고사 · 수능</button>
+            </div>
 
-        {/* 업로드 - 칸 전체 클릭 */}
-        <div className="cm-dropzone cm-inline" style={{ cursor: loading ? 'default' : 'pointer' }}
-          onClick={() => { if (!loading) fileRef.current?.click(); }}>
-          <div>
-            <b>모의고사 · 수능 성적표 찍어서 올리기</b>
-            {fileName ? (
-              <div className="cm-small">
-                {fileName}{loading ? ' · 읽는 중…' : ' · 아래 표를 확인하고 틀린 칸은 고쳐 주세요'}
+            {/* 업로드 - 칸 전체 클릭 */}
+            <div className="cm-dropzone cm-inline" style={{ cursor: loading ? 'default' : 'pointer' }}
+              onClick={() => { if (!loading) fileRef.current?.click(); }}>
+              <div>
+                <b>모의고사 · 수능 성적표 찍어서 올리기</b>
+                {fileName ? (
+                  <div className="cm-small">
+                    {fileName}{loading ? ' · 읽는 중…' : ' · 아래 표를 확인하고 틀린 칸은 고쳐 주세요'}
+                  </div>
+                ) : (
+                  <div className="cm-small cm-muted">사진이나 PDF를 올리면 아래 표가 자동으로 채워져요 · 잘못 읽힌 칸은 바로 고치면 돼요 · 없으면 표에 직접 입력</div>
+                )}
               </div>
-            ) : (
-              <div className="cm-small cm-muted">사진이나 PDF를 올리면 아래 표가 자동으로 채워져요 · 잘못 읽힌 칸은 바로 고치면 돼요 · 없으면 표에 직접 입력</div>
-            )}
-          </div>
-        </div>
-        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,.pdf" hidden onChange={upload} />
+            </div>
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,.pdf" hidden onChange={upload} />
+          </>
+        )}
 
         {/* 시험 정보 */}
-        <div className="cm-form-grid cm-g3">
-          <div className="cm-field">
-            <label htmlFor="mk-y">학년</label>
-            <select id="mk-y" className="cm-input" value={mockGrade}
-              onChange={(e) => setMockGrade(Number(e.target.value))}>
-              <option value={1}>1학년</option>
-              <option value={2}>2학년</option>
-              <option value={3}>3학년</option>
-            </select>
+        <fieldset disabled={readOnly} className={readOnly ? 'my-view' : ''} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>    
+          <div className="cm-form-grid cm-g3">
+            <div className="cm-field">
+              <label htmlFor="mk-y">학년</label>
+              <select id="mk-y" className="cm-input" value={mockGrade}
+                onChange={(e) => setMockGrade(Number(e.target.value))}>
+                <option value={1}>1학년</option>
+                <option value={2}>2학년</option>
+                <option value={3}>3학년</option>
+              </select>
+            </div>
+            <div className="cm-field">
+              <label htmlFor="mk-k">시험 종류</label>
+              <select id="mk-k" className="cm-input" value={examKind}
+                onChange={(e) => setExamKind(e.target.value)}>
+                <option value="MOCK">모의고사</option>
+                <option value="SUNEUNG">수능</option>
+              </select>
+            </div>
+            <div className="cm-field">
+              <label htmlFor="mk-o">시행 기관</label>
+              <select id="mk-o" className="cm-input" value={org}
+                onChange={(e) => setOrg(e.target.value)}>
+                <option value="평가원">평가원</option>
+                <option value="교육청">교육청</option>
+                <option value="사설">사설</option>
+              </select>
+            </div>
+            <div className="cm-field">
+              <label htmlFor="mk-n">시험 이름</label>
+              <input id="mk-n" className="cm-input" placeholder="예: 6월 모의평가"
+                value={examName} onChange={(e) => setExamName(e.target.value)} />
+            </div>
+            <div className="cm-field">
+              <label htmlFor="mk-d">시험 날짜</label>
+              <input id="mk-d" type="date" className="cm-input"
+                value={examDate} onChange={(e) => setExamDate(e.target.value)} />
+            </div>
           </div>
-          <div className="cm-field">
-            <label htmlFor="mk-k">시험 종류</label>
-            <select id="mk-k" className="cm-input" value={examKind}
-              onChange={(e) => setExamKind(e.target.value)}>
-              <option value="MOCK">모의고사</option>
-              <option value="SUNEUNG">수능</option>
-            </select>
-          </div>
-          <div className="cm-field">
-            <label htmlFor="mk-o">시행 기관</label>
-            <select id="mk-o" className="cm-input" value={org}
-              onChange={(e) => setOrg(e.target.value)}>
-              <option value="평가원">평가원</option>
-              <option value="교육청">교육청</option>
-              <option value="사설">사설</option>
-            </select>
-          </div>
-          <div className="cm-field">
-            <label htmlFor="mk-n">시험 이름</label>
-            <input id="mk-n" className="cm-input" placeholder="예: 6월 모의평가"
-              value={examName} onChange={(e) => setExamName(e.target.value)} />
-          </div>
-          <div className="cm-field">
-            <label htmlFor="mk-d">시험 날짜</label>
-            <input id="mk-d" type="date" className="cm-input"
-              value={examDate} onChange={(e) => setExamDate(e.target.value)} />
-          </div>
-        </div>
-
+        </fieldset>
         <p className="cm-hint-box">모의고사는 내신과 달리 9등급제 그대로예요. 영어 · 한국사는 절대평가라 원점수와 등급만 넣어요.</p>
 
         {/* 영역별 성적 */}
-        <div className="cm-tablebox">
-          <table>
-            <thead>
-              <tr>
-                <th>영역</th>
-                <th>원점수</th>
-                <th>표준점수</th>
-                <th>백분위</th>
-                <th>등급</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => {
-                const abs = ABS_AREAS.includes(r.area);             // 절대평가 → 표점·백분위 없음
-                const max = HALF_AREAS.includes(r.area) ? 50 : 100; // 만점
-                return (
-                  <tr key={r.id}>
-                    {/* 영역 (+ 제2외국어면 과목명) */}
-                    <td>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
-                        <select className="cm-input cm-xs" style={{ width: "110px" }}
-                          value={r.area}
-                          onChange={(e) => changeMockRow(r.id, 'area', e.target.value)}>
-                          <option value="" disabled>—</option>
-                          {AREA_LIST.map((a) => <option key={a} value={a}>{a}</option>)}
-                        </select>
-                        {/* 제2외국어면 select 아래에 과목명 칸 */}
-                        {r.area === '제2외국어' && (
-                          <input className="cm-input cm-xs" style={{ width: "110px" }} placeholder="과목명"
-                            value={r.elective}
-                            onChange={(e) => changeMockRow(r.id, 'elective', e.target.value)} />
+        <fieldset disabled={readOnly} className={readOnly ? 'my-view' : ''} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+          <div className="cm-tablebox my-score-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>영역</th>
+                  <th>원점수</th>
+                  <th>표준점수</th>
+                  <th>백분위</th>
+                  <th>등급</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const abs = ABS_AREAS.includes(r.area);             // 절대평가 → 표점·백분위 없음
+                  const max = HALF_AREAS.includes(r.area) ? 50 : 100; // 만점
+                  return (
+                    <tr key={r.id}>
+                      {/* 영역 (+ 제2외국어면 과목명) */}
+                      <td>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+                          <select className="cm-input cm-xs" style={{ width: "110px" }}
+                            value={r.area}
+                            onChange={(e) => changeMockRow(r.id, 'area', e.target.value)}>
+                            <option value="" disabled>—</option>
+                            {AREA_LIST.map((a) => <option key={a} value={a}>{a}</option>)}
+                          </select>
+                          {/* 제2외국어면 select 아래에 과목명 칸 */}
+                          {r.area === '제2외국어' && (
+                            <input className="cm-input cm-xs" style={{ width: "110px" }} placeholder="과목명"
+                              value={r.elective}
+                              onChange={(e) => changeMockRow(r.id, 'elective', e.target.value)} />
+                          )}
+                        </div>
+                      </td>
+                      {/* 원점수 */}
+                      <td>
+                        <NumInput className="cm-input cm-xs" style={{ width: "64px" }}
+                          value={r.rawScore} max={max}
+                          onChange={(v) => changeMockRow(r.id, 'rawScore', v)} />
+                        <span className="cm-tiny cm-muted"> / {max}</span>
+                      </td>
+                      {/* 표준점수 */}
+                      <td>
+                        {abs ? <Dash w="64px" /> : (
+                          <NumInput className="cm-input cm-xs" style={{ width: "64px" }}
+                            value={r.stdScore} max={200}
+                            onChange={(v) => changeMockRow(r.id, 'stdScore', v)} />
                         )}
-                      </div>
-                    </td>
-                    {/* 원점수 */}
-                    <td>
-                      <NumInput className="cm-input cm-xs" style={{ width: "64px" }}
-                        value={r.rawScore} max={max}
-                        onChange={(v) => changeMockRow(r.id, 'rawScore', v)} />
-                      <span className="cm-tiny cm-muted"> / {max}</span>
-                    </td>
-                    {/* 표준점수 */}
-                    <td>
-                      {abs ? <Dash w="64px" /> : (
-                        <NumInput className="cm-input cm-xs" style={{ width: "64px" }}
-                          value={r.stdScore} max={200}
-                          onChange={(v) => changeMockRow(r.id, 'stdScore', v)} />
-                      )}
-                    </td>
-                    {/* 백분위 */}
-                    <td>
-                      {abs ? <Dash w="64px" /> : (
-                        <NumInput className="cm-input cm-xs" style={{ width: "64px" }}
-                          value={r.percentile} max={100}
-                          onChange={(v) => changeMockRow(r.id, 'percentile', v)} />
-                      )}
-                    </td>
-                    {/* 등급 */}
-                    <td>
-                      <select className="cm-input cm-xs" style={{ width: "56px" }} value={r.grade}
-                        onChange={(e) => changeMockRow(r.id, 'grade', e.target.value)}>
-                        <option value="" disabled>-</option>
-                        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((g) => <option key={g} value={g}>{g}</option>)}
-                      </select>
-                    </td>
-                    {/* 줄 삭제 */}
-                    <td>
-                      <button className="cm-btn cm-xs cm-ghost" aria-label="영역 빼기" type="button"
-                        onClick={() => removeRow(r.id)}>✕</button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <button className="cm-textlink" style={{ alignSelf: "flex-start" }} type="button" onClick={addRow}>+ 영역 추가</button>
+                      </td>
+                      {/* 백분위 */}
+                      <td>
+                        {abs ? <Dash w="64px" /> : (
+                          <NumInput className="cm-input cm-xs" style={{ width: "64px" }}
+                            value={r.percentile} max={100}
+                            onChange={(v) => changeMockRow(r.id, 'percentile', v)} />
+                        )}
+                      </td>
+                      {/* 등급 */}
+                      <td>
+                        <select className="cm-input cm-xs" style={{ width: "56px" }} value={r.grade}
+                          onChange={(e) => changeMockRow(r.id, 'grade', e.target.value)}>
+                          <option value="" disabled>-</option>
+                          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((g) => <option key={g} value={g}>{g}</option>)}
+                        </select>
+                      </td>
+                      {/* 줄 삭제 */}
+                      <td>
+                        {!readOnly && (
+                          <button className="cm-btn cm-xs cm-ghost" aria-label="영역 빼기" type="button"
+                            onClick={() => removeRow(r.id)}>✕</button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </fieldset>        
+        {!readOnly && (
+          <button className="cm-textlink" style={{ alignSelf: "flex-start" }} type="button" onClick={addRow}>+ 영역 추가</button>
+        )}
 
         <div className="cm-card cm-note cm-between">
           {msg ? (
             <span className="cm-small" style={{ color: 'var(--cm-pt-d)' }}>{msg}</span>
+          ) : readOnly ? (
+            confirmDel ? (
+              <div className="ex-del-ask">
+                <span>영역 성적까지 모두 삭제돼요</span>
+                <button className="ex-del-link" type="button" onClick={() => setConfirmDel(false)}>취소</button>
+                <button className="ex-del-link ex-del-ok" type="button" onClick={remove}>삭제</button>
+              </div>
+            ) : (
+              <button className="ex-del-link" type="button" onClick={() => setConfirmDel(true)}>성적 삭제</button>
+            )
           ) : (
             <span className="cm-small">저장하면 정시 상담 · 수능 최저 계산에 바로 쓰여요</span>
           )}
           <div className="cm-row">
-            <a className="cm-btn" onClick={() => navigate("/mypage/grade")}>취소</a>
-            <button className="cm-btn cm-primary" type="button" onClick={save}>저장</button>
+            {readOnly ? (
+              <>
+                <a className="cm-btn" onClick={() => navigate('/mypage/grade')}>목록</a>
+                <button className="cm-btn cm-primary" type="button" onClick={() => setEditing(true)}>수정</button>
+              </>
+            ) : (
+              <>
+                <a className="cm-btn" onClick={isEdit ? cancelEdit : () => navigate('/mypage/grade')}>취소</a>
+                <button className="cm-btn cm-primary" type="button" onClick={save}>저장</button>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -537,11 +655,10 @@ export default function MyPageGradeReg() {
         if(res.data.error || !res.data.subjects) {
           setMsg("성적표를 읽지 못했어요 · 표에 직접 입력해 주세요");
           return;
-          
-          // 성적표에 학년 학기 있으면 위 선택칸도 자동 선택
-          if (res.data.schoolGrade) setSchoolGrade(Number(res.data.schoolGrade));
-          if (res.data.semester) setSemester(Number(res.data.semester));
         }
+        // 성적표에 학년 학기 있으면 위 선택칸도 자동 선택
+        if (res.data.schoolGrade) setSchoolGrade(Number(res.data.schoolGrade));
+        if (res.data.semester) setSemester(Number(res.data.semester));
         // 파이썬 칸 이름(name, raw...)이든 저장 칸 이름(subject, rawScore...)이든 다 받기
         setRows(res.data.subjects.map((s) => ({
           id: Date.now() + Math.random(),
@@ -738,7 +855,7 @@ export default function MyPageGradeReg() {
 
         <p className="cm-hint-box">2025년 고1부터 내신은 5등급제(석차등급 1~5)와 성취도(A~E)를 함께 받아요. 학기말 성적표(학생부)에 있는 값을 그대로 옮겨 적어 주세요.</p>
         <fieldset disabled={readOnly} className={readOnly ? 'my-view' : ''} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        <div className="cm-tablebox">
+        <div className="cm-tablebox my-score-table">
           <table>
             <thead>
               <tr>
