@@ -1,31 +1,54 @@
 import { useState } from 'react';
+import { useAtom } from 'jotai';
+import { useNavigate } from 'react-router-dom';
 import Modal from '../../../components/common/Modal';
+import { naesinMake1Atom, naesinMake2Atom, naesinMake3Atom, naesinMake4Atom, naesinMake5Atom, tokenAtom } from '../../../atoms';
+import { kaxios } from '../../../config';
 
 /**
  * 내신 플랜 만들기 4단계 · 초안 확인·확정 (13번)
  * URL: /naesinPlaner/make/draft
  * 정의서: 준수_통합 플래너_v16 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
+ *
+ * 값의 출처
+ *  - 플랜 기간, 시험 과목        : naesinMake1 (planStart, planEnd)와 3단계 비율 순서(naesinMake2.ratio)
+ *  - 과목별 시간 배분             : naesinMake2.ratio.ratios (과목, pct)
+ *  - 총 공부 시간                 : naesinMake4 결과의 weeklyMinutes 합과 플랜 기간
+ *  - 과목별 흐름                  : naesinMake4 결과의 sections (기간, 목표)
+ *  - 할 일 수, 확인해 볼 점       : 5번 통합 배분 결과 자리. 아직 없어서 아래 DRAFT_PLACEHOLDER(더미)를 쓴다
  */
 
-/* ---------- 더미 데이터 ---------- */
-const STAT_BOX_LIST = [
-  { desc: "플랜 기간", number: "19일", desc2: "11.16 (월) ~ 12.04 (금)" },
-  { desc: "시험", number: "3과목", desc2: "국어·영어·수학" },
-  { desc: "총 공부 시간", number: "약 100시간", desc2: "주 25시간 기준" },
-  { desc: "할 일 수", number: "66개", desc2: "내 학습 58 · 약점 제안 8" },
-];
-const CARD_LIST = [
-  { background: "#d98fa8", title: "국어", width: "35%", desc: "35%" },
-  { background: "#a99bd6", title: "영어", width: "20%", desc: "20%" },
-  { background: "#8aa3d9", title: "수학", width: "45%", desc: "45%" },
-];
-const TR_LIST = [
-  { badge: "1주차", text: "11.16~11.19", text2: "교과서 문학 p.73~85", text3: "교과서 본문 1회", text4: "쎈 수학1 p.86~125" },
-  { badge: "2주차", text: "11.19~11.21", text2: "문학 갈래 비교 복습", text3: "교과서 본문 2회", text4: "쎈 수학1 p.126~155" },
-  { badge: "3주차", text: "11.23~11.27", text2: "교과서 문학 p.111~130", text3: "교과서 본문 3회·문법 정리", text4: "쎈 수학1 p.156~190" },
-  { badge: "4주차", text: "11.28~12.03", text2: "기말고사 직전 총정리", text3: "기말고사 직전 총정리", text4: "기말고사 직전 총정리" },
-];
+/* ---------- 상수·헬퍼 ---------- */
+const SUBJECT_META = {
+  KOR: { name: '국어', color: '#d98fa8' },
+  ENG: { name: '영어', color: '#a99bd6' },
+  MATH: { name: '수학', color: '#8aa3d9' },
+};
+const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
+const DAY_MS = 24 * 60 * 60 * 1000;
+const fmtMD = (s) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
+const toDate = (s) => new Date(`${s}T00:00:00`);
+const fmtDotDay = (s) => `${String(Number(s.slice(5, 7))).padStart(2, '0')}.${s.slice(8, 10)} (${WEEKDAY[toDate(s).getDay()]})`;
+const diffDays = (a, b) => Math.round((toDate(b) - toDate(a)) / DAY_MS);
+
+/* "확인해 볼 점" 종류별 배지 (5-B 결과의 kind) */
+const NOTE_KIND = {
+  EXAM_SCHEDULE: { label: '시험 일정', style: { background: 'var(--bad-bg)', borderColor: 'var(--bad)', color: 'var(--bad)' } },
+  OFF_DAYS: { label: '쉬는 날', style: {} },
+  TIME_SHORT: { label: '시간 부족', style: { background: 'var(--bad-bg)', borderColor: 'var(--bad)', color: 'var(--bad)' } },
+  OVERLAP: { label: '몰림', style: {} },
+  UNBOUGHT: { label: '구입 전', style: {} },
+  CHECK: { label: '점검', style: { background: 'var(--info-bg)' } },
+};
+/* 점검 카드는 노션 설계상 코드가 쓰는 고정 문구다 */
+const CHECK_NOTE = { kind: 'CHECK', title: '월요일마다 점검해요', desc: '매주 월요일에 지난 주 진도를 확인하고 이번 주 계획을 다시 맞춰요.' };
+
+/*
+ * 5번 통합 배분 결과 자리 (더미). 5번을 만들면 이 모양 그대로 응답을 받아 바꾼다.
+ *  taskCount : { mine: 내 학습 할 일 수, suggest: 범위 제안 할 일 수 }
+ *  notes     : 5-B가 쓴 확인해 볼 점 [{ kind, title, desc }] (점검 카드는 코드가 뒤에 붙인다)
+ */
+
 const CHIP_LIST = [
   { on: false, chip: "채점 오류" },
   { on: false, chip: "문제 인식 오류" },
@@ -71,6 +94,91 @@ function ReportModal({ onClose }) {
 
 export default function NaesinPlanerMakeDraft() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
+  const navigate = useNavigate();
+  const [naesinMake1, setNaesinMake1] = useAtom(naesinMake1Atom);
+  const [naesinMake2, setNaesinMake2] = useAtom(naesinMake2Atom);
+  const [naesinMake3, setNaesinMake3] = useAtom(naesinMake3Atom);
+  const [naesinMake4, setNaesinMake4] = useAtom(naesinMake4Atom);
+  const [naesinMake5, setNaesinMake5] = useAtom(naesinMake5Atom);
+  const [token, setToken] = useAtom(tokenAtom);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const draft = naesinMake5?.result;
+  const taskCount = draft?.taskCount ?? { mine: 0, suggest: 0 };
+
+  // 3단계 비율 제안 순서대로, 플랜이 만들어진 과목만 쓴다
+  const ratios = naesinMake2?.ratio?.ratios ?? [];
+  const codes = ratios.map(r => r.subject).filter(c => naesinMake4?.subjects?.[c]?.result);
+  const planOf = (code) => naesinMake4.subjects[code].result;
+
+  if (codes.length === 0 || !naesinMake1?.planStart || !naesinMake1?.planEnd) {
+    return (
+      <div className="cm-theme-naesin">
+        <div className="cm-card cm-muted">만든 플랜이 없어요. 이전 단계에서 다시 진행해 주세요.</div>
+        <button className="cm-btn cm-btn-outline" onClick={() => navigate('/naesinPlaner/make/subjects')}>이전</button>
+      </div>
+    );
+  }
+
+  /* ---------- 화면에 뿌릴 값 만들기 ---------- */
+  const planStart = naesinMake1.planStart;
+  const dayList = draft?.days ?? [];
+  const planEnd = dayList.length ? dayList[dayList.length - 1].date : naesinMake1.planEnd;
+  const days = diffDays(planStart, planEnd) + 1;
+  const weeklyMinutes = codes.reduce((a, c) => a + (planOf(c).weeklyMinutes ?? 0), 0);
+  const totalMinutes = Object.values(draft?.totals ?? {}).reduce((a, b) => a + b, 0);
+  const totalHours = Math.round(totalMinutes / 60);
+  const weekHours = Math.round(weeklyMinutes / 6) / 10;     // 분 → 시간, 소수 첫째 자리
+
+  const STAT_BOX_LIST = [
+    { desc: "플랜 기간", number: `${days}일`, desc2: `${fmtDotDay(planStart)} ~ ${fmtDotDay(planEnd)}` },
+    { desc: "시험", number: `${codes.length}과목`, desc2: codes.map(c => SUBJECT_META[c]?.name ?? c).join('·') },
+    { desc: "총 공부 시간", number: `약 ${totalHours}시간`, desc2: `주 ${weekHours}시간 기준` },
+    { desc: "할 일 수", number: `${taskCount.mine + taskCount.suggest}개`, desc2: `내 학습 ${taskCount.mine} · 범위 제안 ${taskCount.suggest}` },
+  ];
+  const CARD_LIST = ratios.filter(r => codes.includes(r.subject)).map(r => ({
+    background: SUBJECT_META[r.subject]?.color ?? '#999',
+    title: SUBJECT_META[r.subject]?.name ?? r.subject,
+    width: `${r.pct}%`,
+    desc: `${r.pct}%`,
+  }));
+  // 과목별 구간 표: 구간 번호, 기간, 목표, 점검 구간 여부
+  const FLOW_LIST = codes.map(code => {
+    const p = planOf(code);
+    return {
+      code,
+      meta: SUBJECT_META[code] ?? { name: code, color: '#999' },
+      empty: !!p.empty,
+      rows: (p.sections ?? []).map(sec => ({
+        no: sec.sectionNo,
+        period: `${fmtMD(sec.startDate)} ~ ${fmtMD(sec.endDate)}`,
+        goal: sec.goal,
+        finalCheck: sec.kind === 'FINAL_CHECK',
+      })),
+    };
+  });
+  const NOTE_LIST = [...(draft?.notes ?? []), CHECK_NOTE];
+
+  const goConfirm = async () => {
+    if (saving || !draft || !naesinMake5?.key) return;
+    setSaving(true);
+    setSaveError('');
+    try {
+      await kaxios(token, setToken).post('/naesinPlaner/confirm', {
+        body: JSON.parse(naesinMake5.key),
+        result: draft,
+        endExamId: naesinMake1?.exam?.id ?? null,
+        aiRatioPct: naesinMake2?.ratio?.aiFailed ? null : Object.fromEntries(ratios.map(r => [r.subject, r.pct])),
+      });
+      navigate('/naesinPlaner/week');
+      [setNaesinMake1, setNaesinMake2, setNaesinMake3, setNaesinMake4, setNaesinMake5].forEach(set => set(null));
+    } catch (err) {
+      console.log(err);
+      setSaveError('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.')
+      setSaving(false);
+    }
+  };
+
   return (
     <>
       <div className="cm-theme-naesin">
@@ -142,55 +250,65 @@ export default function NaesinPlanerMakeDraft() {
         </div>
         <div className="cm-card">
           <div className="cm-flex-between">
-            <div className="cm-section-title" style={{ margin: "0" }}>주차별 흐름</div>
-            <span className="cm-muted">총 4주</span>
+            <div className="cm-section-title" style={{ margin: "0" }}>과목별 흐름</div>
+            <span className="cm-muted">플랜 {days}일</span>
           </div>
-          <table>
-            <tbody>
-              <tr>
-                <th>주차</th>
-                <th>기간</th>
-                <th>국어</th>
-                <th>영어</th>
-                <th>수학</th>
-              </tr>
-              {TR_LIST.map((it, i) => (
-                <tr key={i}>
-                  <td>
-                    <span className="cm-badge">{it.badge}</span>
-                  </td>
-                  <td>{it.text}</td>
-                  <td>{it.text2}</td>
-                  <td>{it.text3}</td>
-                  <td>{it.text4}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {FLOW_LIST.map(flow => (
+            <div key={flow.code} style={{ marginTop: "14px" }}>
+              <div style={{ marginBottom: "4px" }}>
+                <span className="cm-dot" style={{ background: flow.meta.color, marginRight: "8px" }}></span>
+                <b>{flow.meta.name}</b>
+              </div>
+              {flow.empty ? (
+                <div className="cm-muted">이 과목은 정리된 학습이 없어서 구간이 비어 있어요.</div>
+              ) : (
+                <table>
+                  <tbody>
+                    <tr>
+                      <th>구간</th>
+                      <th>기간</th>
+                      <th>목표</th>
+                    </tr>
+                    {flow.rows.map(row => (
+                      <tr key={row.no}>
+                        <td>
+                          <span className="cm-badge">{row.no}</span>
+                        </td>
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          {row.period}
+                          {row.finalCheck && <span className="cm-badge" style={{ marginLeft: "6px" }}>시험 직전 점검</span>}
+                        </td>
+                        <td>{row.goal}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          ))}
         </div>
         <div className="cm-card">
-          <div className="cm-section-title">확인해 볼 점 2</div>
-          <div className="cm-row" style={{ marginBottom: "10px" }}>
-            <span className="cm-badge" style={{ background: "var(--bad-bg)", borderColor: "var(--bad)", color: "var(--bad)" }}>시험 일정</span>
-            <div className="cm-col">
-              <b>영어 목표 시험이 다른 과목보다 하루 늦어요</b>
-              <div className="cm-muted">영어는 12/4 시험 전날까지 시간을 더 줘요. 월요일 점검 때 다시 맞출 수 있어요.</div>
-            </div>
-          </div>
-          <div className="cm-row">
-            <span className="cm-badge" style={{ background: "var(--info-bg)" }}>점검</span>
-            <div className="cm-col">
-              <b>월요일마다 점검해요</b>
-              <div className="cm-muted">매주 월요일에 지난 주 진도를 확인하고 이번 주 계획을 다시 맞춰요.</div>
-            </div>
-          </div>
+          <div className="cm-section-title">확인해 볼 점 {NOTE_LIST.length}</div>
+          {NOTE_LIST.map((n, i) => {
+            const kind = NOTE_KIND[n.kind] ?? { label: n.kind, style: {} };
+            return (
+              <div key={i} className="cm-row" style={{ marginBottom: i < NOTE_LIST.length - 1 ? "10px" : 0 }}>
+                <span className="cm-badge" style={kind.style}>{kind.label}</span>
+                <div className="cm-col">
+                  <b>{n.title}</b>
+                  <div className="cm-muted">{n.desc}</div>
+                </div>
+              </div>
+            );
+          })}
         </div>
         <div style={{ background: "var(--info-bg)", borderRadius: "12px", padding: "12px 14px", fontSize: "12.5px", color: "var(--muted)", marginBottom: "14px" }}>
           확인하면 오늘부터 시작돼요. 할 일은 플랜의 [수정하기]에서 고칠 수 있어요.
         </div>
+        {saveError && <div style={{ color: "#d64545", fontSize: "12.5px", marginBottom: "8px", textAlign: "right" }}>{saveError}</div>}
         <div style={{ display: "flex", justifyContent: "space-between" }}>
-          <button className="cm-btn cm-btn-outline">이전</button>
-          <button className="cm-btn cm-primary">확인</button>
+          <button className="cm-btn cm-btn-outline" disabled={saving} onClick={() => navigate('/naesinPlaner/make/subjects')}>이전</button>
+          <button className="cm-btn cm-primary" disabled={saving || !draft} onClick={goConfirm}>{saving ? '저장 중…' : '확인'}</button>
         </div>
       </div>
       {modal === 'ReportModal' && <ReportModal onClose={() => setModal(null)} />}
