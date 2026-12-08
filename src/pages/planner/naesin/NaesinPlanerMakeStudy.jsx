@@ -14,7 +14,7 @@ import { kaxios } from '../../../config';
  */
 
 /* ---------- 더미 데이터 ---------- */
-
+const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일']
 const STEPS_LIST = [
   { no: "1", title: "기간 · 범위 넣기", desc: "시험 날짜와 범위, 공부할 교재를 넣어요." },
   { no: "2", title: "AI 정리 확인", desc: "AI가 나눈 할 일을 확인하고 고쳐요." },
@@ -71,6 +71,32 @@ const TOC_REASON = {
   OTHER: '사진을 읽지 못했어요. 다시 찍어서 올려 주세요.',
 }
 
+// 브라우저 기본 alert/confirm 대신 쓰는 안내·확인 팝업
+// dialog = { title?, message, confirmLabel?, danger?, onConfirm? }  onConfirm이 있으면 [취소]/[확인] 두 버튼, 없으면 [확인] 하나
+function AppDialog({ dialog, onClose }) {
+  if (!dialog) return null
+  const isConfirm = typeof dialog.onConfirm === 'function'
+  return (
+    <Modal>
+      <div className="cm-dialog-bg cm-show" style={{ zIndex: 3000 }} onClick={onClose}>
+        <div className="cm-dialog" style={{ maxWidth: '400px' }} onClick={e => e.stopPropagation()}>
+          {dialog.title && <h3>{dialog.title}</h3>}
+          <p className="cm-sub" style={{ whiteSpace: 'pre-line', margin: dialog.title ? undefined : 0 }}>{dialog.message}</p>
+          <div className="pl-mfoot">
+            <span style={{ flex: 1 }}></span>
+            {isConfirm && <button className="cm-btn cm-btn-outline" onClick={onClose}>취소</button>}
+            <button className="cm-btn cm-primary" autoFocus
+              style={dialog.danger ? { background: 'var(--bad, #d9534f)', borderColor: 'var(--bad, #d9534f)' } : undefined}
+              onClick={() => { onClose(); if (isConfirm) dialog.onConfirm() }}>
+              {dialog.confirmLabel ?? '확인'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
 function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, error }) {
   const isRow = !!target   // 줄에서 열었으면 그 줄의 교재 목차만 받음
   const [files, setFiles] = useState([])
@@ -88,6 +114,7 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
   // 고칠 수 있는 목차 초안. 이미 저장한 목차가 있으면 그것으로 시작하고, 없으면 null(아직 안 읽음)
   const [draft, setDraft] = useState(row?.toc?.units ?? null)
   const [editing, setEditing] = useState(false)   // false: 깔끔한 보기, true: 고치기
+  const [dlg, setDlg] = useState(null)   // 안내·확인 팝업
   const [meta, setMeta] = useState({ unitKind: row?.toc?.unitKind ?? null, lectureCount: row?.toc?.lectureCount ?? null })
 
   // AI가 새로 읽어 오면 그 결과로 초안을 바꿈
@@ -103,31 +130,122 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
     setDraft(prev => prev.map((u, idx) => idx === i ? { ...u, [field]: value } : u))
   const removeUnit = (i) => setDraft(prev => prev.filter((_, idx) => idx !== i))
   // i번째 줄 바로 아래에 빈 줄을 끼워 넣음 (끝에 붙이기는 addUnit)
-  const insertUnitAfter = (i) =>
+  const insertUnitAfter = (i) => {
     setDraft(prev => [...prev.slice(0, i + 1), { name: '', level: prev[i]?.level ?? 1, from: null, to: null, _fresh: true }, ...prev.slice(i + 1)])
-  const addUnit = () => setDraft(prev => [...(prev ?? []), { name: '', level: 1, from: null, to: null, _fresh: true }])
+    setFocusIdx(i + 1)
+  }
+  const addUnit = () => {
+    setDraft(prev => [...(prev ?? []), { name: '', level: 1, from: null, to: null, _fresh: true }])
+    setFocusIdx(draft?.length ?? 0)
+  }
+  const namedCount = (draft ?? []).filter(u => (u.name ?? '').trim() !== '').length   // 이름 빈 줄은 줄 수에서 뺌
+  // 고치기를 끝낼 때 이름이 빈 줄은 버림
+  const finishEditing = () => { setDraft(prev => prev.filter(u => (u.name ?? '').trim() !== '')); setEditing(false) }
+
+  // 엔터로 새 줄을 만들면 그 줄의 이름 칸으로 커서를 옮김 (줄 key가 순서라서 autoFocus는 못 씀)
+  const inputRefs = useRef([])
+  const pageRefs = useRef([])   // 쪽 칸
+  const [focusIdx, setFocusIdx] = useState(null)
+  useEffect(() => {
+    if (focusIdx == null) return
+    inputRefs.current[focusIdx]?.focus()
+    setFocusIdx(null)
+  }, [focusIdx, draft])
   return (
+    <>
     <Modal>
       <div className="cm-dialog-bg cm-show cm-modal-view">
         <div className="cm-dialog pl-wide cm-modal-view-body">
           <span className="cm-modal-close" onClick={onClose}>✕</span>
-          <h3>{isRow ? '교재 목차 사진을 올려 주세요' : '시험 범위표 사진을 올려 주세요'}</h3>
+          <h3>{isRow ? '교재 목차' : '시험 범위'}</h3>
           <p className="cm-sub">
             {isRow
-              ? `${row?.title || '이 교재'}의 목차를 찍은 사진이면 돼요. AI가 항목 이름과 쪽수를 읽어 두면 플랜을 짤 때 참고해요. 안 올려도 플랜은 만들어져요.`
+              ? `${row?.title || '이 교재'}의 목차를 직접 적거나, 사진을 올려 AI가 읽게 할 수 있어요. 학습 제안은 이 목차의 단원 이름을 바탕으로 만들어져요. 목차가 없으면 플랜은 만들어지지만 학습 제안은 만들어지지 않아요.`
               : '시험 범위표나 인강 강의 목록을 찍은 사진이면 돼요. AI가 과목별 항목 이름과 쪽수를 읽어 두면 플랜을 짤 때 참고해요. 안 올려도 플랜은 만들어져요.'}
           </p>
-          <div className="pl-lbl">
-            올린 사진{' '}
-            <span className="cm-muted" style={{ fontWeight: 500 }}>{files.length}장 · 한 번에 최대 10장</span>
-          </div>
-          <label className="pl-drop">
+          {!draft && (
+            <div style={{ marginTop: '4px', border: '1px dashed var(--line, #ccc)', borderRadius: '10px', padding: '22px 14px', textAlign: 'center' }}>
+              <div className="cm-muted" style={{ fontSize: '13px', marginBottom: '10px' }}>아직 목차가 없어요</div>
+              <button className="cm-btn cm-primary"
+                onClick={() => { setDraft([{ name: '', level: 1, from: null, to: null, _fresh: true }]); setEditing(true); setFocusIdx(0) }}>목차 직접 적기</button>
+            </div>
+          )}
+          {draft && (
+            <div style={{ marginTop: '4px' }}>
+              <div className="cm-flex-between" style={{ marginBottom: '6px' }}>
+                <div className="pl-lbl" style={{ margin: 0 }}>
+                  {result?.readable ? '읽은 목차' : '목차'}{' '}
+                  <span className="cm-muted" style={{ fontWeight: 500 }}>
+                    {namedCount}줄{meta.lectureCount ? ` · 총 ${meta.lectureCount}강` : ''}
+                  </span>
+                </div>
+                <span style={{ display: 'flex', gap: '14px' }}>
+                  {draft.length > 0 && (
+                    <span className="cm-small-link" style={{ color: 'var(--bad)', cursor: 'pointer' }}
+                      onClick={() => setDlg({ title: '목차를 모두 지울까요?', message: '저장을 눌러야 반영돼요.', confirmLabel: '모두 지우기', danger: true,
+                        onConfirm: () => { setDraft([]); setEditing(false) } })}>전체 삭제</span>
+                  )}
+                  <span className="cm-small-link" style={{ cursor: 'pointer' }} onClick={() => (editing ? finishEditing() : setEditing(true))}>{editing ? '고치기 끝' : '고치기'}</span>
+                </span>
+              </div>
+              <div style={{ maxHeight: '340px', overflowY: 'auto', border: '1px solid var(--line, #ddd)', borderRadius: '10px', padding: '4px 14px' }}>
+                {namedCount === 0 && !editing && (
+                  <div className="cm-muted" style={{ padding: '14px 0', textAlign: 'center', fontSize: '13px' }}>목차가 비었어요</div>
+                )}
+                {draft.map((u, idx) => (
+                  editing ? (
+                    <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 6px', margin: '0 -6px', borderRadius: '8px',
+                      background: u._fresh ? 'var(--accent-soft, #eaf4ee)' : 'transparent' }}>
+                      <input className="cm-input" style={{ flex: 1, padding: '5px 9px' }} autoFocus={!!u._fresh}
+                        ref={el => { inputRefs.current[idx] = el }}
+                        placeholder={u._fresh ? '이름 → 엔터 → 쪽 → 엔터 하면 다음 줄이 생겨요' : ''}
+                        value={u.name ?? ''} onChange={e => updateUnit(idx, 'name', e.target.value)}
+                        onKeyDown={e => {
+                          if (e.key !== 'Enter' || e.nativeEvent.isComposing) return   // 한글 조합 중 엔터는 무시
+                          e.preventDefault()
+                          if ((u.name ?? '').trim() !== '') pageRefs.current[idx]?.focus()   // 이름 다음은 쪽 칸
+                        }} />
+                      <input className="cm-input" style={{ width: '68px', flex: 'none', padding: '5px 9px' }} type="number" placeholder="쪽"
+                        ref={el => { pageRefs.current[idx] = el }}
+                        value={u.from ?? ''} onChange={e => updateUnit(idx, 'from', e.target.value === '' ? null : Number(e.target.value))}
+                        onKeyDown={e => {
+                          if (e.key !== 'Enter') return
+                          e.preventDefault()
+                          if ((u.name ?? '').trim() !== '') insertUnitAfter(idx)   // 쪽까지 적고 엔터 → 아래에 새 줄
+                        }} />
+                      <span onClick={() => insertUnitAfter(idx)} className="cm-small-link" style={{ whiteSpace: 'nowrap', fontSize: '12px' }}>↓ 아래에 줄 추가</span>
+                      <span onClick={() => removeUnit(idx)} className="cm-small-link" style={{ color: 'var(--bad)', whiteSpace: 'nowrap', fontSize: '12px' }}>삭제</span>
+                    </div>
+                  ) : (u.name ?? '').trim() === '' ? null : (
+                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', padding: '7px 0', fontSize: '13.5px',
+                      borderBottom: idx === draft.length - 1 ? 'none' : '1px solid var(--line, #eee)' }}>
+                      <span style={{ fontWeight: u.from == null ? 700 : 400 }}>{u.name}</span>
+                      <span className="cm-muted" style={{ flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{u.from != null ? `p.${u.from}` : ''}</span>
+                    </div>
+                  )
+                ))}
+              </div>
+              {editing && (
+                <span className="pl-chip" style={{ marginTop: '8px', display: 'inline-block' }} onClick={addUnit}>+ 맨 끝에 줄 추가</span>
+              )}
+              {result?.uncertainNotes?.length > 0 && (
+                <div className="cm-muted" style={{ fontSize: '12px', marginTop: '8px' }}>
+                  AI가 확실하지 않다고 한 부분 · {result.uncertainNotes.join(' / ')}
+                </div>
+              )}
+            </div>
+          )}
+          <div style={{ marginTop: '20px', paddingTop: '14px', borderTop: '1px solid var(--line, #eee)' }}>
+            <div className="pl-lbl">
+              사진으로 불러오기 <span className="cm-muted" style={{ fontWeight: 500 }}>(선택) · {files.length}장 · 한 번에 최대 10장</span>
+            </div>
+          <label className="pl-drop" style={{ padding: '14px' }}>
             <input accept="image/*" multiple style={{ display: "none" }} type="file" 
                 onChange={e => {
                   const picked = Array.from(e.target.files)
                   e.target.value = ''   // 같은 사진을 다시 골라도 onChange가 불리도록 비워 둠
                   if (files.length + picked.length > 10 || picked.some(f => f.size > 10 * 1024 * 1024)) {
-                    alert('사진은 최대 10장, 장당 10MB까지 올릴 수 있어요')
+                    setDlg({ message: '사진은 최대 10장, 장당 10MB까지 올릴 수 있어요' })
                     return
                   }
                   setFiles(prev => [...prev, ...picked])   // 덮어쓰지 않고 뒤에 붙임
@@ -158,59 +276,22 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
           {result && !result.readable && (
             <div className="pl-ok" style={{ marginTop: '12px', color: 'var(--bad)' }}>{TOC_REASON[result.reason] ?? TOC_REASON.OTHER}</div>
           )}
-          {draft && (
-            <div style={{ marginTop: '14px' }}>
-              <div className="cm-flex-between" style={{ marginBottom: '6px' }}>
-                <div className="pl-lbl" style={{ margin: 0 }}>
-                  {result?.readable ? '읽은 목차' : '저장된 목차'}{' '}
-                  <span className="cm-muted" style={{ fontWeight: 500 }}>
-                    {draft.length}줄{meta.lectureCount ? ` · 총 ${meta.lectureCount}강` : ''}
-                  </span>
-                </div>
-                <span className="cm-small-link" onClick={() => setEditing(e => !e)}>{editing ? '고치기 끝' : '고치기'}</span>
-              </div>
-              <div style={{ maxHeight: '260px', overflowY: 'auto', border: '1px solid var(--line, #ddd)', borderRadius: '10px', padding: '4px 14px' }}>
-                {draft.length === 0 && (
-                  <div className="cm-muted" style={{ padding: '14px 0', textAlign: 'center', fontSize: '13px' }}>목차가 비었어요</div>
-                )}
-                {draft.map((u, idx) => (
-                  editing ? (
-                    <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 6px', margin: '0 -6px', borderRadius: '8px',
-                      background: u._fresh ? 'var(--accent-soft, #eaf4ee)' : 'transparent' }}>
-                      <input className="cm-input" style={{ flex: 1, padding: '5px 9px' }} autoFocus={!!u._fresh}
-                        placeholder={u._fresh ? '새 줄 이름을 적어 주세요' : ''}
-                        value={u.name ?? ''} onChange={e => updateUnit(idx, 'name', e.target.value)} />
-                      <input className="cm-input" style={{ width: '68px', flex: 'none', padding: '5px 9px' }} type="number" placeholder="쪽"
-                        value={u.from ?? ''} onChange={e => updateUnit(idx, 'from', e.target.value === '' ? null : Number(e.target.value))} />
-                      <span onClick={() => insertUnitAfter(idx)} className="cm-small-link" style={{ whiteSpace: 'nowrap', fontSize: '12px' }}>↓ 아래에 줄 추가</span>
-                      <span onClick={() => removeUnit(idx)} className="cm-small-link" style={{ color: 'var(--bad)', whiteSpace: 'nowrap', fontSize: '12px' }}>삭제</span>
-                    </div>
-                  ) : (
-                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', padding: '7px 0', fontSize: '13.5px',
-                      borderBottom: idx === draft.length - 1 ? 'none' : '1px solid var(--line, #eee)' }}>
-                      <span style={{ fontWeight: u.from == null ? 700 : 400 }}>{u.name}</span>
-                      <span className="cm-muted" style={{ flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{u.from != null ? `p.${u.from}` : ''}</span>
-                    </div>
-                  )
-                ))}
-              </div>
-              {editing && (
-                <span className="pl-chip" style={{ marginTop: '8px', display: 'inline-block' }} onClick={addUnit}>+ 맨 끝에 줄 추가</span>
-              )}
-              {result?.uncertainNotes?.length > 0 && (
-                <div className="cm-muted" style={{ fontSize: '12px', marginTop: '8px' }}>
-                  AI가 확실하지 않다고 한 부분 · {result.uncertainNotes.join(' / ')}
-                </div>
-              )}
-            </div>
-          )}
-          <div className="pl-ok" style={{ marginTop: "12px" }}>잘 찍는 법 · 목차나 범위표가 한 장에 다 보이게, 글자가 흐리지 않게 찍어 주세요. 읽은 내용이 틀리면 [고치기]로 바로 고칠 수 있어요.</div>
+          </div>
+          <div className="pl-ok" style={{ marginTop: "12px" }}>사진을 올릴 때는 목차나 범위표가 한 장에 다 보이게, 글자가 흐리지 않게 찍어 주세요. 읽은 내용이 틀리면 [고치기]로 바로 고칠 수 있어요.</div>
           <div className="pl-mfoot">
             <span style={{ flex: 1 }}></span>
             <button className="cm-btn cm-btn-outline" onClick={onClose}>취소</button>
-            <button className="cm-btn cm-primary" disabled={files.length === 0 || loading}
-              style={{ opacity: (files.length === 0 || loading) ? '.5' : '1', cursor: (files.length === 0 || loading) ? 'default' : 'pointer' }}
-              onClick={() => onRead(files)}>{loading ? '읽는 중…' : (draft ? '다시 읽기' : 'AI로 읽기')}</button>
+            {files.length > 0 && (
+              <button className="cm-btn cm-btn-outline" disabled={loading}
+                onClick={() => {
+                  if (namedCount > 0) {
+                    setDlg({ title: '사진으로 다시 읽을까요?', message: '지금 적힌 목차가 사진에서 읽은 내용으로 바뀌어요.', confirmLabel: '다시 읽기',
+                      onConfirm: () => onRead(files) })
+                    return
+                  }
+                  onRead(files)
+                }}>{loading ? '읽는 중…' : '사진으로 읽기'}</button>
+            )}
             {draft && (
               <button className="cm-btn cm-primary" disabled={loading}
                 onClick={() => onSave(draft.filter(u => (u.name ?? '').trim() !== '').map(({ _fresh, ...u }) => u), meta)}>저장</button>
@@ -219,6 +300,8 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
         </div>
       </div>
     </Modal>
+    <AppDialog dialog={dlg} onClose={() => setDlg(null)} />
+    </>
   );
 }
 
@@ -227,14 +310,13 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
 const TYPE_LABEL = { LECTURE: '인강', RANGE: '범위', BOOK: '교재', ETC: '기타' }
 const fmtDate = (s) => { if (!s) return null; const [, m, d] = s.split('-'); return `${Number(m)}/${Number(d)}` }
 
-// 메모: AI가 뽑은 진행 · 끝낼 날 · 인강 요일/시간 · 주당 시간 말을 한 줄로. 고치면 it.memo(문자열)가 이 자리를 대신함
-const autoMemo = (it) => [
+// 반영된 내용: 항목의 진행 · 끝낼 날 · 인강 요일/시간 · 주당 시간 값을 한 줄로 보여 줌 (읽기 전용. 값을 고치면 같이 바뀜)
+const reflectedOf = (it) => [
   it.progressText && `진행: ${it.progressText}`,
   it.targetEndDate && `${fmtDate(it.targetEndDate)}까지`,
   it.lectureDays?.length > 0 && `${it.lectureDays.join('·')}${it.lectureMinutes ? ` ${it.lectureMinutes}분` : ''}`,
   !(it.lectureDays?.length > 0) && it.timeText,   // 인강 요일·시간이 있으면 주당 시간 말은 겹치므로 숨김
 ].filter(Boolean).join(' · ')
-const memoOf = (it) => it.memo ?? autoMemo(it)
 
 function NaesinPlanerMakeStudyReview({ interp, setInterp, subList, onBack, onNext, nextLoading}) {
   const [editKey, setEditKey] = useState(null)   // 고치는 중인 항목의 itemKey
@@ -352,7 +434,7 @@ function NaesinPlanerMakeStudyReview({ interp, setInterp, subList, onBack, onNex
                         {it.origin === 'USER_ADDED' ? <span className="cm-muted" style={{ fontSize: "11px", marginLeft: "6px" }}>직접 추가</span>
                           : it.userFixed && <span className="cm-muted" style={{ fontSize: "11px", marginLeft: "6px" }}>직접 고침</span>}
                         {it.scopeText && <div className="cm-muted" style={{ fontSize: "12px", marginTop: "4px" }}>범위 · {it.scopeText}</div>}
-                        {memoOf(it) && <div className="cm-muted" style={{ fontSize: "12px", marginTop: "2px" }}>메모 · {memoOf(it)}</div>}
+                        {reflectedOf(it) && <div className="cm-muted" style={{ fontSize: "12px", marginTop: "2px" }}>반영 · {reflectedOf(it)}</div>}
                         {it.note && <div style={{ fontSize: "12px", marginTop: "4px", color: "#b4561f" }}>⚑ {it.note}</div>}
                       </div>
                       <span className="cm-small-link" style={{ textDecoration: "underline", cursor: "pointer" }} onClick={() => setEditKey(it.itemKey)}>고치기</span>
@@ -364,7 +446,29 @@ function NaesinPlanerMakeStudyReview({ interp, setInterp, subList, onBack, onNex
                       </select>)}
                       {field('이름', <input className="cm-input" value={it.name} onChange={e => update(sub.subject, it.itemKey, { name: e.target.value })} />)}
                       {field('범위', <input className="cm-input" value={it.scopeText ?? ''} onChange={e => update(sub.subject, it.itemKey, { scopeText: e.target.value || null })} />)}
-                      {field('메모', <textarea className="cm-input" rows="2" value={memoOf(it)} onChange={e => update(sub.subject, it.itemKey, { memo: e.target.value })} />)}
+                      {it.itemType === 'LECTURE' && (
+                        <>
+                          {field('인강 요일', (
+                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
+                              {WEEKDAYS.map(d => {
+                                const days = it.lectureDays ?? []
+                                const on = days.includes(d)
+                                return (
+                                  <span key={d} className={`pl-chip${on ? ' cm-on' : ''}`} style={{ cursor: 'pointer' }}
+                                    onClick={() => {
+                                      const next = on ? days.filter(x => x !== d) : [...days, d]
+                                      update(sub.subject, it.itemKey, { lectureDays: WEEKDAYS.filter(x => next.includes(x)) })
+                                    }}>{d}</span>
+                                )
+                              })}
+                            </div>
+                          ))}
+                          {field('한 번에 (분)', (
+                            <input className="cm-input" type="number" min="0" step="5" value={it.lectureMinutes ?? ''}
+                              onChange={e => update(sub.subject, it.itemKey, { lectureMinutes: e.target.value === '' ? null : Number(e.target.value) })} />
+                          ))}
+                        </>
+                      )}  
                       <div style={{ display: "flex", justifyContent: "space-between" }}>
                         <span className="cm-small-link" style={{ textDecoration: "underline", cursor: "pointer" }} onClick={() => remove(sub.subject, it.itemKey)}>이 항목 삭제</span>
                         <button className="cm-btn cm-sm cm-primary" onClick={() => finishEdit(sub.subject, it)}>완료</button>
@@ -560,6 +664,12 @@ export default function NaesinPlanerMakeStudy() {
     if (interp) setNaesinMake2(prev => ({ ...prev, interp }))
   }, [interp]);
 
+  // 1단계에서 고른 과목이 없으면(주소로 바로 들어오거나 새로고침) 1단계로 돌려보낸다
+  const noSubjects = subtabList.length === 0
+  useEffect(() => {
+    if (noSubjects) navigate('/naesinPlaner/make', { replace: true })
+  }, [noSubjects]);
+
   const todayStr = () => {
     const d = new Date(), p = (n) => String(n).padStart(2, '0')
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
@@ -592,7 +702,16 @@ export default function NaesinPlanerMakeStudy() {
     kaxios(token, setToken).post('/naesinPlaner/interpret', payload)
       .then(res => {
         console.log(res)
-        setInterp(res.data)
+        // 항목 이름이 교재 줄 이름과 같으면 어느 줄에서 왔는지(srcTitle) 적어 둠. 4단계에서 그 줄의 목차를 붙이는 데 씀
+        const data = res.data
+        const withSrc = { ...data, subjects: (data.subjects ?? []).map(sub => ({
+          ...sub,
+          items: (sub.items ?? []).map(it => {
+            const row = (booksRef.current[sub.subject]?.rows ?? []).find(r => normTitle(r.title) && normTitle(r.title) === normTitle(it.name))
+            return row ? { ...it, srcTitle: normTitle(row.title) } : it
+          }),
+        })) }
+        setInterp(withSrc)
         setNaesinMake2(prev => ({ ...prev, interpKey: key }))
         goView('review')
       })
@@ -761,6 +880,8 @@ const goNext = () => {
   const goView = (v) => { setView(v); window.scrollTo(0, 0) }
   if (view === 'review' && interp) return <NaesinPlanerMakeStudyReview interp={interp} setInterp={setInterp} subList={subList} onBack={() => goView('main')}
     onNext={goNext} nextLoading={ratioLoading} />;
+  if (noSubjects) return null   // 돌려보내는 동안 아무것도 그리지 않는다 (meta가 없어 아래 화면이 깨지므로)
+
   return (
     <>
       <div className="cm-theme-naesin">
@@ -903,7 +1024,7 @@ const goNext = () => {
                   setTocResult(null)
                   setTocError('')
                   setModal('PhotoModal');
-                }}>{row.toc ? `목차 ${row.toc.units.length}줄 보기` : '사진 올리기'}</button>
+                }}>{row.toc ? `목차 ${row.toc.units.length}줄 보기` : '목차 넣기'}</button>
                 <span className="cm-small-link" style={{ color: "var(--bad)", textAlign: "center" }}
                     onClick={()=> deleteRow(i)}>삭제</span>
               </div>
