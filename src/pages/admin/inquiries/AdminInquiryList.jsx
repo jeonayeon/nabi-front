@@ -1,24 +1,58 @@
 import { useNavigate } from 'react-router-dom';
+import { kaxios } from '../../../config';
+import { useEffect, useState } from 'react';
+import { useAtom } from 'jotai';
+import { tokenAtom } from '../../../atoms';
+
+
 
 /**
  * 문의 목록
  * URL: /admin/inquiries/list
- * 정의서: 정회_관리자 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
-/* ---------- 더미 데이터 ---------- */
-const TR_LIST = [
-  { desc: "IN-245", smallLink: "학습 플래너가 초기화됐어요", text: "황지호", text2: "2026.11.11 10:30", hasBadge: true, hasBadgeGood: false },
-  { desc: "IN-244", smallLink: "AI 힌트가 차감됐는데 답이 안 나와요", text: "강민서", text2: "2026.11.11 10:10", hasBadge: true, hasBadgeGood: false },
-  { desc: "IN-243", smallLink: "문제 풀이 기록이 보이지 않아요", text: "윤서준", text2: "2026.11.11 09:55", hasBadge: true, hasBadgeGood: false },
-  { desc: "IN-242", smallLink: "오답노트에 문제가 추가되지 않아요", text: "오지민", text2: "2026.11.11 09:48", hasBadge: true, hasBadgeGood: false },
-  { desc: "IN-241", smallLink: "결제했는데 프리미엄이 적용되지 않아요", text: "정하늘", text2: "2026.11.11 09:40", hasBadge: false, hasBadgeGood: true },
-  { desc: "IN-237", smallLink: "프리미엄 이용권 적용 시점 문의", text: "박지우", text2: "2026.11.10 14:32", hasBadge: false, hasBadgeGood: true },
-];
+
 
 export default function AdminInquiryList() {
+
+  const [token, setToken] = useAtom(tokenAtom)
+
+  const [inquiryList, setInquiryList] = useState([])
+
   const navigate = useNavigate();
+
+
+  // 1. 처음 화면 렌더링 되고 나서, 문의 목록 조회
+  const submit = () => {
+    kaxios(token, setToken).post("/admin/inquiryList", null
+
+    ).then(res=> {
+      console.log(res)
+      return res.data
+    }).then(data=> {
+      setInquiryList(data.inquiryList)
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+  useEffect(()=> {
+    submit()
+  }, [])
+
+
+
+  const fmtDate = (str) => {
+  if (!str) return '';
+  const d = new Date(str);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+
+
+
+
   return (
     <>
       <div className="cm-pagehead">
@@ -37,51 +71,35 @@ export default function AdminInquiryList() {
           <p>회원이 접수한 1:1 문의를 확인하고 답변합니다.</p>
         </div>
       </div>
+
+
       <div className="cm-grid3" style={{ gridTemplateColumns: "repeat(2,1fr)", marginBottom: "16px" }}>
+
         <div className="cm-stat-box">
           <div className="cm-muted">접수</div>
           <div className="cm-number">
-            <span className="cm-hilite">4건</span>
+            <span className="cm-hilite">{inquiryList.filter(i => i.status==='WAIT').length}건</span>
           </div>
         </div>
+
         <div className="cm-stat-box">
           <div className="cm-muted">처리 완료</div>
           <div className="cm-number">
-            <span className="cm-hilite">2건</span>
+            <span className="cm-hilite">{inquiryList.filter(i => i.status==='DONE').length}건</span>
           </div>
         </div>
       </div>
+
+
+
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: "14px" }}>
           <div className="cm-section-title" style={{ margin: "0" }}>문의 목록</div>
-          <span className="cm-badge">전체 6건</span>
+          <span className="cm-badge">전체 {inquiryList.length}건</span>
         </div>
-        <div className="cm-f-panel ad-fp">
-          <div className="cm-f-top">
-            <div className="cm-search-box">
-              <span className="cm-ic">
-                <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" width="16">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" />
-                </svg>
-              </span>
-              <input className="cm-input" placeholder="접수번호·제목 검색" style={{ paddingLeft: "36px" }} />
-            </div>
-          </div>
-          <div className="cm-f-row">
-            <select className="cm-input">
-              <option>처리 상태 전체</option>
-              <option>접수</option>
-              <option>처리 완료</option>
-            </select>
-            <select className="cm-input">
-              <option>접수 기간 전체</option>
-              <option>최근 7일</option>
-              <option>최근 30일</option>
-              <option>최근 3개월</option>
-            </select>
-          </div>
-        </div>
+
+
+
         <table>
           <tbody>
             <tr>
@@ -90,21 +108,21 @@ export default function AdminInquiryList() {
               <th>접수일</th>
               <th>처리 상태</th>
             </tr>
-            {TR_LIST.map((it, i) => (
-              <tr key={i}>
+            {inquiryList.map(inquiry => (
+              <tr key={inquiry.inquiryId}>
                 <td>
-                  <span className="cm-muted">{it.desc}</span>
+                  <span className="cm-muted">{inquiry.inquiryId}</span>
                   <div style={{ fontWeight: 600 }}>
-                    <span className="cm-small-link" onClick={() => navigate('/admin/inquiries/detail')}>{it.smallLink}</span>
+                    <span className="cm-small-link" onClick={() => navigate(`/admin/inquiries/detail?inquiryId=${inquiry.inquiryId}`)}>{inquiry.title}</span>
                   </div>
                 </td>
-                <td>{it.text}</td>
-                <td>{it.text2}</td>
+                <td>{inquiry.memberName}</td>
+                <td>{fmtDate(inquiry.createdAt)}</td>
                 <td>
-                  {it.hasBadge && (
+                  {inquiry.status == 'WAIT' && (
                     <span className="cm-badge">접수</span>
                   )}
-                  {it.hasBadgeGood && (
+                  {inquiry.status == 'DONE' && (
                     <span className="cm-badge cm-badge-good">처리 완료</span>
                   )}
                 </td>
@@ -112,6 +130,9 @@ export default function AdminInquiryList() {
             ))}
           </tbody>
         </table>
+
+
+
         <nav aria-label="페이지" className="cm-pager ad-pager">
           <button aria-label="이전" disabled type="button">‹</button>
           <button className="cm-on" type="button">1</button>
@@ -120,6 +141,8 @@ export default function AdminInquiryList() {
           <button type="button">4</button>
           <button aria-label="다음" type="button">›</button>
         </nav>
+
+
       </div>
     </>
   );

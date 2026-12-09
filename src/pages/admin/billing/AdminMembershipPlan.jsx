@@ -2,20 +2,29 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../../components/common/Modal';
 
+
+
 /**
  * 요금제 관리
  * URL: /admin/billing/membership
- * 정의서: 정회_관리자 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
-/* ---------- 더미 데이터 ---------- */
+
 const TAB_LIST = [
-  { on: false, to: "/admin/billing/subscribers", tab: "구독 현황" },
-  { on: false, to: "/admin/billing/payments", tab: "결제 내역" },
-  { on: true, to: "/admin/billing/membership", tab: "요금제 관리" },
+  { on: true, to: "/admin/billing/subscribers", tab: "구독·결제 현황" },
+  { on: false, to: "/admin/billing/membership", tab: "요금제 관리" },
   { on: false, to: "/admin/billing/refunds", tab: "환불 처리" },
 ];
+
+
+
+
+
+
+
+
+
+/* ---------- 더미 데이터 ---------- */
 const TR_LIST = [
   { text: "무료", text2: "0원" },
   { text: "1개월", text2: "19,900원" },
@@ -77,6 +86,16 @@ function EditModal({ onClose }) {
   );
 }
 
+
+
+
+
+
+
+
+
+
+
 export default function AdminMembershipPlan() {
   const navigate = useNavigate();
   const [modal, setModal] = useState(null); // 열린 팝업 이름
@@ -99,6 +118,8 @@ export default function AdminMembershipPlan() {
           <p>회원 구독 현황과 결제·환불을 관리합니다.</p>
         </div>
       </div>
+
+
       <div className="cm-tabbar">
         {TAB_LIST.map((it, i) => (
           <div key={i} className={`cm-tab${it.on ? ' cm-on' : ''}`} onClick={() => it.to && navigate(it.to)}>{it.tab}</div>

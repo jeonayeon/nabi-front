@@ -1,27 +1,55 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { kaxios } from '../../../config';
+import { useAtom } from 'jotai';
+import { tokenAtom } from '../../../atoms';
+
+
 
 /**
- * 구독자 목록
+ * 구독·결제 현황 (구독 현황 + 결제 내역 통합)
  * URL: /admin/billing/subscribers
- * 정의서: 정회_관리자 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
-/* ---------- 더미 데이터 ---------- */
+
+
 const TAB_LIST = [
-  { on: true, to: "/admin/billing/subscribers", tab: "구독 현황" },
-  { on: false, to: "/admin/billing/payments", tab: "결제 내역" },
+  { on: true, to: "/admin/billing/subscribers", tab: "구독·결제 현황" },
   { on: false, to: "/admin/billing/membership", tab: "요금제 관리" },
   { on: false, to: "/admin/billing/refunds", tab: "환불 처리" },
 ];
-const TR_LIST = [
-  { title: "홍길동", text: "2026.03.26", text2: "2026.12.26", hasBadgeGood: true, hasBadgeBad: false },
-  { title: "임채원", text: "2026.05.26", text2: "2026.12.26", hasBadgeGood: true, hasBadgeBad: false },
-  { title: "최유진", text: "2026.01.30", text2: "2026.12.30", hasBadgeGood: false, hasBadgeBad: true },
-];
+
+
 
 export default function AdminSubscriberList() {
+
+  const [token, setToken] = useAtom(tokenAtom)
+
+  const [membershipList, setMembershipList] = useState([])
+  
   const navigate = useNavigate();
+
+
+  // 1. 처음 화면 렌더링 되고 나서, 구독자 목록 조회
+  const submit = () => {
+    kaxios(token, setToken).post("/admin/membershipList", null
+
+    ).then(res=> {
+      console.log(res)
+      return res.data
+    }).then(data=> {
+      setMembershipList(data.membershipList)
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+  useEffect(()=> {
+    submit()
+  }, [])
+
+
+
   return (
     <>
       <div className="cm-pagehead">
@@ -41,13 +69,18 @@ export default function AdminSubscriberList() {
           <p>회원 구독 현황과 결제·환불을 관리합니다.</p>
         </div>
       </div>
+
+
+      {/* 탭 */}
       <div className="cm-tabbar">
         {TAB_LIST.map((it, i) => (
           <div key={i} className={`cm-tab${it.on ? ' cm-on' : ''}`} onClick={() => it.to && navigate(it.to)}>{it.tab}</div>
         ))}
       </div>
+
+
       <div className="cm-card">
-        <div className="cm-section-title">구독 현황</div>
+        <div className="cm-section-title">구독·결제 현황</div>
         <table>
           <tbody>
             <tr>
@@ -55,23 +88,25 @@ export default function AdminSubscriberList() {
               <th>플랜</th>
               <th>시작일</th>
               <th>다음 결제일</th>
+              <th>최근 결제일</th>
+              <th>결제 금액</th>
               <th>상태</th>
             </tr>
-            {TR_LIST.map((it, i) => (
-              <tr key={i}>
-                <td>
-                  <b>{it.title}</b>
-                </td>
+            {membershipList.map(membership => (
+              <tr key={membership.membershipUserId}>
+                <td><b>{membership.name}</b></td>
                 <td>프리미엄</td>
-                <td>{it.text}</td>
-                <td>{it.text2}</td>
+                <td>{membership.startAt}</td>
+                <td>{membership.nextDate}</td>
+                <td></td>
+                <td></td>
                 <td>
-                  {it.hasBadgeGood && (
+                  {/* {it.hasBadgeGood && (
                     <span className="cm-badge cm-badge-good">정상</span>
                   )}
                   {it.hasBadgeBad && (
                     <span className="cm-badge cm-badge-bad">결제 실패</span>
-                  )}
+                  )} */}
                 </td>
               </tr>
             ))}

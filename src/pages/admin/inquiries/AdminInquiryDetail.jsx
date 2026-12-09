@@ -1,24 +1,72 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useAtom } from 'jotai';
+import { tokenAtom } from '../../../atoms';
+import { useState, useEffect } from 'react';
+import { kaxios } from '../../../config';
+
+
 
 /**
  * 문의 상세 (답변)
  * URL: /admin/inquiries/detail
- * 정의서: 정회_관리자 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
-/* ---------- 더미 데이터 ---------- */
-const TR_LIST = [
-  { width: "140px", text: "접수번호", text2: "IN-245", hasTitle: false, hasBadgeBad: false, hasDesc: false },
-  { width: null, text: "제목", text2: "", hasTitle: true, hasBadgeBad: false, hasDesc: false },
-  { width: null, text: "작성자", text2: "황지호", hasTitle: false, hasBadgeBad: false, hasDesc: false },
-  { width: null, text: "접수일", text2: "2026.11.11 10:30", hasTitle: false, hasBadgeBad: false, hasDesc: false },
-  { width: null, text: "처리 상태", text2: "", hasTitle: false, hasBadgeBad: true, hasDesc: false },
-  { width: null, text: "첨부 파일", text2: "", hasTitle: false, hasBadgeBad: false, hasDesc: true },
-];
+
 
 export default function AdminInquiryDetail() {
+
+  const [searchParams] = useSearchParams()
+  const inquiryId = searchParams.get('inquiryId')
+
+  const [inquiry, setInquiry] = useState(null)
+
+  const [token, setToken] = useAtom(tokenAtom)
+
   const navigate = useNavigate();
+  
+  
+
+
+  // 
+  const submit = () => {
+    kaxios(token, setToken).post("/admin/inquiryDetail", null, {
+      params: {inquiryId}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      setInquiry(data)
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+  useEffect(()=> {
+    submit()
+  }, [])
+  
+
+  // 날짜 예쁘게
+  const fmtDate = (str) => {
+  if (!str) return '';
+  const d = new Date(str);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  
+  if (!inquiry) return null;   // 데이터 오기 전엔 빈 화면
+
+
+  const TR_LIST = [
+    { width: "140px", text: "접수번호", text2: inquiry.inquiryId },
+    { width: null, text: "제목", text2: inquiry.title, hasTitle: true },
+    { width: null, text: "작성자", text2: inquiry.memberName },
+    { width: null, text: "접수일", text2: fmtDate(inquiry.createdAt) },
+    { width: null, text: "처리 상태", text2: '', hasBadgeBad: inquiry.status === 'WAIT' },
+    { width: null, text: "첨부 파일", text2: '', hasDesc: !inquiry.fileName },
+  ];
+
+
+  
   return (
     <>
       <div className="cm-pagehead">
@@ -42,6 +90,8 @@ export default function AdminInquiryDetail() {
           <div className="cm-section-title" style={{ margin: "0" }}>문의 상세</div>
           <span className="cm-small-link" onClick={() => navigate('/admin/inquiries/list')}>목록으로</span>
         </div>
+
+
         <table>
           <tbody>
             {TR_LIST.map((it, i) => (
@@ -50,7 +100,7 @@ export default function AdminInquiryDetail() {
                 <td>
                   {it.text2}
                   {it.hasTitle && (
-                    <b>학습 플래너가 초기화됐어요</b>
+                    <b>{inquiry.content}</b>
                   )}
                   {it.hasBadgeBad && (
                     <span className="cm-badge cm-badge-bad">접수</span>
@@ -63,6 +113,9 @@ export default function AdminInquiryDetail() {
             ))}
           </tbody>
         </table>
+
+
+
         <div className="cm-section-title" style={{ marginTop: "20px" }}>문의 내용</div>
         <div style={{ background: "var(--info-bg)", borderRadius: "12px", padding: "14px 16px", lineHeight: 1.7 }}>플래너에 넣어둔 할 일이 다 사라지고 빈 화면으로 떠요.</div>
         <div className="cm-section-title" style={{ marginTop: "20px" }}>답변</div>
@@ -70,6 +123,8 @@ export default function AdminInquiryDetail() {
         <div style={{ textAlign: "right", marginTop: "12px" }}>
           <button className="cm-btn cm-primary">답변 등록</button>
         </div>
+
+
       </div>
     </>
   );

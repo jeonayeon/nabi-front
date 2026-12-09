@@ -95,7 +95,6 @@ import Terms from './pages/support/Terms';
 import AdminDashboard from './pages/admin/dashboard/AdminDashboard';
 import AdminMemberList from './pages/admin/members/AdminMemberList';
 import AdminSubscriberList from './pages/admin/billing/AdminSubscriberList';
-import AdminPaymentList from './pages/admin/billing/AdminPaymentList';
 import AdminMembershipPlan from './pages/admin/billing/AdminMembershipPlan';
 import AdminRefundList from './pages/admin/billing/AdminRefundList';
 import AdminPointList from './pages/admin/points/AdminPointList';
@@ -264,7 +263,6 @@ export default function App() {
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="members/list" element={<AdminMemberList />} />
           <Route path="billing/subscribers" element={<AdminSubscriberList />} />
-          <Route path="billing/payments" element={<AdminPaymentList />} />
           <Route path="billing/membership" element={<AdminMembershipPlan />} />
           <Route path="billing/refunds" element={<AdminRefundList />} />
           <Route path="points/list" element={<AdminPointList />} />

@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useState } from 'react';
 import { kaxios } from '../../../config';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
+
+
 
 /**
  * 회원 목록
@@ -140,7 +141,7 @@ export default function AdminMemberList() {
               {/* 필터 3. 전체 상태 */}
               <select className="cm-input" value={status} onChange={(e)=>setStatus(e.target.value)}>
                 <option value="">전체 상태</option>
-                <option value="Active">활성</option>
+                <option value="ACTIVE">활성</option>
                 <option value="Unactive">정지</option>
               </select>
           </div>

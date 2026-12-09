@@ -7,13 +7,20 @@ import { useNavigate } from 'react-router-dom';
  * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
-/* ---------- 더미 데이터 ---------- */
+
 const TAB_LIST = [
-  { on: false, to: "/admin/billing/subscribers", tab: "구독 현황" },
-  { on: false, to: "/admin/billing/payments", tab: "결제 내역" },
+  { on: true, to: "/admin/billing/subscribers", tab: "구독·결제 현황" },
   { on: false, to: "/admin/billing/membership", tab: "요금제 관리" },
-  { on: true, to: "/admin/billing/refunds", tab: "환불 처리" },
+  { on: false, to: "/admin/billing/refunds", tab: "환불 처리" },
 ];
+
+
+
+
+
+
+
+/* ---------- 더미 데이터 ---------- */
 const TR_LIST = [
   { text: "RF-004", text2: "박지우", text3: "2026.11.22", hasBadge: true, hasBadgeGood: false, hasPrimary: true },
   { text: "RF-003", text2: "정하늘", text3: "2026.11.18", hasBadge: false, hasBadgeGood: true, hasPrimary: false },
