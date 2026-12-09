@@ -67,6 +67,8 @@ function GuideModal({ onClose }) {
   );
 }
 
+const normTitle = (t) => (t ?? '').replace(/\s+/g, '').toLowerCase()   // 2단계와 같은 규칙
+
 export default function NaesinPlanerMakeSubjects() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
   const navigate = useNavigate();
@@ -115,7 +117,11 @@ export default function NaesinPlanerMakeSubjects() {
       planEnd: p.planEnd,
       ratioPct: naesinMake3?.pcts?.[code] ?? 0,
       sections: p.sections,
-      items: (interp?.items ?? []).map((it, i) => ({ ...it, itemKey: it.itemKey ?? `${code}-${i + 1}` })),
+      // 항목이 어느 교재 줄에서 왔는지(srcTitle)로 그 줄의 목차를 찾아 붙임. 없으면 null → 서버는 제안을 만들지 않음
+      items: (interp?.items ?? []).map((it, i) => {
+        const row = (naesinMake2?.books?.[code]?.rows ?? []).find(r => it.srcTitle && normTitle(r.title) === it.srcTitle)
+        return { ...it, itemKey: it.itemKey ?? `${code}-${i + 1}`, toc: row?.toc ?? null }
+      }),
     };
   });
     return {
