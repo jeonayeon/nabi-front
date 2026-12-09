@@ -5,13 +5,15 @@ import { atom } from 'jotai'
 export const tokenAtom = atomWithStorage(
     'token',
     null,
-    createJSONStorage(()=>sessionStorage)
+    createJSONStorage(()=>sessionStorage),
+    { getOnInit: true }
 );
 
 export const memberAtom = atomWithStorage(
     'member',
     null,
-    createJSONStorage(()=>sessionStorage)
+    createJSONStorage(()=>sessionStorage),
+    { getOnInit: true }
 );
 
 export const joinFormAtom = atom({

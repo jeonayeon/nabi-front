@@ -7,13 +7,17 @@ import { useNavigate } from 'react-router-dom';
  * 프로토타입에 따로 그려진 화면이 없어서 다른 관리자 화면과 같은 모양으로 만든 기본 틀이에요.
  */
 
-/* ---------- 더미 데이터 ---------- */
+
 const TAB_LIST = [
-  { on: false, tab: "구독 현황", to: "/admin/billing/subscribers" },
-  { on: false, tab: "결제 내역", to: "/admin/billing/payments" },
-  { on: false, tab: "요금제 관리", to: "/admin/billing/membership" },
-  { on: true, tab: "환불 처리", to: "/admin/billing/refunds" },
+  { on: true, to: "/admin/billing/subscribers", tab: "구독·결제 현황" },
+  { on: false, to: "/admin/billing/membership", tab: "요금제 관리" },
+  { on: false, to: "/admin/billing/refunds", tab: "환불 처리" },
 ];
+
+
+
+
+
 
 export default function AdminRefundDetail() {
   const navigate = useNavigate();
