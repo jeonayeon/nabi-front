@@ -626,12 +626,14 @@ export default function MyPageGradeReg() {
       }).catch((err) => console.log('성적 불러오기 오류', err));
   },[token, scoreId]);
 
-  // 표 칸 하나 바꾸기
+  // 표의 입력값 변경
   const changeRow = (id, key, value) =>
     setRows(rows.map((r) => (
-      r.id === id ? {...r, [key]: value} : r )));
-
+      r.id === id ? {...r, [key]: value} : r ))); // 기존 과목 유지, 입력칸만 변경
+  
+  // 기존 배열 복사, 맨 뒤에 새로운 과목 줄 추가
   const addRow = () => setRows([...rows, newRow()]);
+  // filter - 조건에 맞는 항목만 남김 → !== 그래서 사용
   const removeRow = (id) => setRows(rows.filter((r) => r.id !== id));
   
   // 빈칸 → null, 나머지 → 숫자
@@ -641,17 +643,19 @@ export default function MyPageGradeReg() {
 
   // 사진·PDF 올리기 → AI가 읽은 값으로 표 채우기
   const upload = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files[0]; // 사용자가 선택한 파일 가져오기, 선택 파일 중 첫번째
     if(!file) return;
     setFileName(file.name);
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('type', 'NAESIN');
+    const formData = new FormData(); // 파일 서버로 보낼때 사용하는 객체 → 파일 포함한 multipart 요청으로 보냄
+    formData.append('file', file); 
+    formData.append('type', 'NAESIN'); // ai에게 어떤 성적표인지 알려주는 값
     setLoading(true);
     setMsg('');
 
+    // Spring Boot로 전송 → boot가 파이썬 서버에 전달해서 분석, 결과 반환
     kaxios(token, setToken).post('/mypage/score/parse', formData)
       .then(res => {
+        // AI 결과 처리
         if(res.data.error || !res.data.subjects) {
           setMsg("성적표를 읽지 못했어요 · 표에 직접 입력해 주세요");
           return;
@@ -660,6 +664,8 @@ export default function MyPageGradeReg() {
         if (res.data.schoolGrade) setSchoolGrade(Number(res.data.schoolGrade));
         if (res.data.semester) setSemester(Number(res.data.semester));
         // 파이썬 칸 이름(name, raw...)이든 저장 칸 이름(subject, rawScore...)이든 다 받기
+        // ai 결과 표에 넣기
+        // ?? → 앞의 값이 null 또는 undefined일때 뒤의 값 사용
         setRows(res.data.subjects.map((s) => ({
           id: Date.now() + Math.random(),
           subject: s.subject ?? s.name ?? '',
@@ -674,8 +680,8 @@ export default function MyPageGradeReg() {
       }).catch((err) => {
         console.log("성적표 읽기 오류", err);
         setMsg('성적표를 읽지 못했어요 · 표에 직접 입력해 주세요');
-      }).finally(() => {
-        setLoading(false);
+      }).finally(() => { // 성공 여부 관계 없이 반드시 실행
+        setLoading(false); // 읽는 중이라는 표시 끌때 사용
         if (fileRef.current) fileRef.current.value = ''; // 같은 파일 다시 올릴 수 있게
       });
   };
@@ -695,7 +701,7 @@ export default function MyPageGradeReg() {
     return creditSum ? (sum / creditSum).toFixed(2) : null;
   })();
 
-  // 줄 하나 → 서버에 보낼 모양
+  // 서버에 보낼 데이터 만들기
   const toBody = (r) => {
     const etc = r.subjectType === ETC_TYPE; // 등급 없는 과목은 점수 칸 비움
     return {
@@ -729,10 +735,11 @@ export default function MyPageGradeReg() {
         console.log("성적 저장 오류", err)
         setMsg('저장하지 못했어요 · 이미 등록한 학년·학기인지 확인해 주세요');
       });
-    return;
+    return; // 등록과 수정 구분하기 위해
   }
   
-  // 수정 모드
+  // 수정 모드 - 수정할 작업을 여러 개 만들어서 차례대로 실행하는 방식
+  // Promise.resolve() - 처음 시작할때 사용할 완료된 Promise를 만듦 → 그다음 reduce()가 작업을 하나씩 이어 붙임
   const jobs = [
     // 1. 학년, 학기
     () => api.post(`/mypage/score/naesin/modify/${scoreId}`, {schoolGrade, semester}),

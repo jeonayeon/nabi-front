@@ -203,3 +203,6 @@ button.my-ex-now:hover{filter:brightness(1.04)}
 /* 성적 화면 - 삭제 링크 조금 크게 */
 .cm-note .ex-del-link{font-size:14px}
 .cm-note .ex-del-ask{font-size:13.5px}
+
+/* 학생부 원문 3줄까지만 */
+.my-clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

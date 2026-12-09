@@ -91,20 +91,24 @@ export default function MyPageGrade() {
   const [loaded, setLoaded] = useState(false); // 3개 다 불러왔는지
 
   // 평균 표시 값 없으면 '-'
+  // toFixed(2) - 소수점 둘째 자리까지 표시
   const avgText = (v) => (v == null ? '-' : Number(v).toFixed(2));
 
-  // 화면 열릴때 가져오는 거 - 내신 목록 먼저, 끝나면 나머지 (토큰 재발급 겹침 방지)
+  // 화면 처음 열릴때 가져오는 거 - 내신 목록 먼저, 끝나면 나머지 (토큰 재발급 겹침 방지)
+  // 성적 데이터 불러오기
   useEffect(() => {
     if(!token) return; // 토큰 없으면 기다림, 들어오면 실행
     const api = kaxios(token, setToken);
 
     // 3개 동시에 보내고 다 끝나면 한 번에 연결
+    // 각각 다른 API에서 옴 → 각자 요청, 하지만 결과 기다릴 필요 없기에 동시 요쳥
     Promise.all([
       api.get("/mypage/score/naesin/list"),
       api.get("/mypage/score/mock/list"),
       api.get("/mypage/score/naesin/avg")
     ])
       .then(([n,m,a]) => {
+        // 결과 저장 → react가 화면 다시 그리면서 최신 데이터 표시됨
         setNaesinList(n.data);
         setMockList(m.data);
         setTotalAvg(a.data || null);
@@ -122,21 +126,24 @@ export default function MyPageGrade() {
   }, [toast]);
 
   // 직전 대비 변화 - 등급은 숫자가 작을수록 좋음 → 줄면 ▲ 상승
+  // 성적 차이 계산
   const diffText = (cur, prev) => {
     if(cur == null || prev == null) return null;
     const d = Number(cur) - Number(prev);
-    if(d === 0) return <> · 변화 없음</>;
-    const up = d < 0;
+    if(d === 0) return <span className="my-trend same">변화 없음</span>;
+    const up = d < 0; // 현재 2.0 - 이전 3.0 = -1.0 → 상승으로 표시
     return (
       <> <span className={`my-trend ${up ? '' : 'down'}`}>
+        {/* Math.abs() - 음수 기호 없애고 차이의 크기만 표시 */}
         <Trend up={up} />{Math.abs(d).toFixed(2)} {up ? '상승' : '하락'}
       </span></>
     );
   };
 
   // 내신 목록이 최신순 → [0]이 최근 학기
-  const lastN = naesinList[0]; // 최근 학기
-  const prevN = naesinList[1]; // 직전 학기
+  // 최근 성적과 이전 성적 비교
+  const lastN = naesinList[0]; // 최근 학기, 가장 최근 성적
+  const prevN = naesinList[1]; // 직전 학기, 이전 성적
   const firstN = naesinList[naesinList.length - 1]; // 첫 학기
   const lastM = mockList[0]; // 최근 모고
   const prevM = mockList[1]; // 그 전 모고
@@ -191,7 +198,7 @@ export default function MyPageGrade() {
             </span>
             <span className="cm-s">
               {lastM
-                ? `${lastM.examName} · ${lastM.examDate.replaceAll('-', '.')}`
+                ? `${lastM.examName}`
                 : '등록된 모의고사가 없어요'}
             </span>
           </div>
