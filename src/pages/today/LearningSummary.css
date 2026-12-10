@@ -1,0 +1,166 @@
+/* ========================================
+   LearningSummary 학습 요약 카드
+======================================== */
+
+.learning-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+
+.learning-summary-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.learning-summary-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(80, 55, 40, 0.07);
+}
+
+.learning-summary-card .ls-number {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.learning-summary-card .ls-empty-number {
+  font-size: 25px;
+  color: var(--muted, #807870);
+}
+
+.ls-description {
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.ls-description.ls-growth {
+  color: #c46d56;
+  font-weight: 600;
+}
+
+/* ========================================
+   스켈레톤 로딩
+======================================== */
+
+.ls-skeleton {
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    #efede8 25%,
+    #faf8f5 50%,
+    #efede8 75%
+  );
+  background-size: 200% 100%;
+  animation: ls-skeleton-loading 1.3s infinite;
+}
+
+.ls-skeleton-label {
+  width: 55%;
+  height: 15px;
+}
+
+.ls-skeleton-value {
+  width: 70%;
+  height: 34px;
+  margin: 4px 0;
+}
+
+.ls-skeleton-desc {
+  width: 85%;
+  height: 13px;
+}
+
+@keyframes ls-skeleton-loading {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ========================================
+   오류 상태
+======================================== */
+
+.ls-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.ls-error p {
+  margin: 6px 0 0;
+}
+
+/* ========================================
+   태블릿 반응형
+======================================== */
+
+@media (max-width: 900px) {
+
+  .learning-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+}
+
+/* ========================================
+   모바일 반응형
+======================================== */
+
+@media (max-width: 480px) {
+
+  .learning-summary-grid {
+    gap: 10px;
+  }
+
+  .learning-summary-card {
+    padding: 14px;
+  }
+
+  .learning-summary-card .ls-number {
+    font-size: 24px;
+  }
+
+  .learning-summary-card .ls-empty-number {
+    font-size: 22px;
+  }
+
+  .ls-description {
+    font-size: 11px;
+  }
+
+}
+
+/* ========================================
+   모션 감소 접근성
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .learning-summary-card {
+    transition: none;
+  }
+
+  .learning-summary-card:hover {
+    transform: none;
+  }
+
+  .ls-skeleton {
+    animation: none;
+  }
+
+}

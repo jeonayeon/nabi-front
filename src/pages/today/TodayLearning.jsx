@@ -1,4 +1,6 @@
 import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { getTodayStatistics } from '../../api/todayApi';
 import LearningSummary from './LearningSummary';
 import TodayTask from './TodayTask';
 import WeeklyLearning from './WeeklyLearning';
@@ -6,6 +8,7 @@ import LevelTestBanner from './LevelTestBanner';
 import ExamScheduleCard from './ExamScheduleCard';
 import WeaknessReview from './WeaknessReview';
 import AdmissionGoal from './AdmissionGoal';
+import './TodayLearning.css';
 
 /**
  * 오늘의 학습 홈 (TOD-01~07을 모아 보여 줘요)
@@ -16,6 +19,105 @@ import AdmissionGoal from './AdmissionGoal';
 
 export default function TodayLearning() {
   const navigate = useNavigate();
+  // ========================================
+  // 학습 통계 상태 관리
+  // ========================================
+
+  const [statistics, setStatistics] = useState(null);
+
+  const [statisticsLoading, setStatisticsLoading] =
+    useState(true);
+
+  const [statisticsError, setStatisticsError] =
+    useState('');
+
+  const [statisticsReload, setStatisticsReload] =
+    useState(0);
+
+  // ========================================
+  // 학습 통계 조회
+  // ========================================
+
+  useEffect(() => {
+
+    const controller = new AbortController();
+
+    let cancelled = false;
+
+    setStatisticsLoading(true);
+    setStatisticsError('');
+
+    const fetchStatistics = async () => {
+
+      try {
+
+        const data = await getTodayStatistics(
+          controller.signal
+        );
+
+        if (cancelled) return;
+
+        setStatistics(data);
+
+      } catch (err) {
+
+        if (
+          cancelled ||
+          controller.signal.aborted
+        ) {
+          return;
+        }
+
+        console.error('학습 통계 조회 실패', {
+          status: err.response?.status,
+          code: err.code,
+        });
+
+        setStatistics(null);
+
+        setStatisticsError(
+          err.response?.status === 401
+            ? '로그인이 필요해요.'
+            : '학습 통계를 불러오지 못했어요.'
+        );
+
+      } finally {
+
+        if (!cancelled) {
+          setStatisticsLoading(false);
+        }
+
+      }
+
+    };
+
+    fetchStatistics();
+
+    return () => {
+
+      cancelled = true;
+      controller.abort();
+
+    };
+
+  }, [statisticsReload]);
+
+  // ========================================
+  // 학습 통계 다시 불러오기
+  // ========================================
+
+  const handleStatisticsReload = () => {
+
+    setStatisticsReload(prev => prev + 1);
+
+  };
+  // 한국 시간 기준 현재 날짜
+  const todayLabel = new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'short',
+  }).format(new Date());
   return (
     <>
       <div className="cm-pagehead">
@@ -35,22 +137,55 @@ export default function TodayLearning() {
               오늘의 할 일
             </h1>
           </div>
-          <p>11월 18일 (수) · 플래너에서 가져온 오늘의 학습 일정을 확인하고 시작해 보세요.</p>
+          <p>
+            {todayLabel} · 플래너에서 가져온 오늘의 학습
+            일정을 확인하고 시작해 보세요.
+          </p>
         </div>
         <button className="cm-btn cm-primary" onClick={() => navigate('/problems/naesin/today')}>문제 풀러 가기</button>
       </div>
-      <LearningSummary />
-      <div className="cm-row" style={{ alignItems: "flex-start" }}>
-        <div className="cm-col" style={{ flex: 2 }}>
-          <TodayTask />
-          <WeeklyLearning />
-          <LevelTestBanner />
+      <div className="today-dashboard">
+
+        <LevelTestBanner />
+
+        <LearningSummary
+          statistics={statistics}
+          loading={statisticsLoading}
+          error={statisticsError}
+          onReload={handleStatisticsReload}
+        />
+
+        <div className="today-dashboard-grid">
+
+          {/* 왼쪽 학습 영역 */}
+          <div className="today-dashboard-left">
+
+            <TodayTask />
+
+            <div className="today-weekly-area">
+              <WeeklyLearning
+                statistics={statistics}
+                loading={statisticsLoading}
+                error={statisticsError}
+                onReload={handleStatisticsReload}
+              />
+            </div>
+
+          </div>
+
+          {/* 오른쪽 정보 영역 */}
+          <div className="today-dashboard-right">
+
+            <ExamScheduleCard />
+
+            <WeaknessReview />
+
+            <AdmissionGoal />
+
+          </div>
+
         </div>
-        <div className="cm-col">
-          <ExamScheduleCard />
-          <WeaknessReview />
-          <AdmissionGoal />
-        </div>
+
       </div>
     </>
   );

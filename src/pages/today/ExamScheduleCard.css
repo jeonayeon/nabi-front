@@ -1,0 +1,308 @@
+/* ========================================
+   1. 시험 일정 카드
+======================================== */
+
+.exam-schedule-card {
+  min-width: 0;
+}
+
+.esc-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* ========================================
+   2. 시험 일정 패널
+======================================== */
+
+.esc-exam-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  margin-top: 14px;
+  padding: 18px;
+
+  background: var(--accent-soft, #fcece5);
+  border: 1px solid transparent;
+  border-radius: 16px;
+
+  animation: esc-appear 0.4s ease both;
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.esc-exam-panel:hover {
+  border-color: #edd0c4;
+  box-shadow: 0 4px 15px rgba(170, 100, 75, 0.06);
+}
+
+@keyframes esc-appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.esc-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.esc-panel-header > svg {
+  color: #c98b78;
+  flex-shrink: 0;
+}
+
+/* ========================================
+   3. D-Day 상태
+======================================== */
+
+.esc-status {
+  display: inline-flex;
+  align-items: center;
+
+  width: fit-content;
+  padding: 5px 10px;
+
+  border-radius: 20px;
+  background: #f3d8cd;
+
+  font-size: 13px;
+  font-weight: 750;
+  color: #b9634e;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.esc-status-urgent,
+.esc-status-today {
+  background: #d46d57;
+  color: #fff;
+}
+
+.esc-status-ongoing {
+  background: #e6dccf;
+  color: #806951;
+}
+
+/* ========================================
+   4. 시험명 및 시험 기간
+======================================== */
+
+.esc-exam-name {
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.4;
+  color: var(--ink, #302c29);
+
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.esc-exam-date {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted, #807870);
+
+  word-break: keep-all;
+}
+
+/* ========================================
+   5. 시험 과목 칩
+======================================== */
+
+.esc-subject-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.esc-subject-chip {
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.9);
+
+  color: #b9634e;
+  font-size: 11px;
+  font-weight: 600;
+
+  overflow-wrap: anywhere;
+}
+
+.esc-no-subject {
+  color: var(--muted, #807870);
+  font-size: 12px;
+}
+
+/* ========================================
+   6. 시험 안내 메시지
+======================================== */
+
+.esc-message {
+  margin-top: 3px;
+  padding-top: 12px;
+
+  border-top: 1px solid #eed7ce;
+
+  color: #a56f5d;
+  font-size: 12px;
+  line-height: 1.6;
+
+  word-break: keep-all;
+}
+
+/* ========================================
+   7. 빈 상태 및 오류 상태
+======================================== */
+
+.esc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  min-height: 175px;
+  padding: 20px 8px;
+
+  text-align: center;
+}
+
+.esc-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 46px;
+  height: 46px;
+
+  border-radius: 13px;
+  background: #f6f2ed;
+  color: #c46d56;
+}
+
+.esc-empty > b {
+  font-size: 14px;
+  color: var(--ink, #302c29);
+}
+
+.esc-empty > p {
+  margin: 0;
+
+  color: var(--muted, #807870);
+  font-size: 12px;
+  line-height: 1.6;
+
+  word-break: keep-all;
+}
+
+/* ========================================
+   8. 스켈레톤 로딩
+======================================== */
+
+.esc-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+
+  margin-top: 14px;
+  padding: 18px;
+
+  border-radius: 16px;
+  background: #f8f6f2;
+}
+
+.esc-skeleton {
+  background: linear-gradient(
+    90deg,
+    #edeae4 25%,
+    #faf8f5 50%,
+    #edeae4 75%
+  );
+
+  background-size: 200% 100%;
+  border-radius: 6px;
+
+  animation: esc-skeleton-motion
+    1.3s linear infinite;
+}
+
+.esc-sk-badge {
+  width: 55px;
+  height: 24px;
+}
+
+.esc-sk-title {
+  width: 65%;
+  height: 22px;
+}
+
+.esc-sk-date {
+  width: 90%;
+  height: 15px;
+}
+
+.esc-sk-subject {
+  width: 75%;
+  height: 15px;
+}
+
+@keyframes esc-skeleton-motion {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ========================================
+   9. 모바일 반응형
+======================================== */
+
+@media (max-width: 600px) {
+
+  .esc-exam-panel {
+    padding: 15px;
+    gap: 9px;
+  }
+
+  .esc-exam-name {
+    font-size: 16px;
+  }
+
+  .esc-exam-date {
+    font-size: 12px;
+  }
+
+}
+
+/* ========================================
+   10. 모션 감소 접근성
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .esc-exam-panel,
+  .esc-skeleton {
+    animation: none;
+    transition: none;
+  }
+
+}
