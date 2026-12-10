@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AiWaiting from '../../../components/common/AiWaiting';
 import { useAtom } from 'jotai';
 import Modal from '../../../components/common/Modal';
 import { useNavigate } from 'react-router-dom';
@@ -241,12 +242,8 @@ export default function NaesinPlanerMakeSubjects() {
       </div>
       {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
       {draftLoading && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(255,255,255,0.88)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="cm-card" style={{ width: "360px", textAlign: "center" }}>
-            <b>초안을 만드는 중이에요</b>
-            <div className="cm-muted" style={{ margin: "6px 0 0" }}>날짜별 할 일을 나누고 확인할 점을 정리하고 있어요 · 10~20초 걸려요</div>
-          </div>
-        </div>
+        <AiWaiting title="초안을 만들고 있어요" desc="날짜별 할 일을 나누고 확인할 점을 정리하고 있어요"
+          steps={['날짜별 할 일 나누기', '하루 시간에 맞추기', '확인할 점 정리하기']} estSec={20} />
       )}
     </>
   );

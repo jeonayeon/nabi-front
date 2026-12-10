@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
+import AiWaiting from '../../components/common/AiWaiting';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
@@ -439,41 +440,99 @@ function StudyConceptJokbo() {
   );
 }
 
+const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
+// "2026-12-09" → "12/9 (수)"
+function shortDate(iso) {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${m}/${d} (${WEEKDAY[new Date(y, m - 1, d).getDay()]})`;
+}
+
 export default function StudyConcept() {
   const navigate = useNavigate();
+  const { studyId } = useParams();
   const [modal, setModal] = useState(null); // 열린 팝업 이름
-  const [token, setToken] = useAtom(tokenAtom)
-  const [concept, setConcept] = useState(null);
+  const [token, setToken] = useAtom(tokenAtom);
+  const [data, setData] = useState(null);   // { title, studyDate, area, reason, concept, ... }
+  const [loadError, setLoadError] = useState(false);
+  const [asked, setAsked] = useState([]);   // 누른 질문 칩 번호 (대화는 저장하지 않는다)
+  const [chat, setChat] = useState([]);     // 직접 쓴 질문과 답 [{ q, a }] — a가 null이면 답을 기다리는 중
+  const [question, setQuestion] = useState('');
+  const [asking, setAsking] = useState(false);
 
-  useEffect(()=>{
-    if(token==null) return;
-    kaxios(token,setToken).get("")
-      .then(res=> {
-        console.log(res)
-        setConcept(res.data)
+  // 칩에 없는 질문은 AI가 개념 카드를 보고 답한다 (한 번에 질문 하나, 이전 대화는 넘기지 않는다)
+  const sendQuestion = () => {
+    const q = question.trim();
+    if (!q || asking) return;
+    const idx = chat.length;
+    setChat([...chat, { q, a: null }]);
+    setQuestion('');
+    setAsking(true);
+    const fill = (a) => setChat((prev) => prev.map((m, i) => (i === idx ? { ...m, a } : m)));
+    kaxios(token, setToken)
+      .post('/plan/study/concept/ask', { question: q }, { params: { studyId } })
+      .then((res) => fill(res.data.answer))
+      .catch((err) => {
+        console.log(err);
+        fill('지금은 답하기 어려워요. 잠시 뒤에 다시 물어봐 주세요.');
       })
-      .catch(err=>{
-        console.log(err)
-      })
-  },[token])
+      .finally(() => setAsking(false));
+  };
 
-  if(!concept) return null;
+  useEffect(() => {
+    if (!token) return;
+    setData(null);
+    setLoadError(false);
+    setAsked([]);
+    setChat([]);
+    // 처음 열 때는 AI가 카드를 만들어서 10초쯤 걸린다. 두 번째부터는 저장된 카드를 바로 준다
+    kaxios(token, setToken)
+      .post('/plan/study/concept', null, { params: { studyId } })
+      .then((res) => setData(res.data))
+      .catch((err) => {
+        console.log(err);
+        setLoadError(true);
+      });
+  }, [token, studyId]);
 
+  // 내신·정시 공통 화면: 응답의 planType으로 테마와 뒤로 가기 주소를 고른다 (불러오기 전에는 내신 테마)
+  const isJeongsi = data?.planType === 'JEONGSI';
+  const theme = isJeongsi ? 'cm-theme-jeongsi' : 'cm-theme-naesin';
+  const detailUrl = `/${isJeongsi ? 'jeongsiPlaner' : 'naesinPlaner'}/study/detail/${studyId}`;
 
+  if (loadError) {
+    return (
+      <div className={theme}>
+        <div className="cm-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
+          <div style={{ marginBottom: '12px' }}>개념 카드를 불러오지 못했어요.</div>
+          <button className="cm-btn cm-btn-outline" onClick={() => navigate(detailUrl)}>← 할 일 상세로</button>
+        </div>
+      </div>
+    );
+  }
+  if (!data) {
+    // 저장된 카드는 1초 안에 오므로, 그 안에는 아무것도 띄우지 않는다
+    return (
+      <AiWaiting variant="card" delayMs={600} title="개념 카드를 만들고 있어요" desc="처음 열 때만 AI가 만들고, 다음부터는 바로 열려요"
+        steps={['시험 범위와 단원 살피기', '핵심 개념 정리하기', '예시와 함정 고르기']} estSec={12} />
+    );
+  }
+
+  const c = data.concept;
   const view = 'main'; // 더미 — 할 일 종류에 따라 — 'main'(범위·약점 제안: 개념) | 'similar'(유사 문제: 틀린 이유) | 'review'(복습 제안: 정리 노트) | 'jokbo'(족보 연계: 족보 경향)
   if (view === 'similar') return <StudyConceptSimilar />;
   if (view === 'review') return <StudyConceptReview />;
   if (view === 'jokbo') return <StudyConceptJokbo />;
   return (
     <>
-      <div className="cm-theme-naesin">
+      <div className={theme}>
         <div className="dt-back">
-          <span className="cm-small-link" onClick={() => navigate('/naesinPlaner/study/detail/1')}>← 할 일 상세로</span>
+          <span className="cm-small-link" onClick={() => navigate(detailUrl)}>← 할 일 상세로</span>
         </div>
         <div className="cm-card st-head st-wideflow">
           <div className="cm-flex-between">
-            <b>국어 · 문학 표현상 특징 개념·점검 (1/3)</b>
-            <span className="cm-muted" style={{ fontSize: "12.5px" }}>11/16 (월)</span>
+            <b>{data.title}</b>
+            <span className="cm-muted" style={{ fontSize: "12.5px" }}>{shortDate(data.studyDate)}</span>
           </div>
           <div className="st-steps">
             <div className="st-step cm-cur">
@@ -498,22 +557,22 @@ export default function StudyConcept() {
               <div className="cm-flex-between">
                 <div style={{ display: "flex", gap: "6px" }}>
                   <span className="dt-chip">개념 · 1단계</span>
-                  <span className="dt-chip cm-line">국어 · 문학</span>
+                  <span className="dt-chip cm-line">{data.area}</span>
                 </div>
-                <span className="ai-rep" data-ai-key="concept-naesin-표현상특징은무엇을써서어떤효과를냈는지로읽어요" onClick={() => setModal('ReportModal')}>⚑ AI 오류 신고</span>
+                <span className="ai-rep" data-ai-key={`concept-${data.suggestId}`} onClick={() => setModal('ReportModal')}>⚑ AI 오류 신고</span>
               </div>
-              <h2 className="st-h2">표현상 특징은 '무엇을 써서 어떤 효과를 냈는지'로 읽어요</h2>
-              <div className="st-lead">표현상 특징 문제는 작품에 쓰인 표현 방법(비유, 반복, 대조, 감각적 심상 등)을 찾고, 그 효과 설명까지 맞는지 확인하는 문제예요.</div>
-              <div className="dt-p" style={{ marginTop: "12px" }}>선택지는 보통 "표현 방법 + 효과" 두 부분으로 되어 있어요. 표현 방법이 작품에 실제로 있는지, 그 표현이 정말 그 효과를 내는지 두 번 확인해야 해요.</div>
+              <h2 className="st-h2">{c.title}</h2>
+              <div className="st-lead">{c.lead}</div>
+              <div className="dt-p" style={{ marginTop: "12px" }}>{c.body}</div>
             </div>
             <div className="cm-card">
-              <b className="dt-h">표현 찾는 3단계</b>
-              {STEP_LIST.map((it, i) => (
+              <b className="dt-h">{c.stepsTitle}</b>
+              {c.steps.map(([title, desc], i) => (
                 <div key={i} className="dt-step">
-                  <span className="cm-n">{it.n}</span>
+                  <span className="cm-n">{i + 1}</span>
                   <div>
-                    <b>{it.title}</b>
-                    <div className="cm-muted" style={{ fontSize: "12.5px" }}>{it.desc}</div>
+                    <b>{title}</b>
+                    <div className="cm-muted" style={{ fontSize: "12.5px" }}>{desc}</div>
                   </div>
                 </div>
               ))}
@@ -521,30 +580,30 @@ export default function StudyConcept() {
             <div className="cm-card">
               <b className="dt-h">예시로 보기</b>
               <div className="st-passage">
-                <span className="cm-muted" style={{ fontSize: "11.5px" }}>지문</span>
-                <div>골목 끝 감나무에 / 붉은 등불이 하나둘 켜진다 / 바람이 불 때마다 / 등불은 조용히 흔들린다</div>
+                <span className="cm-muted" style={{ fontSize: "11.5px" }}>{data.subject === 'MATH' ? '조건' : '지문'}</span>
+                <div>{c.example.passage}</div>
               </div>
-              <div style={{ fontWeight: 600, margin: "12px 0 8px" }}>윗글의 표현에 대한 설명으로 적절한 것은?</div>
+              <div style={{ fontWeight: 600, margin: "12px 0 8px" }}>{c.example.q}</div>
               <div className="st-ex">
                 <div className="cm-good">
                   <b>✓ 적절해요</b>
-                  <div>익은 감을 '등불'에 빗대어 시각적 이미지를 살렸다.</div>
-                  <span>근거 · '붉은 등불이 하나둘 켜진다'</span>
+                  <div>{c.example.good[0]}</div>
+                  <span>{c.example.good[1]}</span>
                 </div>
                 <div className="cm-bad">
                   <b>✕ 함정이에요</b>
-                  <div>반어적 표현으로 화자의 슬픔을 드러냈다.</div>
-                  <span>반어도, 슬픔을 드러낸 표현도 없어요</span>
+                  <div>{c.example.bad[0]}</div>
+                  <span>{c.example.bad[1]}</span>
                 </div>
               </div>
             </div>
             <div className="cm-card">
               <b className="dt-h">자주 틀리는 함정 3가지</b>
               <div className="st-traps">
-                {TRAPS_LIST.map((it, i) => (
+                {c.traps.map(([name, text], i) => (
                   <div key={i}>
-                    <b>{it.title}</b>
-                    <span>{it.text}</span>
+                    <b>{name}</b>
+                    <span>{text}</span>
                   </div>
                 ))}
               </div>
@@ -552,15 +611,15 @@ export default function StudyConcept() {
             <div className="cm-card dt-go">
               <span>개념을 읽었다면 예제 5개로 확인해요</span>
               <span style={{ display: "flex", gap: "8px" }}>
-                <button className="cm-btn cm-btn-outline" onClick={() => navigate('/naesinPlaner/study/detail/1')}>← 상세로</button>
-                <button className="cm-btn cm-primary" onClick={() => navigate('/study/practice/1')}>예제 풀러 가기 →</button>
+                <button className="cm-btn cm-btn-outline" onClick={() => navigate(detailUrl)}>← 상세로</button>
+                <button className="cm-btn cm-primary" onClick={() => navigate(`/study/practice/${studyId}`)}>예제 풀러 가기 →</button>
               </span>
             </div>
           </div>
           <div className="dt-side">
             <div className="cm-card">
               <b className="dt-h">이 개념을 넣은 이유</b>
-              <div className="dt-p">기말고사 범위 중 표현상 특징 단원이 아직 시작 전이에요. 시험일에서 거꾸로 세어 나눠 넣었어요.</div>
+              <div className="dt-p">{data.reason}</div>
             </div>
             <div className="cm-card st-ask">
               <div className="cm-flex-between">
@@ -569,14 +628,29 @@ export default function StudyConcept() {
               </div>
               <div className="cm-muted" style={{ fontSize: "12px", margin: "2px 0 10px" }}>지금 읽는 개념을 보고 답해요</div>
               <div className="st-bub cm-ai">어려운 부분이 있으면 물어봐요. 점검 문제의 정답은 알려 주지 않지만, 개념은 얼마든지 설명해 줄게요.</div>
+              {/* 질문 칩은 카드를 만들 때 답까지 함께 만들어 둔 것이라 누르면 바로 보여 준다 */}
+              {asked.map((i) => (
+                <div key={i}>
+                  <div className="st-bub cm-mine">{c.ask[i][0]}</div>
+                  <div className="st-bub cm-ai">{c.ask[i][1]}</div>
+                </div>
+              ))}
               <div style={{ display: "flex", flexDirection: "column", gap: "6px", alignItems: "flex-start", margin: "8px 0" }}>
-                {CHIP_LIST.map((it, i) => (
-                  <span key={i} className="pl-chip">{it.chip}</span>
-                ))}
+                {c.ask.map(([q], i) => (asked.includes(i) ? null : (
+                  <span key={i} className="pl-chip" style={{ cursor: 'pointer' }} onClick={() => setAsked([...asked, i])}>{q}</span>
+                )))}
               </div>
+              {chat.map((m, i) => (
+                <div key={`free-${i}`}>
+                  <div className="st-bub cm-mine">{m.q}</div>
+                  <div className="st-bub cm-ai">{m.a ?? <span className="aiw-dots" aria-label="답을 쓰고 있어요"><i></i><i></i><i></i></span>}</div>
+                </div>
+              ))}
               <div className="pl-quick">
-                <input className="cm-input" placeholder="개념에 대해 질문하기" />
-                <button className="cm-btn cm-sm cm-btn-outline">전송</button>
+                <input className="cm-input" placeholder="개념에 대해 질문하기" maxLength={200}
+                  value={question} onChange={(e) => setQuestion(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) sendQuestion(); }} />
+                <button className="cm-btn cm-sm cm-btn-outline" disabled={asking || !question.trim()} onClick={sendQuestion}>전송</button>
               </div>
             </div>
           </div>

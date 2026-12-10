@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AiWaiting from '../../../components/common/AiWaiting';
 import { useAtom } from 'jotai';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../../components/common/Modal';
@@ -320,6 +321,8 @@ export default function NaesinPlanerMakeDraft() {
         </div>
       </div>
       {modal === 'ReportModal' && <ReportModal onClose={() => setModal(null)} />}
+      {saving && <AiWaiting title="플랜을 저장하고 있어요" desc="저장하면서 할 일마다 이유와 단계를 적고 학습 제안을 준비해요"
+        steps={['플랜과 할 일 저장', '할 일마다 이유·단계 쓰기', '학습 제안 준비']} estSec={15} />}
     </>
   );
 }
