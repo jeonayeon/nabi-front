@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
 import MathText from '../../components/common/MathText';
+import WrongNoteRetryModal from '../../components/common/WrongNoteRetryModal';
+import WrongNoteExplanationModal from '../../components/common/WrongNoteExplanationModal';
 import ProblemHead, { problemUrl } from './ProblemHead';
 import { getGradingResult } from '../../api/gradingApi';
 
@@ -32,6 +34,16 @@ const STEPS_LIST = [
     desc: '문항별 결과를 확인하고 틀린 문제를 다시 풀어요.',
   },
 ];
+
+const REASON_NAMES = {
+  BLANK: '미응답',
+  ANSWER_MISMATCH: '풀이와 답안 불일치',
+  CONCEPT_ERROR: '개념 이해 부족',
+  CALCULATION_ERROR: '계산 실수',
+  INTERPRETATION_ERROR: '문제 해석 오류',
+  FORMULA_ERROR: '공식 적용 오류',
+  INSUFFICIENT_EVIDENCE: '원인 판단 보류'
+};
 
 // ========================================
 // 2. 객관식 보기 번호 변환
@@ -67,11 +79,25 @@ function getQuestionStatus(question) {
     }
 
     if (question.isCorrect === false) {
+
+      if (question.resolved === true) {
+
+        return {
+          text: '최초 채점 오답 · 재풀이 해결 완료',
+          shortText: '오답 · 해결',
+          color: 'var(--good)'
+        };
+
+      }
+
       return {
-        text: '✗ 틀렸어요 · 재풀이 대상',
+        text: question.canRetry === true
+          ? '✗ 틀렸어요 · 재풀이 가능'
+          : '✗ 틀렸어요 · 재풀이 불가',
         shortText: '오답',
-        color: 'var(--bad)',
+        color: 'var(--bad)'
       };
+
     }
   }
 
@@ -164,6 +190,7 @@ export default function QuestionDetail({ kind = 'naesin' }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadCount, setReloadCount] = useState(0);
+  const [selectedWrongNoteId, setSelectedWrongNoteId] = useState(null);
 
   // ========================================
   // 5-2. 실제 채점 결과 조회
@@ -275,17 +302,32 @@ export default function QuestionDetail({ kind = 'naesin' }) {
   const isMultipleChoice =
     selectedQuestion?.questionType === 'MULTIPLE_CHOICE';
 
-  // 현재 API는 정답 및 해설을 반환하지 않음
-  // 실제 공개 기능 구현 전까지 비활성화
-  const explanationEnabled = false;
+  // 정답 및 해설 즉시 공개
+  const answerVisible =
+    selectedQuestion?.answerVisible === true;
+
+  // 해설 조회 가능 여부
+  const explanationEnabled = answerVisible;
+
+  // 추후 구현 기능
   const hintEnabled = false;
   const aiQuestionEnabled = false;
-  const retryEnabled = false;
 
+  // 오답노트 ID
+  const wrongNoteId =
+    selectedQuestion?.wrongNoteId ?? null;
+
+  // 오답 해결 여부
+  const resolved =
+    selectedQuestion?.resolved === true;
+
+  // 재풀이 가능 여부
   const canRetry =
-    retryEnabled
-    && isWrong
-    && selectedQuestion?.canRetry === true;
+    isWrong
+    && wrongNoteId != null
+    && selectedQuestion?.canRetry === true
+    && !resolved
+    && retryCount < maxRetryCount;
 
   // ========================================
   // 5-4. 채점 결과 목록으로 이동
@@ -333,6 +375,55 @@ export default function QuestionDetail({ kind = 'naesin' }) {
   };
 
   // ========================================
+  // 5-5-1. 재풀이 및 해설 팝업 제어
+  // ========================================
+
+  // 재풀이 팝업 열기
+  const handleOpenRetry = () => {
+
+    if (!canRetry || !wrongNoteId) return;
+
+    setSelectedWrongNoteId(wrongNoteId);
+    setModal('RetryModal');
+
+  };
+
+  // 정답 및 해설 팝업 열기
+  const handleOpenExplanation = () => {
+
+    if (!explanationEnabled) return;
+
+    if (wrongNoteId) {
+
+      setSelectedWrongNoteId(wrongNoteId);
+      setModal('ExplanationModal');
+
+    } else {
+
+      // 오답노트가 없는 문항은
+      // 기존 채점 결과 데이터로 해설 표시
+      setModal('GradingExplanationModal');
+
+    }
+
+  };
+
+  // 팝업 닫기
+  const handleCloseModal = () => {
+
+    setModal(null);
+    setSelectedWrongNoteId(null);
+
+  };
+
+  // 최신 채점 결과 조회
+  const handleReload = () => {
+
+    setReloadCount(prev => prev + 1);
+
+  };
+
+  // ========================================
   // 5-6. 학생 답안 출력
   // ========================================
   const renderStudentAnswer = () => {
@@ -361,6 +452,62 @@ export default function QuestionDetail({ kind = 'naesin' }) {
     }
 
     return <MathText text={String(answer)} />;
+  };
+
+  // ========================================
+  // 5-6-1. 정답 출력
+  // ========================================
+
+  const renderCorrectAnswer = () => {
+
+    if (!answerVisible) {
+
+      return (
+        <span className="cm-muted">
+          확인할 수 있는 정답이 없어요.
+        </span>
+      );
+
+    }
+
+    const answer = selectedQuestion?.correctAnswer;
+
+    if (
+      answer == null
+      || String(answer).trim() === ''
+    ) {
+
+      return (
+        <span className="cm-muted">
+          등록된 정답이 없어요.
+        </span>
+      );
+
+    }
+
+    if (isMultipleChoice) {
+
+      const correctChoice = choices.find(
+        choice =>
+          String(choice.no) === String(answer).trim()
+      );
+
+      if (correctChoice) {
+
+        return (
+          <>
+            {getChoiceLabel(correctChoice.no)}
+            {' '}
+            <MathText text={correctChoice.text} />
+          </>
+        );
+
+      }
+
+    }
+
+    return <MathText text={String(answer)} />;
+
   };
 
   // ========================================
@@ -456,7 +603,7 @@ export default function QuestionDetail({ kind = 'naesin' }) {
           <h3>
             {questionId
               ? '해당 문항이 존재하지 않아요.'
-              : '재풀이 기능은 준비 중이에요.'}
+              : '확인할 문항을 선택해 주세요.'}
           </h3>
 
           <p className="cm-muted">
@@ -705,14 +852,21 @@ export default function QuestionDetail({ kind = 'naesin' }) {
                     className="cm-card"
                     style={{
                       marginTop: '6px',
-                      color: 'var(--muted)',
+                      whiteSpace: 'pre-wrap',
+                      overflowWrap: 'anywhere',
+                      background: answerVisible
+                        ? '#EDF7F0'
+                        : 'var(--info-bg)',
+                      color: answerVisible
+                        ? 'var(--good)'
+                        : 'var(--muted)'
                     }}
                   >
+
                     {isUngradable
                       ? '채점 결과를 확정하지 못했어요.'
-                      : selectedQuestion.isCorrect === true
-                        ? '정답을 맞혔어요.'
-                        : '비공개 · 재풀이 후 확인 가능'}
+                      : renderCorrectAnswer()}
+
                   </div>
                 </div>
               </div>
@@ -743,6 +897,72 @@ export default function QuestionDetail({ kind = 'naesin' }) {
                 </div>
               )}
 
+              {/* 최초 오답 원인 및 상세 분석 */}
+              {isWrong
+                && answerVisible
+                && (
+                  selectedQuestion.reasonType
+                  || selectedQuestion.errorAnalysis
+                ) && (
+
+                  <div
+                    className="cm-card"
+                    style={{
+                      marginTop: '14px',
+                      background: 'var(--info-bg)',
+                      border: 'none'
+                    }}
+                  >
+
+                    {selectedQuestion.reasonType && (
+
+                      <>
+
+                        <b>오답 원인</b>
+
+                        <div style={{ marginTop: '8px' }}>
+
+                          <span className="cm-badge">
+
+                            {REASON_NAMES[selectedQuestion.reasonType]
+                              || '기타 원인'}
+
+                          </span>
+
+                        </div>
+
+                      </>
+
+                    )}
+
+                    {selectedQuestion.errorAnalysis && (
+
+                      <div style={{ marginTop: '14px' }}>
+
+                        <b>오답 상세 분석</b>
+
+                        <div
+                          style={{
+                            marginTop: '8px',
+                            whiteSpace: 'pre-wrap',
+                            overflowWrap: 'anywhere'
+                          }}
+                        >
+
+                          <MathText
+                            text={selectedQuestion.errorAnalysis}
+                          />
+
+                        </div>
+
+                      </div>
+
+                    )}
+
+                  </div>
+
+                )}
+
               {/* 채점 불가 문항 안내 */}
               {isUngradable && (
                 <div
@@ -763,52 +983,118 @@ export default function QuestionDetail({ kind = 'naesin' }) {
                 </div>
               )}
 
-              {/* 오답 재풀이 및 정답 공개 제한 */}
+              {/* 오답 재풀이 상태 */}
               {isWrong && (
+
                 <div
                   className="cm-card"
                   style={{ marginTop: '14px' }}
                 >
-                  <div className="cm-flex-between">
-                    <b>정답 및 해설 공개 제한</b>
 
-                    <span className="cm-badge">
-                      {retryCount} / {maxRetryCount}회
+                  <div className="cm-flex-between">
+
+                    <b>오답 재풀이</b>
+
+                    <span
+                      className={
+                        resolved
+                          ? 'cm-badge cm-badge-good'
+                          : 'cm-badge'
+                      }
+                    >
+
+                      {resolved ? '해결' : '미해결'}
+
                     </span>
+
+                  </div>
+
+                  <div
+                    className="cm-flex-between"
+                    style={{
+                      marginTop: '12px',
+                      fontSize: '13px'
+                    }}
+                  >
+
+                    <span className="cm-muted">
+                      재풀이 횟수
+                    </span>
+
+                    <b>
+                      {retryCount} / {maxRetryCount}회
+                    </b>
+
                   </div>
 
                   <progress
+
                     value={Math.min(retryCount, maxRetryCount)}
+
                     max={Math.max(1, maxRetryCount)}
+
                     style={{
                       width: '100%',
-                      marginTop: '12px',
+                      marginTop: '12px'
                     }}
+
                   />
 
                   <p
                     className="cm-muted"
                     style={{ fontSize: '13px' }}
                   >
-                    오답은 {maxRetryCount}회 재풀이 후
-                    정답과 해설을 확인할 수 있어요.
+
+                    {resolved
+
+                      ? '다시 풀어서 해결한 문항이에요.'
+
+                      : retryCount >= maxRetryCount
+
+                        ? '재풀이 가능 횟수를 모두 사용했어요.'
+
+                        : canRetry
+
+                          ? `정답과 해설은 바로 확인할 수 있어요. 남은 재풀이 횟수는 ${maxRetryCount - retryCount}회예요.`
+
+                          : '현재 재풀이할 수 없는 문항이에요.'
+
+                    }
+
                   </p>
 
                   <button
+
+                    type="button"
+
                     className="cm-btn cm-primary"
+
+                    onClick={handleOpenRetry}
+
                     disabled={!canRetry}
-                    title="오답 재풀이 기능 준비 중"
+
+                    style={{
+                      opacity: canRetry ? 1 : 0.5
+                    }}
+
                   >
-                    다시 풀기
+
+                    {resolved
+
+                      ? '해결 완료'
+
+                      : retryCount >= maxRetryCount
+
+                        ? '재풀이 완료'
+
+                        : '다시 풀기'
+
+                    }
+
                   </button>
 
-                  <div
-                    className="cm-muted"
-                    style={{ fontSize: '12px', marginTop: '8px' }}
-                  >
-                    재풀이 기능은 준비 중이에요.
-                  </div>
                 </div>
+
               )}
 
               {/* 단계별 힌트 */}
@@ -851,13 +1137,27 @@ export default function QuestionDetail({ kind = 'naesin' }) {
               )}
 
               {/* 정답 및 해설 보기 */}
-              <div style={{ textAlign: 'right', marginTop: '14px' }}>
+              <div style={{
+                textAlign: 'right',
+                marginTop: '14px'
+              }}>
+
                 <button
+
+                  type="button"
+
                   className="cm-btn cm-btn-outline"
+
                   disabled={!explanationEnabled}
+
+                  onClick={handleOpenExplanation}
+
                 >
+
                   해설·정답 보기
+
                 </button>
+
               </div>
             </div>
 
@@ -876,7 +1176,7 @@ export default function QuestionDetail({ kind = 'naesin' }) {
                   className="cm-muted"
                   style={{ marginBottom: '10px' }}
                 >
-                  정답 비공개 · 이 문제를 보고 답해요
+                  이 문제에 대한 학습 도움을 제공해요.
                 </div>
 
                 <div
@@ -958,6 +1258,284 @@ export default function QuestionDetail({ kind = 'naesin' }) {
       {modal === 'GuideModal' && (
         <GuideModal onClose={() => setModal(null)} />
       )}
+
+      {/* 오답노트 재풀이 팝업 */}
+      {modal === 'RetryModal'
+        && selectedWrongNoteId && (
+
+          <WrongNoteRetryModal
+
+            key={`retry-${selectedWrongNoteId}`}
+
+            wrongNoteId={selectedWrongNoteId}
+
+            onClose={handleCloseModal}
+
+            onUpdated={handleReload}
+
+          />
+
+        )}
+
+        {/* 오답노트 정답 및 해설 팝업 */}
+        {modal === 'ExplanationModal'
+          && selectedWrongNoteId && (
+
+            <WrongNoteExplanationModal
+
+              key={`explanation-${selectedWrongNoteId}`}
+
+              wrongNoteId={selectedWrongNoteId}
+
+              onClose={handleCloseModal}
+
+            />
+
+          )}
+
+          {/* 오답노트가 없는 문항의 정답 및 해설 */}
+          {modal === 'GradingExplanationModal'
+            && selectedQuestion
+            && answerVisible && (
+
+              <Modal>
+
+                <div className="cm-dialog-bg cm-show cm-modal-view">
+
+                  <div
+
+                    className="cm-dialog cm-modal-view-body"
+
+                    role="dialog"
+
+                    aria-modal="true"
+
+                    aria-label="정답 및 해설"
+
+                    style={{
+                      width: '760px',
+                      maxWidth: 'calc(100vw - 32px)',
+                      maxHeight: '85vh',
+                      overflowY: 'auto'
+                    }}
+
+                  >
+
+                    <button
+
+                      type="button"
+
+                      className="cm-modal-close"
+
+                      aria-label="팝업 닫기"
+
+                      onClick={handleCloseModal}
+
+                    >
+                      ✕
+                    </button>
+
+                    <h3>
+
+                      {selectedQuestion.questionNo}번
+                      {' · '}
+                      {selectedQuestion.unitName || '단원 미분류'}
+
+                    </h3>
+
+                    <p className="cm-sub">
+                      정답 및 해설
+                    </p>
+
+                    {/* 공통 지문 */}
+                    {selectedQuestion.commonPassage && (
+
+                      <>
+
+                        <b>공통 지문</b>
+
+                        <div
+                          className="cm-card"
+                          style={{
+                            background: 'var(--info-bg)',
+                            whiteSpace: 'pre-wrap',
+                            overflowWrap: 'anywhere'
+                          }}
+                        >
+
+                          <MathText
+                            text={selectedQuestion.commonPassage}
+                          />
+
+                        </div>
+
+                      </>
+
+                    )}
+
+                    {/* 개별 지문 */}
+                    {selectedQuestion.passage && (
+
+                      <>
+
+                        <b>지문</b>
+
+                        <div
+                          className="cm-card"
+                          style={{
+                            background: 'var(--info-bg)',
+                            whiteSpace: 'pre-wrap',
+                            overflowWrap: 'anywhere'
+                          }}
+                        >
+
+                          <MathText
+                            text={selectedQuestion.passage}
+                          />
+
+                        </div>
+
+                      </>
+
+                    )}
+
+                    {/* 문제 */}
+                    <b>문제</b>
+
+                    <div
+                      className="cm-card"
+                      style={{
+                        background: 'var(--info-bg)',
+                        whiteSpace: 'pre-wrap',
+                        overflowWrap: 'anywhere'
+                      }}
+                    >
+
+                      <MathText
+                        text={selectedQuestion.questionText}
+                      />
+
+                    </div>
+
+                    {/* 객관식 보기 */}
+                    {choices.length > 0 && (
+
+                      <>
+
+                        <b>보기</b>
+
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '8px',
+                            margin: '8px 0 16px'
+                          }}
+                        >
+
+                          {choices.map(choice => (
+
+                            <div
+                              key={choice.no}
+                              className="cm-card"
+                              style={{
+                                margin: 0,
+                                padding: '12px'
+                              }}
+                            >
+
+                              {getChoiceLabel(choice.no)}
+
+                              {' '}
+
+                              <MathText text={choice.text} />
+
+                            </div>
+
+                          ))}
+
+                        </div>
+
+                      </>
+
+                    )}
+
+                    {/* 최초 제출 답안 */}
+                    <b>최초 제출 답안</b>
+
+                    <div className="cm-card">
+
+                      {renderStudentAnswer()}
+
+                    </div>
+
+                    {/* 정답 */}
+                    <b>정답</b>
+
+                    <div
+                      className="cm-card"
+                      style={{
+                        background: '#EDF7F0',
+                        color: 'var(--good)',
+                        whiteSpace: 'pre-wrap'
+                      }}
+                    >
+
+                      {renderCorrectAnswer()}
+
+                    </div>
+
+                    {/* 해설 */}
+                    <b>해설</b>
+
+                    <div
+                      className="cm-card"
+                      style={{
+                        background: 'var(--info-bg)',
+                        whiteSpace: 'pre-wrap',
+                        overflowWrap: 'anywhere'
+                      }}
+                    >
+
+                      <MathText
+                        text={
+                          selectedQuestion.explanation
+                          || '등록된 해설이 없어요.'
+                        }
+                      />
+
+                    </div>
+
+                    {/* 하단 버튼 */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'flex-end',
+                        marginTop: '20px'
+                      }}
+                    >
+
+                      <button
+
+                        type="button"
+
+                        className="cm-btn cm-btn-outline"
+
+                        onClick={handleCloseModal}
+
+                      >
+                        닫기
+                      </button>
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+              </Modal>
+
+            )}
     </>
   );
 }
