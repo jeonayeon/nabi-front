@@ -1,46 +1,38 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
+import { useAtom } from 'jotai';
+import { tokenAtom } from '../../atoms';
+import { kaxios } from '../../config';
 
 /**
  * 학습 3단계 · 채점 결과 (21번)
  * URL: /study/result/:studyId
  * 정의서: 준수_학습 진행_v16 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
+ * /plan/study/result로 마지막으로 제출한 예제(처음 풀기)의 점수·문제별 결과·AI 한 줄 진단을 보여 준다.
+ * 정답은 보여 주지 않는다(틀린 문제를 다시 풀 수 있게). 고른 답이 어떤 실수에서 나오는지만 확인된 것을 보여 준다.
+ * 해설 화면(/study/review)은 아직 화면 틀이다.
  */
 
-/* ---------- 더미 데이터 ---------- */
-const ROWLINK_LIST = [
-  { n: "1", title: "문학 · 표현", desc: "내 답 2 · 정답 1", background: "var(--bad-bg)", color: "var(--bad)", badge: "틀렸어요" },
-  { n: "2", title: "문학 · 표현", desc: "내 답 3 · 정답 3", background: null, color: null, badge: "맞았어요" },
-  { n: "3", title: "문학 · 표현", desc: "내 답 1 · 정답 5", background: "var(--bad-bg)", color: "var(--bad)", badge: "틀렸어요" },
-  { n: "4", title: "문학 · 소설", desc: "내 답 3 · 정답 3", background: null, color: null, badge: "맞았어요" },
-  { n: "5", title: "문학 · 표현", desc: "내 답 3 · 정답 2", background: "var(--bad-bg)", color: "var(--bad)", badge: "틀렸어요" },
-];
-const CHIP_LIST = [
-  { on: true, chip: "채점 오류" },
-  { on: false, chip: "문제 인식 오류" },
-  { on: false, chip: "문제 오류" },
-  { on: false, chip: "해설 오류" },
-  { on: false, chip: "기타" },
-];
+/* ---------- AI 오류 신고에서 고를 수 있는 종류 ---------- */
+const REPORT_TYPES = ["채점 오류", "문제 인식 오류", "문제 오류", "해설 오류", "기타"];
 
-/* 팝업: ✕ AI 오류 신고 국어 · 문학 표현상 특징 개념·점검 진단 어떤 점이 */
-function ReportModal({ onClose }) {
+/* 팝업: AI 오류 신고 (label 예: 수학 · 예제 결과 진단) */
+function ReportModal({ label, onClose }) {
   return (
     <Modal>
       <div className="cm-dialog-bg cm-show">
         <div className="cm-dialog">
           <span className="cm-modal-close" onClick={onClose}>✕</span>
           <h3>AI 오류 신고</h3>
-          <p className="cm-sub">국어 · 문학 표현상 특징 개념·점검 진단</p>
+          <p className="cm-sub">{label}</p>
           <div className="pl-lbl" style={{ marginTop: "4px" }}>
             어떤 점이 틀렸나요?{' '}
             <span className="cm-muted" style={{ fontWeight: 400 }}>하나만 골라 주세요</span>
           </div>
           <div className="pl-chips">
-            {CHIP_LIST.map((it, i) => (
-              <span key={i} className={`pl-chip${it.on ? ' cm-on' : ''}`}>{it.chip}</span>
+            {REPORT_TYPES.map((t) => (
+              <span key={t} className="pl-chip">{t}</span>
             ))}
           </div>
           <div className="pl-lbl">
@@ -60,19 +52,102 @@ function ReportModal({ onClose }) {
   );
 }
 
+const SUBJECT_NAME = { KOR: '국어', ENG: '영어', MATH: '수학' };
+const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
+// "2026-12-09" → "12/9 (수)"
+function shortDate(iso) {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${m}/${d} (${WEEKDAY[new Date(y, m - 1, d).getDay()]})`;
+}
+// 걸린 시간: 초 → "12분 30초"
+function duration(sec) {
+  if (sec == null) return '';
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return m > 0 ? `${m}분 ${s}초` : `${s}초`;
+}
+// 문제별 결과 줄: 번호 옆에 정답 여부, 아래에 내 답 (번호는 0부터 오므로 +1)
+const RESULT = {
+  CORRECT: { text: '맞았어요', icon: '✓', cls: 'st-res-good' },
+  WRONG: { text: '틀렸어요', icon: '✕', cls: 'st-res-bad' },
+  UNKNOWN: { text: '모르겠어요', icon: '?', cls: 'st-res-unknown' },
+  UNANSWERED: { text: '안 풀었어요', icon: '–', cls: 'st-res-unknown' },
+};
+function myAnswerText(it) {
+  if (it.status === 'UNKNOWN') return '모르겠어요를 골랐어요';
+  if (it.status === 'UNANSWERED') return '풀지 않았어요';
+  const mine = `내 답 ${it.myChoice + 1}`;
+  // 틀린 답이 어떤 실수에서 나오는지 확인된 경우만 덧붙인다
+  return it.status === 'WRONG' && it.mistake ? `${mine} · ${it.mistake}에서 나오는 답이에요` : mine;
+}
+
 export default function StudyResult() {
   const navigate = useNavigate();
+  const { studyId } = useParams();
+  const [token, setToken] = useAtom(tokenAtom);
   const [modal, setModal] = useState(null); // 열린 팝업 이름
+  const [data, setData] = useState(null);   // { title, studyDate, area, planType, total, correct, diagnosis, elapsedSec, items: [...] }
+  const [loadError, setLoadError] = useState(false);
+
+  useEffect(() => {
+    if (!token) return;
+    let alive = true;
+    setData(null);
+    setLoadError(false);
+    kaxios(token, setToken)
+      .post('/plan/study/result', null, { params: { studyId } })
+      .then((res) => {
+        if (!alive) return;
+        // 아직 제출 전이면 문제 화면으로
+        if (!res.data.submitted) {
+          navigate(`/study/practice/${studyId}`, { replace: true });
+          return;
+        }
+        setData(res.data);
+      })
+      .catch((err) => {
+        console.log(err);
+        if (alive) setLoadError(true);
+      });
+    return () => { alive = false; };
+  }, [token, studyId]);
+
+  const theme = data?.planType === 'JEONGSI' ? 'cm-theme-jeongsi' : 'cm-theme-naesin';
+  const reviewUrl = `/study/review/${studyId}`;
+
+  if (loadError) {
+    return (
+      <div className={theme}>
+        <div className="cm-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
+          <div style={{ marginBottom: '12px' }}>결과를 불러오지 못했어요.</div>
+          <button className="cm-btn cm-btn-outline" onClick={() => navigate(`/study/concept/${studyId}`)}>← 개념으로 돌아가기</button>
+        </div>
+      </div>
+    );
+  }
+  if (!data) {
+    return (
+      <div className={theme}>
+        <div className="cm-card" style={{ textAlign: 'center', padding: '40px 20px' }}>결과를 불러오고 있어요.</div>
+      </div>
+    );
+  }
+
+  const items = data.items || [];
+  const wrong = items.filter((it) => !it.isCorrect).length;
+  const rate = data.total ? Math.round((data.correct / data.total) * 100) : 0;
+
   return (
     <>
-      <div className="cm-theme-naesin">
+      <div className={theme}>
         <div className="dt-back">
-          <span className="cm-small-link" onClick={() => navigate('/study/practice/1')}>← 예제로</span>
+          <span className="cm-small-link" onClick={() => navigate(`/study/concept/${studyId}`)}>← 개념으로</span>
         </div>
         <div className="cm-card st-head st-wideflow">
           <div className="cm-flex-between">
-            <b>국어 · 문학 표현상 특징 개념·점검 (1/3)</b>
-            <span className="cm-muted" style={{ fontSize: "12.5px" }}>11/16 (월)</span>
+            <b>{SUBJECT_NAME[data.subject]} · {data.title}</b>
+            <span className="cm-muted" style={{ fontSize: "12.5px" }}>{shortDate(data.studyDate)}</span>
           </div>
           <div className="st-steps">
             <div className="st-step cm-done">
@@ -96,73 +171,78 @@ export default function StudyResult() {
             <div className="cm-card st-score">
               <span className="dt-chip">예제 결과</span>
               {' '}
-              <span className="dt-chip cm-line">문학 · 표현</span>
-              <h2 className="st-h2">5문제 중 2문제를 맞혔어요</h2>
-              <div style={{ color: "var(--accent-text)", fontWeight: 650, fontSize: "13px" }}>정답률 40%</div>
+              <span className="dt-chip cm-line">{data.area}</span>
+              <h2 className="st-h2">{data.total}문제 중 {data.correct}문제를 맞혔어요</h2>
+              <div style={{ color: "var(--accent-text)", fontWeight: 650, fontSize: "13px" }}>정답률 {rate}%</div>
               <div className="st-ox">
-                <div className="cm-x" style={{ cursor: "pointer" }} onClick={() => navigate('/study/review/1')}>
-                  <span>1번</span>
-                  <b>✕</b>
-                </div>
-                <div className="cm-o" style={{ cursor: "pointer" }} onClick={() => navigate('/study/review/1')}>
-                  <span>2번</span>
-                  <b>○</b>
-                </div>
-                <div className="cm-x" style={{ cursor: "pointer" }} onClick={() => navigate('/study/review/1')}>
-                  <span>3번</span>
-                  <b>✕</b>
-                </div>
-                <div className="cm-o" style={{ cursor: "pointer" }} onClick={() => navigate('/study/review/1')}>
-                  <span>4번</span>
-                  <b>○</b>
-                </div>
-                <div className="cm-x" style={{ cursor: "pointer" }} onClick={() => navigate('/study/review/1')}>
-                  <span>5번</span>
-                  <b>✕</b>
-                </div>
+                {items.map((it) => (
+                  <div key={it.no} className={it.isCorrect ? 'cm-o' : 'cm-x'} style={{ cursor: "pointer" }} onClick={() => navigate(reviewUrl)}>
+                    <span>{it.no}번</span>
+                    <b>{it.isCorrect ? '○' : '✕'}</b>
+                  </div>
+                ))}
               </div>
             </div>
-            <div className="cm-card">
-              <div className="cm-flex-between">
-                <b className="dt-h">AI 한 줄 진단</b>
-                <span className="ai-rep" data-ai-key="diag-naesin-문학표현상특징개념점검2" onClick={() => setModal('ReportModal')}>⚑ AI 오류 신고</span>
+            {data.diagnosis && (
+              <div className="cm-card">
+                <div className="cm-flex-between">
+                  <b className="dt-h">AI 한 줄 진단</b>
+                  <span className="ai-rep" data-ai-key={`diag-${studyId}-${data.attemptId}`} onClick={() => setModal('ReportModal')}>⚑ AI 오류 신고</span>
+                </div>
+                <div className="st-passage" style={{ marginTop: "8px" }}>{data.diagnosis}</div>
               </div>
-              <div className="st-passage" style={{ marginTop: "8px" }}>틀린 문제는 표현은 맞는데 효과를 잘못 고르거나, 작품에 없는 표현을 골랐어요. 표현 → 효과 순서로 두 번 확인하면 줄일 수 있어요.</div>
-            </div>
+            )}
             <div className="cm-card">
               <div className="cm-flex-between">
                 <b className="dt-h" style={{ margin: "0" }}>문제별 결과</b>
                 <span className="cm-muted" style={{ fontSize: "12px" }}>누르면 그 문제의 해설을 봐요</span>
               </div>
-              {ROWLINK_LIST.map((it, i) => (
-                <div key={i} className="dt-step st-rowlink" onClick={() => navigate('/study/review/1')}>
-                  <span className="cm-n">{it.n}</span>
-                  <div style={{ flex: 1 }}>
-                    <b>{it.title}</b>
-                    <div className="cm-muted" style={{ fontSize: "12px" }}>{it.desc}</div>
+              {items.map((it) => {
+                const r = RESULT[it.status] || RESULT.WRONG;
+                return (
+                  <div key={it.no} className="dt-step st-rowlink" onClick={() => navigate(reviewUrl)}>
+                    <span className="cm-n">{it.no}</span>
+                    <div style={{ flex: 1 }}>
+                      <b className={`st-res ${r.cls}`}><span className="st-res-ic">{r.icon}</span>{r.text}</b>
+                      {it.status !== 'UNKNOWN' && it.status !== 'UNANSWERED' && (
+                        <div className="cm-muted" style={{ fontSize: "12px" }}>{myAnswerText(it)}</div>
+                      )}
+                    </div>
+                    <span className="cm-muted" style={{ marginLeft: "8px" }}>해설 ›</span>
                   </div>
-                  <span className="cm-badge" style={{ background: it.background, color: it.color }}>{it.badge}</span>
-                  <span className="cm-muted" style={{ marginLeft: "8px" }}>해설 ›</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
           <div>
             <div className="cm-card">
               <b className="dt-h">이번 예제로 달라진 것</b>
               <div className="cm-flex-between" style={{ fontSize: "13px", padding: "8px 0", borderTop: "1px solid var(--line)", marginTop: "8px" }}>
-                <span className="cm-muted">이 단원 정답률</span>
-                <b>40%</b>
+                <span className="cm-muted">이번 예제 정답률</span>
+                <b>{rate}%</b>
+              </div>
+              <div className="cm-flex-between" style={{ fontSize: "13px", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
+                <span className="cm-muted">걸린 시간</span>
+                <b>{duration(data.elapsedSec)}</b>
               </div>
               <div className="cm-muted" style={{ fontSize: "12px" }}>약점 분석에는 풀이 내역과 함께 반영돼요.</div>
             </div>
             <div className="cm-card">
-              <b className="dt-h">틀린 문제가 3개 있어요</b>
-              <div className="cm-muted" style={{ fontSize: "12.5px", margin: "4px 0 12px" }}>정답과 해설을 보고, 틀린 문제는 힌트를 보며 다시 풀 수 있어요</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                <button className="cm-btn cm-btn-outline" style={{ width: "100%" }} onClick={() => navigate('/study/review/1')}>전체 문제 보기</button>
-                <button className="cm-btn cm-primary" style={{ width: "100%" }} onClick={() => navigate('/study/review/1')}>틀린 문제 보기 →</button>
+              <b className="dt-h">{wrong > 0 ? `틀린 문제가 ${wrong}개 있어요` : '모두 맞혔어요'}</b>
+              <div className="cm-muted" style={{ fontSize: "12.5px", margin: "4px 0 12px" }}>
+                {wrong > 0 ? '정답을 보기 전에 힌트를 보며 한 번 더 풀어 보세요' : '해설을 보고 오늘 학습을 마치면 돼요'}
               </div>
+              {/* 문제 보기 두 개는 나란히, 그 아래에 다시 풀기를 크게 둬서 다시 풀기를 먼저 하게 이끈다 */}
+              <div style={{ display: "flex", gap: "8px" }}>
+                <button className="cm-btn cm-btn-outline" style={{ flex: 1 }} onClick={() => navigate(reviewUrl)}>전체 문제 보기</button>
+                {wrong > 0 && (
+                  <button className="cm-btn cm-btn-outline" style={{ flex: 1 }} onClick={() => navigate(`${reviewUrl}?filter=wrong`)}>틀린 문제 보기</button>
+                )}
+              </div>
+              {wrong > 0 && (
+                <button className="cm-btn cm-primary" style={{ width: "100%", marginTop: "8px" }}
+                  onClick={() => navigate(`/study/practice/${studyId}?mode=retry`)}>틀린 문제 다시 풀기 →</button>
+              )}
             </div>
             <div className="cm-card">
               <b className="dt-h">체크는 자동으로 돼요</b>
@@ -171,7 +251,7 @@ export default function StudyResult() {
           </div>
         </div>
       </div>
-      {modal === 'ReportModal' && <ReportModal onClose={() => setModal(null)} />}
+      {modal === 'ReportModal' && <ReportModal label={`${SUBJECT_NAME[data.subject]} · 예제 결과 진단`} onClose={() => setModal(null)} />}
     </>
   );
 }

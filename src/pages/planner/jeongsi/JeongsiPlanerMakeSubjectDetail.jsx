@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AiWaiting from '../../../components/common/AiWaiting';
 import { useAtom } from 'jotai';
 import { useNavigate, useParams } from 'react-router-dom';
 import { jeongsiMake2Atom, jeongsiMake4Atom, tokenAtom } from '../../../atoms';
@@ -17,7 +18,8 @@ const SUBJECT_META = {
   ENG: { name: '영어', color: '#a99bd6' },
   MATH: { name: '수학', color: '#8aa3d9' },
 };
-const BASIS_LABEL = { EXAM_RANGE: '시험 범위 기준', TEXTBOOK_PROGRESS: '교재 진도 기준' };
+// 정시 시험(모의고사·수능)은 시험 범위가 따로 없어서 EXAM_RANGE를 '목표 시험 기준'으로 보여 준다
+const BASIS_LABEL = { EXAM_RANGE: '목표 시험 기준', TEXTBOOK_PROGRESS: '교재 진도 기준' };
 const ITEM_LABEL = { LECTURE: '인강', RANGE: '시험 범위', BOOK: '교재', ETC: '기타' };
 const fmtHours = (n) => Math.round(n * 10) / 10;
 const fmtMD = (s) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
@@ -258,7 +260,7 @@ export default function JeongsiPlanerMakeSubjectDetail() {
           {redoError && <div style={{ color: "#d64545", fontSize: "12.5px", marginTop: "6px" }}>{redoError}</div>}
           <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "10px" }}>
             <button className="cm-btn cm-sm cm-primary" disabled={redoing || !entry?.body} onClick={redo}>
-              {redoing ? '다시 만드는 중이에요 (10~20초)' : '다시 만들기'}
+              {redoing ? '다시 만드는 중…' : '다시 만들기'}
             </button>
           </div>
         </div>
@@ -268,6 +270,8 @@ export default function JeongsiPlanerMakeSubjectDetail() {
         <button className="cm-btn cm-btn-outline" disabled={redoing} onClick={goList}>이전</button>
         <button className="cm-btn cm-primary" disabled={redoing} onClick={confirm}>확인했어요</button>
       </div>
+      {redoing && <AiWaiting jeongsi title="이 과목 플랜을 다시 만들고 있어요" desc="적어 준 방향을 반영해 구간과 할 일을 다시 나눠요"
+        steps={['수정 방향 읽기', '구간 다시 나누기', '할 일 다시 배치하기']} estSec={15} />}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AiWaiting from '../../../components/common/AiWaiting';
 import { useAtom } from 'jotai';
 import Modal from '../../../components/common/Modal';
 import { useNavigate } from 'react-router-dom';
@@ -18,7 +19,8 @@ const SUBJECT_META = {
   ENG: { name: '영어', color: '#a99bd6' },
   MATH: { name: '수학', color: '#8aa3d9' },
 };
-const BASIS_LABEL = { EXAM_RANGE: '시험 범위 기준', TEXTBOOK_PROGRESS: '교재 진도 기준' };
+// 정시 시험(모의고사·수능)은 시험 범위가 따로 없어서 EXAM_RANGE를 '목표 시험 기준'으로 보여 준다
+const BASIS_LABEL = { EXAM_RANGE: '목표 시험 기준', TEXTBOOK_PROGRESS: '교재 진도 기준' };
 const fmtHours = (n) => Math.round(n * 10) / 10;
 const fmtMD = (s) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
 const todayStr = () => {
@@ -241,12 +243,8 @@ export default function JeongsiPlanerMakeSubjects() {
       </div>
       {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
       {draftLoading && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(255,255,255,0.88)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="cm-card" style={{ width: "360px", textAlign: "center" }}>
-            <b>초안을 만드는 중이에요</b>
-            <div className="cm-muted" style={{ margin: "6px 0 0" }}>날짜별 할 일을 나누고 확인할 점을 정리하고 있어요 · 10~20초 걸려요</div>
-          </div>
-        </div>
+        <AiWaiting jeongsi title="초안을 만들고 있어요" desc="날짜별 할 일을 나누고 확인할 점을 정리하고 있어요"
+          steps={['날짜별 할 일 나누기', '하루 시간에 맞추기', '확인할 점 정리하기']} estSec={20} />
       )}
     </>
   );

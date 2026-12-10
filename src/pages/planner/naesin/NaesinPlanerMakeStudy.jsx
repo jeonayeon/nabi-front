@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import AiWaiting from '../../../components/common/AiWaiting';
 import Modal from '../../../components/common/Modal';
 import { naesinMake1Atom, naesinMake2Atom, tokenAtom } from '../../../atoms';
 import { useAtom } from 'jotai/react';
@@ -271,7 +272,7 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
           {files.length > 1 && (
             <div className="cm-muted" style={{ fontSize: '12px', marginTop: '6px' }}>번호 순서대로 한 권의 목차로 이어서 읽어요</div>
           )}
-          {loading && <div className="pl-ok" style={{ marginTop: '12px' }}>AI가 목차를 읽는 중이에요… 잠시만 기다려 주세요</div>}
+          {loading && <AiWaiting variant="inline" title="AI가 목차를 읽고 있어요" steps={['사진 글자 읽기', '단원 번호와 이름 나누기', '목차 정리']} estSec={15} />}
           {error && <div className="pl-ok" style={{ marginTop: '12px', color: 'var(--bad)' }}>{error}</div>}
           {result && !result.readable && (
             <div className="pl-ok" style={{ marginTop: '12px', color: 'var(--bad)' }}>{TOC_REASON[result.reason] ?? TOC_REASON.OTHER}</div>
@@ -878,8 +879,14 @@ const goNext = () => {
 
 
   const goView = (v) => { setView(v); window.scrollTo(0, 0) }
-  if (view === 'review' && interp) return <NaesinPlanerMakeStudyReview interp={interp} setInterp={setInterp} subList={subList} onBack={() => goView('main')}
-    onNext={goNext} nextLoading={ratioLoading} />;
+  if (view === 'review' && interp) return (
+    <>
+      <NaesinPlanerMakeStudyReview interp={interp} setInterp={setInterp} subList={subList} onBack={() => goView('main')}
+        onNext={goNext} nextLoading={ratioLoading} />
+      {ratioLoading && <AiWaiting title="과목별 시간 비율을 정하고 있어요" desc="정리본의 학습량과 목표를 보고 과목마다 쓸 시간을 나눠요"
+        steps={['과목별 학습량 살피기', '목표 등급과 약점 반영', '시간 비율 정하기']} estSec={10} />}
+    </>
+  );
   if (noSubjects) return null   // 돌려보내는 동안 아무것도 그리지 않는다 (meta가 없어 아래 화면이 깨지므로)
 
   return (
@@ -952,7 +959,7 @@ const goNext = () => {
               {fillLoading ? '채우는 중…' : 'AI로 칸 채우기'}
             </button>
           </div>
-          {fillLoading && <div className="pl-ok" style={{ marginTop: '10px' }}>AI가 과목별 칸으로 나누는 중이에요… 잠시만 기다려 주세요</div>}
+          {fillLoading && <AiWaiting variant="inline" title="AI가 과목별 칸으로 나누고 있어요" steps={['적은 내용 읽기', '과목별로 나누기', '교재·범위 칸 채우기']} estSec={10} />}
           {fillMsg && (
             <div className="pl-ok" style={{ marginTop: '10px', color: fillMsg.error ? 'var(--bad)' : undefined }}>{fillMsg.text}</div>
           )}
@@ -1055,6 +1062,8 @@ const goNext = () => {
         </div>
       </div>
       {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
+      {interpLoading && <AiWaiting title="입력한 학습을 정리하고 있어요" desc="교재·인강·범위를 항목으로 나누고 할 양을 읽어요"
+        steps={['입력한 내용 읽기', '교재·인강·범위로 나누기', '정리본 만들기']} estSec={15} />}
        {modal === 'PhotoModal' && (
         <PhotoModal
           target={tocTarget}

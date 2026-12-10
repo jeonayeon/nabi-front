@@ -55,24 +55,25 @@ const STEPS_LIST = [
   { no: "2", title: "할 일 체크", desc: "네모를 누르면 체크, 할 일을 누르면 상세가 열려요." },
   { no: "3", title: "수정 · 끝내기", desc: "지난 플랜을 보거나 플랜을 고치고 끝낼 수 있어요." },
 ];
-const CHIP_LIST_M = [
-  { on: true, background: "#d98fa8", chip: "국어" },
-  { on: false, background: "#a99bd6", chip: "영어" },
-  { on: false, background: "#8aa3d9", chip: "수학" },
+// 할 일 추가 팝업: 종류 칩 (서버 category는 "USER_" + code)
+const KIND_LIST = [
+  { code: 'TEXTBOOK', name: '교과서·개념서' },
+  { code: 'WORKBOOK', name: '문제집' },
+  { code: 'LECTURE', name: '인강' },
+  { code: 'PRINT', name: '프린트' },
+  { code: 'ETC', name: '기타' },
 ];
-const CHIP_LIST_2 = [
-  { on: true, chip: "교재" },
-  { on: false, chip: "문제풀이" },
-  { on: false, chip: "인강" },
-  { on: false, chip: "프린트" },
-  { on: false, chip: "복습" },
-];
-const CHIP_LIST_3 = [
-  { on: false, chip: "20분" },
-  { on: true, chip: "30분" },
-  { on: false, chip: "1시간" },
-  { on: false, chip: "1시간 30분" },
-];
+const TIME_PRESETS = [20, 30, 60, 90];   // 예상 시간 빠른 선택(분)
+const ADD_MIN = 5;                       // 서버 PlanServiceImpl.ADD_MIN_MINUTES와 같게
+const ADD_MAX = 600;                     // 서버 ADD_MAX_MINUTES와 같게
+const TITLE_MAX = 100;                   // 서버 TITLE_MAX와 같게
+const MEMO_MAX = 1000;                   // 서버 MEMO_MAX와 같게
+// "2026-12-08" → "12/8 (화)"
+const mdw = (s) => {
+  if (!s) return '';
+  const d = parseDate(s);
+  return `${d.getMonth() + 1}/${d.getDate()} (${DAY_NAMES[d.getDay()][0]})`;
+};
 
 /* 팝업: ✕ 처음 오셨나요? · 페이지 안내 내신플랜, 이렇게 써요 이 화면에서  */
 function GuideModal({ onClose }) {
@@ -213,7 +214,33 @@ function DayModal({ onClose, day, onToggle }) {
 }
 
 /* 팝업: ✕ 할 일 추가 내신 플랜에 직접 할 일을 넣어요 · 체크하면 진행률에  */
-function AddModal({ onClose }) {
+function AddModal({ subjects, defaultDate, minDate, maxDate, onAdd, onClose }) {
+  const [subject, setSubject] = useState(subjects[0] ?? null);
+  const [kind, setKind] = useState(KIND_LIST[0].code);
+  const [title, setTitle] = useState('');
+  const [studyDate, setStudyDate] = useState(defaultDate);
+  const [minutes, setMinutes] = useState(30);
+  const [memo, setMemo] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const dateOk = !!studyDate && studyDate >= minDate && studyDate <= maxDate;
+  const canAdd = !!subject && title.trim() !== '' && dateOk && !saving;
+  const step = (diff) => setMinutes((m) => Math.min(ADD_MAX, Math.max(ADD_MIN, m + diff)));
+
+  const submit = () => {
+    if (!canAdd) return;
+    setSaving(true);
+    setError('');
+    onAdd({ subject, kind, title: title.trim(), studyDate, estMinutes: minutes, memo: memo.trim() || null })
+      .then(() => onClose())
+      .catch((err) => {
+        console.log(err);
+        setError('추가하지 못했어요. 입력을 확인하고 다시 눌러 주세요.');
+        setSaving(false);
+      });
+  };
+
   return (
     <Modal>
       <div className="cm-dialog-bg cm-show cm-modal-view">
@@ -223,44 +250,55 @@ function AddModal({ onClose }) {
           <p className="cm-sub">내신 플랜에 직접 할 일을 넣어요 · 체크하면 진행률에 들어가요</p>
           <div className="pl-lbl">과목</div>
           <div className="pl-chips">
-            {CHIP_LIST_M.map((it, i) => (
-              <span key={i} className={`pl-chip${it.on ? ' cm-on' : ''}`}>
-                <span className="cm-dot" style={{ background: it.background }}></span>
-                {it.chip}
-              </span>
-            ))}
+            {subjects.map((code) => {
+              const info = SUBJECT_INFO[code] || {};
+              return (
+                <span key={code} className={`pl-chip${subject === code ? ' cm-on' : ''}`} onClick={() => setSubject(code)}>
+                  <span className="cm-dot" style={{ background: info.bg }}></span>
+                  {info.name}
+                </span>
+              );
+            })}
           </div>
           <div className="pl-lbl">종류</div>
           <div className="pl-chips">
-            {CHIP_LIST_2.map((it, i) => (
-              <span key={i} className={`pl-chip${it.on ? ' cm-on' : ''}`}>{it.chip}</span>
+            {KIND_LIST.map((k) => (
+              <span key={k.code} className={`pl-chip${kind === k.code ? ' cm-on' : ''}`} onClick={() => setKind(k.code)}>{k.name}</span>
             ))}
           </div>
           <div className="pl-lbl">할 일</div>
-          <input className="cm-input" placeholder="예) 쎈 수학1 p.141~155 · 인강 3강" defaultValue="" />
+          <input className="cm-input" placeholder="예) 쎈 수학1 p.141~155 · 인강 3강" maxLength={TITLE_MAX}
+            value={title} onChange={(e) => setTitle(e.target.value)} />
           <div className="pl-lbl">날짜</div>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <input className="cm-input" max="2026-12-04" min="2026-11-18" style={{ width: "190px" }} type="date" defaultValue="2026-11-18" />
-            <span className="cm-muted">11/18 (수)</span>
+            <input className="cm-input" min={minDate} max={maxDate} style={{ width: "190px" }} type="date"
+              value={studyDate} onChange={(e) => setStudyDate(e.target.value)} />
+            <span className="cm-muted">{dateOk ? mdw(studyDate) : ''}</span>
           </div>
-          <div className="cm-muted" style={{ fontSize: "12px", marginTop: "4px" }}>오늘부터 플랜 마지막 날(12/4)까지 달력에서 고를 수 있어요</div>
+          <div className="cm-muted" style={{ fontSize: "12px", marginTop: "4px", ...(dateOk ? {} : { color: 'var(--bad)' }) }}>
+            오늘부터 플랜 마지막 날({mdw(maxDate)})까지 달력에서 고를 수 있어요
+          </div>
           <div className="pl-lbl">예상 시간</div>
           <div className="pl-time">
             <div className="pl-step" style={{ width: "170px" }}>
-              <button>−</button>
-              <b>30분</b>
-              <button>+</button>
+              <button type="button" onClick={() => step(-5)} disabled={minutes <= ADD_MIN}>−</button>
+              <b>{fmtMin(minutes)}</b>
+              <button type="button" onClick={() => step(5)} disabled={minutes >= ADD_MAX}>+</button>
             </div>
-            {CHIP_LIST_3.map((it, i) => (
-              <span key={i} className={`pl-chip${it.on ? ' cm-on' : ''}`}>{it.chip}</span>
+            {TIME_PRESETS.map((m) => (
+              <span key={m} className={`pl-chip${minutes === m ? ' cm-on' : ''}`} onClick={() => setMinutes(m)}>{fmtMin(m)}</span>
             ))}
           </div>
           <div className="pl-lbl">메모 (선택)</div>
-          <input className="cm-input" placeholder="예) 강의 듣고 핵심 개념 한 줄 요약하기" defaultValue="" />
+          <input className="cm-input" placeholder="예) 강의 듣고 핵심 개념 한 줄 요약하기" maxLength={MEMO_MAX}
+            value={memo} onChange={(e) => setMemo(e.target.value)} />
           <div className="cm-muted" style={{ fontSize: "12px", marginTop: "12px" }}>직접 넣은 할 일은 AI 수정 제안이 바꾸지 않아요.</div>
+          {error && <div style={{ fontSize: "12.5px", marginTop: "8px", color: 'var(--bad)' }}>{error}</div>}
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "16px", paddingTop: "14px", borderTop: "1px solid var(--line)" }}>
             <button className="cm-btn cm-btn-outline" onClick={onClose}>취소</button>
-            <button className="cm-btn cm-primary">추가</button>
+            <button className="cm-btn cm-primary" disabled={!canAdd} style={canAdd ? undefined : { opacity: ".5" }} onClick={submit}>
+              {saving ? '추가하는 중…' : '추가'}
+            </button>
           </div>
         </div>
       </div>
@@ -276,6 +314,7 @@ export default function NaesinPlanerWeek() {
   const [baseDate, setBaseDate] = useState(new Date());   // 처음엔 오늘
   const [subjectFilter, setSubjectFilter] = useState('ALL'); // ALL / KOR / ENG / MATH
   const [selDate, setSelDate] = useState(null);           // 팝업으로 연 날짜
+  const [addDate, setAddDate] = useState(null);           // 할 일 추가 팝업을 연 날짜
   const checking = useRef(new Set());                      // 체크 저장 중인 studyId (응답 전 다시 누르기 막음)
 
   useEffect(() => {
@@ -377,6 +416,13 @@ export default function NaesinPlanerWeek() {
     };
   });
   const selDay = days.find((d) => d.dateStr === selDate);
+
+  // 할 일 추가: 저장되면 이번 주를 다시 불러온다 (다른 주 날짜를 골랐어도 문제없음)
+  const addMinDate = data.planStartDate > todayStr ? data.planStartDate : todayStr;
+  const addStudy = (body) =>
+    kaxios(token, setToken)
+      .post('/naesinPlaner/study/add', body)
+      .then(() => setBaseDate((d) => new Date(d)));
 
   const end = () => {
     console.log(data.planId)
@@ -533,7 +579,7 @@ export default function NaesinPlanerWeek() {
                   );
                 })}
                 {it.hasAdd && (
-                  <button className="pl-addday" onClick={() => setModal('AddModal')}>+ 할 일 추가</button>
+                  <button className="pl-addday" onClick={() => { setAddDate(it.dateStr); setModal('AddModal'); }}>+ 할 일 추가</button>
                 )}
               </div>
               <div className="pl-dayfoot">
@@ -548,7 +594,15 @@ export default function NaesinPlanerWeek() {
       {modal === 'PastPlansModal' && <PastPlansModal plans={data.pastPlanList} onClose={() => setModal(null)} />}
       {modal === 'EndPlanModal' && <EndPlanModal planName={data.planName} onClose={() => setModal(null)} onRead={end}/>}
       {modal === 'DayModal' && selDay && <DayModal day={selDay} onToggle={toggleCheck} onClose={() => setModal(null)} />}
-      {modal === 'AddModal' && <AddModal onClose={() => setModal(null)} />}
+      {modal === 'AddModal' && addDate && (
+        <AddModal
+          subjects={data.subjects ?? Object.keys(SUBJECT_INFO)}
+          defaultDate={addDate}
+          minDate={addMinDate}
+          maxDate={data.planEndDate}
+          onAdd={addStudy}
+          onClose={() => setModal(null)} />
+      )}
     </>
   );
 }
