@@ -1,6 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
+import { useAtom } from 'jotai';
+import { tokenAtom } from '../../atoms';
+import { kaxios } from '../../config';
+import { selectAtom } from 'jotai/utils';
 
 /**
  * 학습 1단계 · 개념 설명 (19번)
@@ -438,6 +442,24 @@ function StudyConceptJokbo() {
 export default function StudyConcept() {
   const navigate = useNavigate();
   const [modal, setModal] = useState(null); // 열린 팝업 이름
+  const [token, setToken] = useAtom(tokenAtom)
+  const [concept, setConcept] = useState(null);
+
+  useEffect(()=>{
+    if(token==null) return;
+    kaxios(token,setToken).get("")
+      .then(res=> {
+        console.log(res)
+        setConcept(res.data)
+      })
+      .catch(err=>{
+        console.log(err)
+      })
+  },[token])
+
+  if(!concept) return null;
+
+
   const view = 'main'; // 더미 — 할 일 종류에 따라 — 'main'(범위·약점 제안: 개념) | 'similar'(유사 문제: 틀린 이유) | 'review'(복습 제안: 정리 노트) | 'jokbo'(족보 연계: 족보 경향)
   if (view === 'similar') return <StudyConceptSimilar />;
   if (view === 'review') return <StudyConceptReview />;

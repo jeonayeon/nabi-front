@@ -17,7 +17,8 @@ const SUBJECT_META = {
   ENG: { name: '영어', color: '#a99bd6' },
   MATH: { name: '수학', color: '#8aa3d9' },
 };
-const BASIS_LABEL = { EXAM_RANGE: '시험 범위 기준', TEXTBOOK_PROGRESS: '교재 진도 기준' };
+// 정시 시험(모의고사·수능)은 시험 범위가 따로 없어서 EXAM_RANGE를 '목표 시험 기준'으로 보여 준다
+const BASIS_LABEL = { EXAM_RANGE: '목표 시험 기준', TEXTBOOK_PROGRESS: '교재 진도 기준' };
 const ITEM_LABEL = { LECTURE: '인강', RANGE: '시험 범위', BOOK: '교재', ETC: '기타' };
 const fmtHours = (n) => Math.round(n * 10) / 10;
 const fmtMD = (s) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
