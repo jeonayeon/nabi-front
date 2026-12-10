@@ -1,8 +1,5 @@
-
-import { useState } from 'react';
-
+import { useState, useRef } from 'react';
 import MathText from './MathText';
-
 
 // ========================================
 // 1. 객관식 보기 데이터 변환
@@ -82,6 +79,9 @@ export default function QuestionEditForm({
 
   // 저장 중 상태
   const [saving, setSaving] = useState(false);
+
+  // 중복 저장 요청 방지
+  const saveLockRef = useRef(false);
 
   // 오류 메시지
   const [error, setError] = useState('');
@@ -209,7 +209,8 @@ export default function QuestionEditForm({
 
   const handleSave = async () => {
 
-    if (saving) {
+    // 중복 저장 요청 방지
+    if (saving || saveLockRef.current) {
       return;
     }
 
@@ -252,32 +253,34 @@ export default function QuestionEditForm({
 
 
     try {
-
+      // 저장 요청 잠금 설정
+      saveLockRef.current = true;
       setSaving(true);
-
       await onSave(requestData);
-
-
     } catch (err) {
 
-      console.error(
-        '문항 수정 실패:',
-        err
-      );
+        // 민감한 요청 데이터 및 인증 정보 출력 방지
+        console.error('문항 수정 실패', {
+          status: err.response?.status,
+          code: err.code
+        });
 
-      setError(
-        err.response?.data?.message
-        || '수정 내용을 저장하지 못했어요.'
-      );
+        setError(
+          err.response?.data?.message
+          || '수정 내용을 저장하지 못했어요.'
+        );
 
 
-    } finally {
+      } finally {
 
-      setSaving(false);
+        // 저장 요청 잠금 해제
+        saveLockRef.current = false;
+
+        setSaving(false);
+
     }
 
   };
-
 
   // ========================================
   // 9. 수정 화면 출력
@@ -308,8 +311,8 @@ export default function QuestionEditForm({
           className="cm-muted"
           style={{ margin: '6px 0 0' }}
         >
-          원본 사진과 다르게 인식된 내용을
-          수정해 주세요.
+          원본과 다르게 인식된 문제, 답안 및
+          풀이 내용을 수정해 주세요.
         </p>
 
       </div>
