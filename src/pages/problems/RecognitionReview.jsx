@@ -244,9 +244,22 @@ export default function RecognitionReview({ kind = 'naesin' }) {
     selectedQuestion?.choices,
     []
   );
+
+  // 문제 입력 유형
+  const inputType = recognitionResult?.inputType ?? null;
+
+  // 직접 입력 유형 여부
+  const isTextInput = inputType === 'TEXT';
+
+  // 직접 입력 원본 텍스트
+  const originalText = recognitionResult?.originalText ?? null;
+
   // 현재 문항의 원본 파일 ID
   const selectedFileId =
-    selectedQuestion?.fileId ?? null;
+    isTextInput
+      ? null
+      : selectedQuestion?.fileId ?? null;
+
   // 상위 공통 지문 조회
   const parentQuestion = selectedQuestion?.parentQuestionId
     ? questions.find(question =>
@@ -348,10 +361,10 @@ export default function RecognitionReview({ kind = 'naesin' }) {
         ) {
           return;
         }
-        console.error(
-          '인식 결과 조회 실패:',
-          err
-        );
+        console.error('인식 결과 조회 실패', {
+          status: err.response?.status,
+          code: err.code
+        });
         setError(
           err.response?.data?.message
           || err.message
@@ -381,8 +394,8 @@ export default function RecognitionReview({ kind = 'naesin' }) {
     setFileType('');
     setFileError('');
     setFileLoading(false);
-    // 직접 입력 방식은 원본 파일이 없음
-    if (selectedFileId == null) {
+    // 직접 입력 방식은 원본 파일 조회 대상이 아님
+    if (isTextInput || selectedFileId == null) {
       return;
     }
     const fetchOriginalFile = async () => {
@@ -408,10 +421,10 @@ export default function RecognitionReview({ kind = 'naesin' }) {
         ) {
           return;
         }
-        console.error(
-          '원본 파일 조회 실패:',
-          err
-        );
+        console.error('원본 파일 조회 실패', {
+          status: err.response?.status,
+          code: err.code
+        });
         setFileError(
           '원본 파일을 불러오지 못했어요.'
         );
@@ -430,7 +443,7 @@ export default function RecognitionReview({ kind = 'naesin' }) {
         URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [selectedFileId]);
+  }, [selectedFileId, isTextInput]);
   // ========================================
   // 5. 문항 선택
   // ========================================
@@ -548,7 +561,8 @@ export default function RecognitionReview({ kind = 'naesin' }) {
   const handleRetryQuestion = async () => {
     // 1. 재검사 가능 여부 확인
     if (
-      !selectedQuestion
+      isTextInput
+      || !selectedQuestion
       || hasRetryInProgress
       || isEditing
       || savingQuestion
@@ -604,10 +618,10 @@ export default function RecognitionReview({ kind = 'naesin' }) {
       );
     } catch (err) {
       // 8. 재검사 오류 처리
-      console.error(
-        'AI 재검사 실패:',
-        err
-      );
+      console.error('AI 재검사 실패', {
+        status: err.response?.status,
+        code: err.code
+      });
       setRetryError(
         err.response?.data?.message
         || err.response?.data?.detail
@@ -617,10 +631,10 @@ export default function RecognitionReview({ kind = 'naesin' }) {
       try {
         await refreshRecognitionResult();
       } catch (refreshError) {
-        console.error(
-          '최신 인식 결과 조회 실패:',
-          refreshError
-        );
+        console.error('최신 인식 결과 조회 실패', {
+          status: refreshError.response?.status,
+          code: refreshError.code
+        });
         setRetryError(
           '재검사 상태를 확인하지 못했어요. ' +
           '페이지를 새로고침해 주세요.'
@@ -784,10 +798,10 @@ export default function RecognitionReview({ kind = 'naesin' }) {
       try {
         await refreshRecognitionResult();
       } catch (refreshError) {
-        console.error(
-          '최종 확인 상태 조회 실패:',
-          refreshError
-        );
+        console.error('최종 확인 상태 조회 실패', {
+          status: refreshError.response?.status,
+          code: refreshError.code
+        });
       }
       // 팝업에서 오류 메시지를 표시하도록 전달
       throw err;
@@ -845,7 +859,8 @@ export default function RecognitionReview({ kind = 'naesin' }) {
           </p>
           <progress style={{ width: "60%" }} />
           <span className="cm-muted">
-            업로드한 파일에 따라 처리 시간이 달라질 수 있어요.
+            입력한 문제의 양과 내용에 따라
+            처리 시간이 달라질 수 있어요.
           </span>
           <button
             className="cm-btn cm-btn-outline"
@@ -912,8 +927,10 @@ export default function RecognitionReview({ kind = 'naesin' }) {
             }}>
               모든 문항의 최종 확인이 완료되었어요.
               <br />
-              확인 완료된 문항은 수정하거나
-              AI 재검사를 요청할 수 없어요.
+              {isTextInput
+                ? '확인 완료된 문항은 수정할 수 없어요.'
+                : '확인 완료된 문항은 수정하거나 AI 재검사를 요청할 수 없어요.'
+              }
             </div>
           </div>
           )}
@@ -946,9 +963,12 @@ export default function RecognitionReview({ kind = 'naesin' }) {
                   <span className="cm-badge">
                     인식 완료 {questionCount}문제
                   </span>
-                  {' '}
                   모든 문항을 인식했어요.
-                  사진과 답안이 일치하는지 확인해 주세요.
+                  {' '}
+                  {isTextInput
+                    ? '직접 입력한 원본과 인식 결과가 일치하는지 확인해 주세요.'
+                    : '원본 파일과 인식 결과가 일치하는지 확인해 주세요.'
+                  }
                 </>
               )}
             </div>
@@ -1098,9 +1118,14 @@ export default function RecognitionReview({ kind = 'naesin' }) {
                   background: "var(--info-bg)",
                   borderRadius: "12px",
                   minHeight: "280px",
+                  minWidth: 0,
                   display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
+                  alignItems: isTextInput
+                    ? "flex-start"
+                    : "center",
+                  justifyContent: isTextInput
+                    ? "flex-start"
+                    : "center",
                   color: "var(--muted)",
                   overflow: "hidden",
                   padding: "12px"
@@ -1145,12 +1170,78 @@ export default function RecognitionReview({ kind = 'naesin' }) {
                     />
                   )
                 }
-                {/* 직접 입력 */}
-                {!fileLoading
+                {/* 직접 입력 원본 표시 */}
+                {isTextInput && (
+                  <div
+                    style={{
+                      width: "100%",
+                      minWidth: 0,
+                      color: "var(--ink)"
+                    }}
+                  >
+
+                    {/* 원본 영역 제목 */}
+                    <b>직접 입력 원본</b>
+
+                    <div
+                      className="cm-muted"
+                      style={{
+                        fontSize: "12px",
+                        marginTop: "6px",
+                        marginBottom: "12px"
+                      }}
+                    >
+                      처음 입력한 문제와 학생 답안이에요.
+                    </div>
+
+                    {/* 원본 텍스트 */}
+                    <div
+                      style={{
+                        background: "var(--card, #FFFFFF)",
+                        border: "1px solid var(--line)",
+                        borderRadius: "8px",
+                        padding: "14px",
+                        minHeight: "220px",
+                        maxHeight: "550px",
+                        overflowY: "auto",
+                        whiteSpace: "pre-wrap",
+                        overflowWrap: "anywhere",
+                        fontSize: "14px",
+                        lineHeight: 1.8
+                      }}
+                    >
+                      {originalText != null && originalText !== ''
+                        ? originalText
+                        : (
+                          <span className="cm-muted">
+                            저장된 직접 입력 원본이 없어요.
+                            오른쪽의 인식 결과를 확인해 주세요.
+                          </span>
+                        )
+                      }
+                    </div>
+
+                    {/* 원본 보존 안내 */}
+                    <div
+                      className="cm-muted"
+                      style={{
+                        fontSize: "12px",
+                        marginTop: "10px"
+                      }}
+                    >
+                      인식 내용을 수정해도 최초 입력 원본은 변경되지 않아요.
+                    </div>
+
+                  </div>
+                )}
+
+                {/* 원본 파일 정보가 없는 경우 */}
+                {!isTextInput
+                  && !fileLoading
                   && !fileError
                   && selectedFileId == null
                   && (
-                    <span>직접 입력한 문제예요.</span>
+                    <span>원본 파일 정보가 없어요.</span>
                   )
                 }
               </div>
@@ -1177,8 +1268,8 @@ export default function RecognitionReview({ kind = 'naesin' }) {
                 />
               ) : (
                 <> 
-                {/* 문항별 확인 필요 및 AI 재검사 */}
-                {!isConfirmed && (
+                {/* 이미지·PDF 문항별 확인 필요 및 AI 재검사 */}
+                {!isConfirmed && !isTextInput && (
                   <RecognitionRetryPanel
                     question={selectedQuestion}
                     retrying={
@@ -1196,8 +1287,9 @@ export default function RecognitionReview({ kind = 'naesin' }) {
                 )}
                 {/* 직접 입력 문항 확인 필요 안내 */}
                 {!isConfirmed
+                  && isTextInput
                   && selectedQuestion.needsReview
-                  && selectedQuestion.fileId == null
+                  && selectedQuestion.reviewedAt == null
                   && (
                     <div
                       className="cm-card"
@@ -1208,9 +1300,22 @@ export default function RecognitionReview({ kind = 'naesin' }) {
                       }}
                     >
                       <b>확인이 필요해요.</b>
+
                       <div style={{ marginTop: '6px' }}>
                         {selectedQuestion.reviewReason
                           || '문제 및 답안 내용을 확인해 주세요.'}
+                      </div>
+
+                      <div
+                        className="cm-muted"
+                        style={{
+                          marginTop: '8px',
+                          fontSize: '12px',
+                          lineHeight: 1.6
+                        }}
+                      >
+                        직접 입력한 문항은 AI 재검사 대신
+                        상단의 인식 내용 수정 버튼을 이용해 주세요.
                       </div>
                     </div>
                   )
@@ -1482,6 +1587,7 @@ export default function RecognitionReview({ kind = 'naesin' }) {
         && (
           <RecognitionConfirmModal
             questions={questions}
+            inputType={inputType}
             onConfirm={handleConfirmRecognition}
             onClose={() => {
               if (!confirming) {

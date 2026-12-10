@@ -12,11 +12,16 @@ export default function RecognitionConfirmModal({
 
   questions = [],
 
+  inputType = null,
+
   onConfirm,
 
   onClose
 
 }) {
+
+  // 직접 입력 유형 여부
+  const isTextInput = inputType === 'TEXT';
 
   // ========================================
   // 2. 상태 관리
@@ -277,31 +282,21 @@ export default function RecognitionConfirmModal({
 
 
     } catch (err) {
+        // 민감한 요청 데이터 및 인증 정보 출력 방지
+        console.error('인식 결과 최종 확인 실패', {
+          status: err.response?.status,
+          code: err.code
+        });
 
-      console.error(
-
-        '인식 결과 최종 확인 실패:',
-
-        err
-
-      );
-
-
-      setError(
-
-        err.response?.data?.message
-
-        || err.response?.data?.detail
-
-        || '인식 결과를 확인하지 못했어요.'
-
-      );
-
+        setError(
+          err.response?.data?.message
+          || err.response?.data?.detail
+          || err.message
+          || '인식 결과를 확인하지 못했어요.'
+        );
 
     } finally {
-
       setConfirming(false);
-
     }
 
   };
@@ -629,33 +624,21 @@ export default function RecognitionConfirmModal({
 
 
           {/* 최종 확인 정책 안내 */}
-
           <div
-
             className="cm-card"
-
             style={{
-
               background: 'var(--accent-soft)',
-
               border: 'none',
-
               margin: '0 0 16px',
-
               padding: '14px',
-
               fontSize: '13px',
-
               lineHeight: 1.6
-
             }}
-
           >
-
-            최종 확인 이후에는 문제 및 답안을
-
-            수정하거나 AI 재검사를 요청할 수 없어요.
-
+            {isTextInput
+              ? '최종 확인 이후에는 문제 및 답안을 수정할 수 없어요.'
+              : '최종 확인 이후에는 문제 및 답안을 수정하거나 AI 재검사를 요청할 수 없어요.'
+            }
           </div>
 
 
