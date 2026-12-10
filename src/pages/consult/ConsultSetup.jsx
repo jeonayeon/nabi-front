@@ -316,6 +316,7 @@ export default function ConsultSetup() {
       univ: u.univ, major: u.major
     }));
     if(useGoal && pickedUniv.length === 0) { setMsg('목표 학교 · 학과를 하나 이상 체크하거나 [없이 상담]을 골라 주세요'); return; }
+    if (!useGoal && fields.length === 0) { setMsg('없이 상담은 희망 계열을 하나 이상 골라 주세요'); return; }
     setMsg('');
     setStarting(true);
 
