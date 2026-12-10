@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { kaxios } from '../../../config';
+import Modal from '../../../components/common/Modal';
 import { useAtom } from 'jotai/react';
 import { naesinMake1Atom, tokenAtom } from '../../../atoms';
 
@@ -29,6 +30,8 @@ const getToday = () => {
 };
 const TODAY = getToday();
 
+const PLAN_NAME_MAX = 30;   // 플랜 이름 입력 길이 (DB plan.name은 200자)
+
 const subject_list = [
   { code: "KOR",  background: "#d98fa8", chip: "국어" },
   { code: "ENG",  background: "#a99bd6", chip: "영어" },
@@ -37,17 +40,28 @@ const subject_list = [
 
 export default function NaesinPlanerMake() {
   const [token, setToken] = useAtom(tokenAtom)
-  // kaxios().post() 조회하는건 토큰 만들어지면 하기
+  // 진행 중인 플랜 확인: null 확인 중, true 진행 중(만들기 막음), false 만들 수 있음
+  // 첫 화면(Entry)은 진행 중이면 주간 화면을 보여 주지만, 주소를 직접 쳐서 들어오는 경우를 여기서 막는다
+  const [active, setActive] = useState(null)
   useEffect(() => {
     if (!token) return
-    kaxios(token, setToken).post("/naesinPlaner/make")
+    kaxios(token, setToken).get('/naesinPlaner/isActive', { params: { type: 'NAESIN' } })
+      .then(res => setActive(res.data === true))
+      .catch(err => { console.log(err); setActive(false) })   // 확인 실패면 막지 않는다(확정 때 서버가 다시 막음)
+  }, [token])
+
+  // kaxios().post() 조회하는건 토큰 만들어지면 하기
+  // 진행 중인 플랜이 없을 때만 시험 목록을 부른다
+  useEffect(() => {
+    if (!token || active !== false) return
+    kaxios(token, setToken).get("/naesinPlaner/make")
       .then(res => {
         console.log(res.data)
         setExamList(res.data)
       })
       .then(() => setExamStatus('ok'))
       .catch(err => { console.log(err); setExamStatus('fail') })
-  }, [token])
+  }, [token, active])
 
   const navigate = useNavigate();
   const [startInfo, setStartInfo] = useState(false);
@@ -60,6 +74,7 @@ export default function NaesinPlanerMake() {
     ? { ...naesinMake1, planStart: naesinMake1.planStart < TODAY ? TODAY : naesinMake1.planStart }   // 며칠 지났으면 시작일은 오늘로
     : {
         planType:'NAESIN',
+        planName: '',
         subjects: [ ],
         planStart: TODAY,
         planEnd: '',
@@ -96,6 +111,24 @@ export default function NaesinPlanerMake() {
 
     setNaesinMake1(form)
     navigate("/naesinPlaner/make/study")
+  }
+
+  if (active === null) return null
+  if (active) {
+    return (
+      <Modal>
+        <div className="cm-dialog-bg cm-show">
+          <div className="cm-dialog" style={{ maxWidth: '400px' }}>
+            <h3>이미 진행 중인 내신 플랜이 있어요</h3>
+            <p className="cm-sub">내신 플랜은 하나만 진행할 수 있어요. 지금 플랜을 끝낸 뒤에 새로 만들어 주세요.</p>
+            <div className="pl-mfoot">
+              <span style={{ flex: 1 }}></span>
+              <button className="cm-btn cm-primary" autoFocus onClick={() => navigate('/naesinPlaner/week', { replace: true })}>지금 플랜 보기</button>
+            </div>
+          </div>
+        </div>
+      </Modal>
+    )
   }
 
   return (
@@ -141,6 +174,15 @@ export default function NaesinPlanerMake() {
             <div className="cm-stepcircle">4</div>
             <div style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 500 }}>초안 확인</div>
           </div>
+        </div>
+        <div className="cm-card">
+          <div className="cm-section-title">플랜 이름</div>
+          <input className="cm-input" type="text"
+            maxLength={PLAN_NAME_MAX}
+            placeholder={form.planStart ? `비워 두면 '내신 플랜 ${Number(form.planStart.slice(5, 7))}/${Number(form.planStart.slice(8, 10))}'처럼 자동으로 정해요` : '비워 두면 자동으로 정해요'}
+            value={form.planName ?? ''}
+            onChange={e => setForm(p => ({ ...p, planName: e.target.value }))} />
+          <div className="cm-muted" style={{ marginTop: "6px", fontSize: "12px", textAlign: "right" }}>{(form.planName ?? '').length} / {PLAN_NAME_MAX}</div>
         </div>
         <div className="cm-card">
           <div className="cm-section-title">이번 플랜에 넣을 과목</div>

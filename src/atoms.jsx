@@ -58,3 +58,39 @@ export const naesinMake5Atom = atomWithStorage(
   createJSONStorage(() => sessionStorage),
   { getOnInit: true }
 );
+
+// 정시 플랜 만들기 1~5단계 (내신과 저장 키가 겹치지 않게 따로 둔다)
+export const jeongsiMake1Atom = atomWithStorage(
+  'jeongsiMake1',
+  null,
+  createJSONStorage(() => sessionStorage),
+  { getOnInit: true }
+);
+
+export const jeongsiMake2Atom = atomWithStorage(
+  'jeongsiMake2',
+  null,
+  createJSONStorage(() => sessionStorage),
+  { getOnInit: true }
+);
+
+export const jeongsiMake3Atom = atomWithStorage(
+  'jeongsiMake3',
+  null,
+  createJSONStorage(() => sessionStorage),
+  { getOnInit: true }
+);
+
+export const jeongsiMake4Atom = atomWithStorage(
+  'jeongsiMake4',
+  null,
+  createJSONStorage(() => sessionStorage),
+  { getOnInit: true }
+);
+
+export const jeongsiMake5Atom = atomWithStorage(
+  'jeongsiMake5',
+  null,
+  createJSONStorage(() => sessionStorage),
+  { getOnInit: true }
+);

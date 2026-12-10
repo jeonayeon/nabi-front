@@ -356,7 +356,9 @@ export default function NaesinPlanerMakeTime() {
                 </span>
               </div>
               <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", marginBottom: "12px" }}>
-                <input defaultChecked type="checkbox" />
+                {/* 체크 상태만 저장해 확정 때 appliedData.goalGrade로 보낸다. 비율 계산에는 아직 쓰지 않는다 (TODO: 반영 방법 정해지면) */}
+                <input type="checkbox" checked={cur.goalGrade !== false}
+                  onChange={e => setNaesinMake3(prev => ({ ...synced(prev), goalGrade: e.target.checked }))} />
                 <span>목표 등급 반영</span>
               </label>
               {rows.map(({ code, pct }) => {

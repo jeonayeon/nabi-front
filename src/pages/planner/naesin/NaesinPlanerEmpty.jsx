@@ -118,7 +118,7 @@ export default function NaesinPlanerEmpty() {
           {pastPlanList.map((p) => (
             <div key={p.planId} className="cm-ritem pl-pastrow" onClick={() => navigate(`/naesinPlaner/past/${p.planId}`)}>
               <span>
-                <span className="cm-badge">끝남</span>
+                <span className="cm-badge">종료</span>
                 {' '}
                 <b>{p.name}</b>
                 <span className="cm-muted">{' '}· {p.startDate} ~ {p.endDate}</span>

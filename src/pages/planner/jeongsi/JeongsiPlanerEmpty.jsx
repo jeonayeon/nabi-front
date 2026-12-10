@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../../components/common/Modal';
+import { useAtom } from 'jotai';
+import { tokenAtom } from '../../../atoms';
+import { kaxios } from '../../../config';
 
 /**
  * 정시 플랜 없음 빈 화면 + 지난 플랜 목록 (1번)
@@ -54,6 +57,20 @@ function GuideModal({ onClose }) {
 export default function JeongsiPlanerEmpty() {
   const navigate = useNavigate();
   const [modal, setModal] = useState(null); // 열린 팝업 이름
+  const [token, setToken] = useAtom(tokenAtom);
+  const [pastPlanList, setPastPlanList] = useState([]);
+  
+  useEffect(()=>{
+    if(token==null) return;
+    kaxios(token, setToken).get("/jeongsiPlaner/pastPlan")
+      .then(res=>{
+        console.log(res)
+        setPastPlanList(res.data)
+      })
+      .catch(err=>{
+        console.log(err)
+      })
+  },[token])
   return (
     <>
       <div className="cm-theme-jeongsi">
@@ -91,38 +108,27 @@ export default function JeongsiPlanerEmpty() {
         </div>
         <div className="cm-flex-between" style={{ marginTop: "22px" }}>
           <div className="cm-section-title" style={{ margin: "0" }}>
-            지난 플랜{' '}
-            <span className="cm-muted" style={{ fontWeight: 500 }}>2개</span>
+            종료된 플랜{' '}
+            <span className="cm-muted" style={{ fontWeight: 500 }}>{pastPlanList?.length}개</span>
           </div>
           <span className="cm-muted" style={{ fontSize: "12.5px" }}>끝난 플랜은 읽기만 할 수 있어요</span>
         </div>
         <div className="cm-card" style={{ padding: "6px 22px", marginTop: "10px" }}>
-          <div className="cm-ritem pl-pastrow" onClick={() => navigate('/jeongsiPlaner/past/1')}>
-            <span>
-              <span className="cm-badge">끝남</span>
+          {pastPlanList.length === 0 && <div className="cm-muted" style={{ padding: "16px 0" }}>끝난 플랜이 아직 없어요.</div>}
+          {pastPlanList.map((p) => (
+            <div key={p.planId} className="cm-ritem pl-pastrow" onClick={() => navigate(`/jeongsiPlaner/past/${p.planId}`)}>
+              <span>
+                <span className="cm-badge">종료</span>
+                {' '}
+                <b>{p.name}</b>
+                <span className="cm-muted">{' '}· {p.startDate} ~ {p.endDate}</span>
+              </span>
               {' '}
-              <b>1학기 기말고사까지</b>
-              <span className="cm-muted">{' '}· 8.19 ~ 10.17</span>
-            </span>
-            {' '}
-            <span style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <span className="cm-muted" style={{ fontSize: "12.5px" }}>체크율 81%</span>
-              <button className="cm-btn cm-sm cm-btn-outline">보기</button>
-            </span>
-          </div>
-          <div className="cm-ritem pl-pastrow" onClick={() => navigate('/jeongsiPlaner/past/1')}>
-            <span>
-              <span className="cm-badge">끝남</span>
-              {' '}
-              <b>1학기 중간고사까지</b>
-              <span className="cm-muted">{' '}· 6.1 ~ 7.19</span>
-            </span>
-            {' '}
-            <span style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <span className="cm-muted" style={{ fontSize: "12.5px" }}>체크율 74%</span>
-              <button className="cm-btn cm-sm cm-btn-outline">보기</button>
-            </span>
-          </div>
+              <span style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <button className="cm-btn cm-sm cm-btn-outline">보기</button>
+              </span>
+            </div>
+          ))}
         </div>
       </div>
       {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}

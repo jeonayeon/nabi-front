@@ -1,10 +1,13 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useAtom } from 'jotai';
 import Modal from '../../../components/common/Modal';
+import { tokenAtom } from '../../../atoms';
+import { kaxios } from '../../../config';
 
 /**
  * 정시 할 일 상세 (4번)
- * URL: /jeongsiPlaner/study/detail/:studyDayId
+ * URL: /jeongsiPlaner/study/detail/:studyId
  * 정의서: 준수_통합 플래너_v16 탭
  * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
@@ -34,7 +37,7 @@ const DAY_LIST = [
     text2: "· 영단어 50개 암기",
     desc: "20분",
   },
-  { cur: true, borderLeftColor: "#d98fa8", to: null, color: "#b5577a", text: "국어", text2: "· 비문학 추론 개념 + 점검 (1/3)", desc: "40분" },
+  { cur: true, borderLeftColor: "#d98fa8", to: null, color: "#b5577a", text: "국어", text2: "· 비문학 추론 개념 + 점검", desc: "40분" },
 ];
 const CHIP_LIST = [
   { on: false, chip: "채점 오류" },
@@ -81,7 +84,7 @@ function DayModal2({ onClose }) {
           <h3>이 할 일을 플랜에서 뺄까요?</h3>
           <p className="cm-sub">
             <span style={{ color: "#b5577a", fontWeight: 650 }}>국어</span>
-            {' '}· 비문학 추론 개념 + 점검 (1/3) · 11/16 (월)
+            {' '}· 비문학 추론 개념 + 점검 · 11/16 (월)
           </p>
           <div className="pl-note" style={{ lineHeight: 1.8, color: "var(--ink)", margin: "0" }}>
             · 오늘의 할 일과 주간 보기에서 사라져요
@@ -142,6 +145,24 @@ function ReportModal({ onClose }) {
 export default function JeongsiPlanerTodoDetail() {
   const navigate = useNavigate();
   const [modal, setModal] = useState(null); // 열린 팝업 이름
+  const { studyId } = useParams();
+  const [token, setToken] = useAtom(tokenAtom);
+  const [detail, setDetail] = useState(null); // 할 일 상세 조회 결과
+
+  // 할 일 상세 조회: 지금은 콘솔에만 찍음 (화면 연결 전)
+  useEffect(() => {
+    if (!token) return;
+    kaxios(token, setToken)
+      .get("/jeongsiPlaner/study/detail", { params: { studyId } })
+      .then((res) => {
+        console.log("todoDetail", res.data);
+        setDetail(res.data);
+      })
+      .catch((err) => {
+        console.log(err);
+      });
+  }, [token, studyId]);
+
   return (
     <>
       <div className="cm-theme-jeongsi">
@@ -164,7 +185,7 @@ export default function JeongsiPlanerTodoDetail() {
                 <span className="dt-box cm-on">✓</span>
                 <h2>
                   <span style={{ color: "#b5577a" }}>국어</span>
-                  {' '}· 비문학 추론 개념 + 점검 (1/3)
+                  {' '}· 비문학 추론 개념 + 점검
                 </h2>
               </div>
               <div className="dt-meta">
@@ -172,7 +193,6 @@ export default function JeongsiPlanerTodoDetail() {
                 <span>11/16 (월)</span>
                 <span>3월 학평까지</span>
               </div>
-              <div className="cm-muted" style={{ fontSize: "12.5px", marginTop: "6px" }}>같은 할 일을 3번에 나눠 해요 · 11/16 · 11/18 · 11/19</div>
             </div>
             <div className="cm-card">
               <div className="cm-flex-between">
