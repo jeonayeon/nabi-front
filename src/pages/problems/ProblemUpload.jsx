@@ -1,5 +1,5 @@
 import { useState, useId, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
 import axiosInstance from '../../api/axiosInstance';
 
@@ -99,6 +99,8 @@ export default function ProblemUpload({ kind = 'naesin' }) {
   // URL에서 학습 ID 가져오기
   const { studyDayId } = useParams();
 
+  const location = useLocation();
+
   // 파일 선택 input 참조
   const fileInputId = useId();
 
@@ -106,7 +108,21 @@ export default function ProblemUpload({ kind = 'naesin' }) {
   const [modal, setModal] = useState(null);
 
   // 선택한 과목
-  const [subjectCode, setSubjectCode] = useState("MATH");
+  const [subjectCode, setSubjectCode] = useState(() => {
+
+  const requestedSubject = location.state?.subjectCode;
+
+    if (
+      kind !== 'general' &&
+      String(location.state?.studyId) === String(studyDayId) &&
+      ['KOR', 'ENG', 'MATH'].includes(requestedSubject)
+    ) {
+      return requestedSubject;
+    }
+
+    return 'MATH';
+
+  });
 
   // 선택한 파일 목록
   const [files, setFiles] = useState([]);
