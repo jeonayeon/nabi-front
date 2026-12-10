@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
+import WrongNoteRetryModal from '../../components/common/WrongNoteRetryModal';
 import ProblemHead, { problemUrl } from './ProblemHead';
 import { getGradingResult } from '../../api/gradingApi';
 
@@ -181,6 +182,7 @@ export default function GradingResult({ kind = 'naesin' }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadCount, setReloadCount] = useState(0);
+  const [selectedWrongNoteId, setSelectedWrongNoteId] = useState(null);
 
   // ========================================
   // 5-2. 실제 채점 결과 조회
@@ -290,11 +292,13 @@ export default function GradingResult({ kind = 'naesin' }) {
     LEARNING_TYPE_NAMES[gradingResult?.learningType]
     ?? '문제풀이';
 
-  // 상세 화면은 아직 더미 데이터이므로 연동 전까지 비활성화
+  // 문항 상세 화면 활성화
   const detailEnabled = true;
 
-  // 오답노트 자동 저장 기능 구현 전까지 비활성화
-  const wrongNoteEnabled = false;
+  // 자동 저장된 오답노트 존재 여부
+  const wrongNoteEnabled = wrongQuestions.some(
+    question => question.wrongNoteId != null
+  );
 
   // ========================================
   // 5-4. 결과 다시 조회
@@ -334,17 +338,51 @@ export default function GradingResult({ kind = 'naesin' }) {
   // ========================================
   // 5-7. 오답 재풀이
   // ========================================
+
   const retryableQuestions = wrongQuestions.filter(
-    (question) => question.canRetry === true
+    question =>
+      question.canRetry === true
+      && question.wrongNoteId != null
+      && question.resolved !== true
+      && (question.retryCount ?? 0)
+        < (question.maxRetryCount ?? 3)
   );
 
-  const canRetry =
-    detailEnabled && retryableQuestions.length > 0;
+  // 재풀이 가능한 문항 존재 여부
+  const canRetry = retryableQuestions.length > 0;
 
+  // 재풀이로 해결한 문항 수
+  const resolvedCount = wrongQuestions.filter(
+    question => question.resolved === true
+  ).length;
+
+  // 재풀이 팝업 열기
   const handleRetryWrongQuestions = () => {
+
     if (!canRetry) return;
 
-    handleQuestionDetail(retryableQuestions[0]);
+    setSelectedWrongNoteId(
+      retryableQuestions[0].wrongNoteId
+    );
+
+    setModal('RetryModal');
+  };
+
+  // 재풀이 팝업 닫기
+  const handleCloseRetryModal = () => {
+
+    setModal(null);
+    setSelectedWrongNoteId(null);
+
+  };
+
+  // 오답노트 페이지 이동
+  const handleGoWrongNote = () => {
+
+    if (!wrongNoteEnabled) return;
+
+    navigate('/records/wrong-notes');
+
   };
 
   // ========================================
@@ -463,7 +501,7 @@ export default function GradingResult({ kind = 'naesin' }) {
               className="cm-col cm-stat-hl"
               style={{ flex: 1.3, minWidth: '180px' }}
             >
-              <div className="cm-muted">정답률</div>
+              <div className="cm-muted">최초 채점 정답률</div>
               <div className="cm-number">{accuracy}</div>
 
               <div className="cm-muted">
@@ -485,7 +523,7 @@ export default function GradingResult({ kind = 'naesin' }) {
               style={{ minWidth: '180px' }}
             >
               <div className="cm-muted">
-                오답 · 재풀이 대상
+                최초 채점 오답
               </div>
 
               <div
@@ -497,9 +535,30 @@ export default function GradingResult({ kind = 'naesin' }) {
 
               <div className="cm-muted">
                 {incorrectCount > 0
-                  ? '오답은 3회 재풀이 후 정답과 해설을 확인할 수 있어요.'
+                  ? '정답과 해설을 바로 확인하고 다시 풀 수 있어요.'
                   : '틀린 문제가 없어요!'}
               </div>
+
+              {incorrectCount > 0 && (
+                <div
+                  style={{
+                    marginTop: '10px',
+                    fontSize: '13px'
+                  }}
+                >
+
+                  <span style={{ color: 'var(--good)' }}>
+                    해결 {resolvedCount}문제
+                  </span>
+
+                  {' · '}
+
+                  <span className="cm-muted">
+                    재풀이 가능 {retryableQuestions.length}문제
+                  </span>
+
+                </div>
+              )}
             </div>
           </div>
 
@@ -596,6 +655,21 @@ export default function GradingResult({ kind = 'naesin' }) {
                     >
                       {display.text}
                     </div>
+                    {/* 재풀이 해결 상태 */}
+                    {question.isCorrect === false
+                      && question.resolved === true && (
+
+                        <div
+                          style={{
+                            color: 'var(--good)',
+                            fontSize: '11px',
+                            marginTop: '4px'
+                          }}
+                        >
+                          해결 완료
+                        </div>
+
+                      )}
                   </button>
                 );
               })}
@@ -656,20 +730,35 @@ export default function GradingResult({ kind = 'naesin' }) {
             {incorrectCount > 0 && (
               <>
                 <button
+                  type="button"
                   className="cm-btn cm-btn-outline"
                   disabled={!wrongNoteEnabled}
-                  title="오답노트 저장 기능 준비 중"
+                  onClick={handleGoWrongNote}
+                  title={
+                    wrongNoteEnabled
+                      ? '자동 저장된 오답노트 확인'
+                      : '연결된 오답노트가 없어요.'
+                  }
                 >
-                  오답노트에 저장하고 마치기
+                  오답노트 바로가기
                 </button>
 
                 <button
+                  type="button"
                   className="cm-btn cm-primary"
                   onClick={handleRetryWrongQuestions}
                   disabled={!canRetry}
-                  title="오답 재풀이 기능 준비 중"
+                  title={
+                    canRetry
+                      ? '틀린 문제 다시 풀기'
+                      : '재풀이 가능한 문항이 없어요.'
+                  }
                 >
-                  틀린 문제 다시 풀기 →
+
+                  {canRetry
+                    ? '틀린 문제 다시 풀기 →'
+                    : '재풀이 가능 문항 없음'}
+
                 </button>
               </>
             )}
@@ -684,7 +773,9 @@ export default function GradingResult({ kind = 'naesin' }) {
                 marginTop: '8px',
               }}
             >
-              오답노트 저장 및 재풀이 기능은 준비 중이에요.
+              {wrongNoteEnabled
+                ? '틀린 문제는 오답노트에 자동으로 저장돼요.'
+                : '연결된 오답노트가 없어요.'}
             </p>
           )}
         </>
@@ -694,6 +785,24 @@ export default function GradingResult({ kind = 'naesin' }) {
       {modal === 'GuideModal' && (
         <GuideModal onClose={() => setModal(null)} />
       )}
+
+      {/* 오답노트 재풀이 팝업 */}
+      {modal === 'RetryModal'
+        && selectedWrongNoteId && (
+
+          <WrongNoteRetryModal
+
+            key={`retry-${selectedWrongNoteId}`}
+
+            wrongNoteId={selectedWrongNoteId}
+
+            onClose={handleCloseRetryModal}
+
+            onUpdated={handleReload}
+
+          />
+
+        )}
     </>
   );
 }
