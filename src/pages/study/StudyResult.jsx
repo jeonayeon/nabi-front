@@ -4,7 +4,7 @@ import Modal from '../../components/common/Modal';
 
 /**
  * 학습 3단계 · 채점 결과 (21번)
- * URL: /study/result/:studyDayId
+ * URL: /study/result/:studyId
  * 정의서: 준수_학습 진행_v16 탭
  * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */

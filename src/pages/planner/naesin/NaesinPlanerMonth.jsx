@@ -549,7 +549,7 @@ function PastPlansModal({ onClose }) {
           <p className="cm-sub">끝난 플랜은 읽기만 할 수 있어요.</p>
           <div className="cm-ritem pl-pastrow" onClick={onClose}>
             <span>
-              <span className="cm-badge">끝남</span>
+              <span className="cm-badge">종료</span>
               {' '}
               <b>1학기 기말고사까지</b>
               <span className="cm-muted">{' '}· 8.19 ~ 10.17</span>
@@ -562,7 +562,7 @@ function PastPlansModal({ onClose }) {
           </div>
           <div className="cm-ritem pl-pastrow" onClick={onClose}>
             <span>
-              <span className="cm-badge">끝남</span>
+              <span className="cm-badge">종료</span>
               {' '}
               <b>1학기 중간고사까지</b>
               <span className="cm-muted">{' '}· 6.1 ~ 7.19</span>

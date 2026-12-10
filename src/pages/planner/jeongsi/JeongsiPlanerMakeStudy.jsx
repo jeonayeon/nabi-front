@@ -1,5 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Modal from '../../../components/common/Modal';
+import { jeongsiMake1Atom, jeongsiMake2Atom, tokenAtom } from '../../../atoms';
+import { useAtom } from 'jotai/react';
+import { useNavigate } from 'react-router-dom';
+import { kaxios } from '../../../config';
+
 
 /**
  * 정시 플랜 만들기 2단계 · 내가 하는 학습 (9번)
@@ -9,45 +14,7 @@ import Modal from '../../../components/common/Modal';
  */
 
 /* ---------- 더미 데이터 ---------- */
-const SUBTAB_LIST = [
-  { on: true, background: "#d98fa8", subtab: "국어" },
-  { on: false, background: "#a99bd6", subtab: "영어" },
-  { on: false, background: "#8aa3d9", subtab: "수학" },
-];
-const CHIP_LIST = [
-  { chip: "+ 수능특강 독서" },
-  { chip: "+ 마더텅 국어 기출" },
-  { chip: "+ 비문학 인강" },
-];
-const CARD_LIST = [
-  {
-    background: "#d98fa8",
-    title: "국어",
-    title2: "수능특강 문학",
-    text: "p.60~ (12/31까지)",
-    title3: "메가 비문학 추론 인강",
-    text2: "월·수·금 1시간",
-    text3: "비문학 지문 하루 1개 · 학교 문학 숙제 주 1회",
-  },
-  {
-    background: "#a99bd6",
-    title: "영어",
-    title2: "수능완성 영어 (EBS)",
-    text: "3강~ (2/10까지)",
-    title3: "대성 영어 구문 인강",
-    text2: "화·목 1시간",
-    text3: "영단어 50개 암기 매일 · 모의고사 기출 주 2회",
-  },
-  {
-    background: "#8aa3d9",
-    title: "수학",
-    title2: "수능특강 수학Ⅰ",
-    text: "1강~ (1/31까지)",
-    title3: "메가스터디 수학Ⅰ 인강",
-    text2: "화·목 1시간 30분",
-    text3: "오답 정리 주 1회 · 학교 수학 숙제",
-  },
-];
+const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일']
 const STEPS_LIST = [
   { no: "1", title: "기간 · 범위 넣기", desc: "시험 날짜와 범위, 공부할 교재를 넣어요." },
   { no: "2", title: "AI 정리 확인", desc: "AI가 나눈 할 일을 확인하고 고쳐요." },
@@ -94,60 +61,304 @@ function GuideModal({ onClose }) {
   );
 }
 
-/* 팝업: ✕ 교재 목차 사진을 올려 주세요 교재 목차, 인강 강의 목록을 찍은 사 */
-function PhotoModal({ onClose }) {
+/* 팝업: ✕ 시험 범위 · 교재 목차 사진을 올려 주세요 교재 목차나 시험 범위표 */
+
+
+const TOC_REASON = {
+  BLURRY: '글자가 흐려서 읽지 못했어요. 더 또렷하게 찍어 주세요.',
+  CUT_OFF: '목차가 잘려서 읽지 못했어요. 한 장에 다 보이게 찍어 주세요.',
+  NOT_TOC: '목차로 보이지 않는 사진이에요. 목차 부분을 찍어 주세요.',
+  OTHER: '사진을 읽지 못했어요. 다시 찍어서 올려 주세요.',
+}
+
+// 브라우저 기본 alert/confirm 대신 쓰는 안내·확인 팝업
+// dialog = { title?, message, confirmLabel?, danger?, onConfirm? }  onConfirm이 있으면 [취소]/[확인] 두 버튼, 없으면 [확인] 하나
+function AppDialog({ dialog, onClose }) {
+  if (!dialog) return null
+  const isConfirm = typeof dialog.onConfirm === 'function'
   return (
     <Modal>
-      <div className="cm-dialog-bg cm-theme-jeongsi cm-show cm-modal-view">
+      <div className="cm-dialog-bg cm-show" style={{ zIndex: 3000 }} onClick={onClose}>
+        <div className="cm-dialog" style={{ maxWidth: '400px' }} onClick={e => e.stopPropagation()}>
+          {dialog.title && <h3>{dialog.title}</h3>}
+          <p className="cm-sub" style={{ whiteSpace: 'pre-line', margin: dialog.title ? undefined : 0 }}>{dialog.message}</p>
+          <div className="pl-mfoot">
+            <span style={{ flex: 1 }}></span>
+            {isConfirm && <button className="cm-btn cm-btn-outline" onClick={onClose}>취소</button>}
+            <button className="cm-btn cm-primary" autoFocus
+              style={dialog.danger ? { background: 'var(--bad, #d9534f)', borderColor: 'var(--bad, #d9534f)' } : undefined}
+              onClick={() => { onClose(); if (isConfirm) dialog.onConfirm() }}>
+              {dialog.confirmLabel ?? '확인'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, error }) {
+  const isRow = !!target   // 줄에서 열었으면 그 줄의 교재 목차만 받음
+  const [files, setFiles] = useState([])
+  const [urls, setUrls] = useState([])   // 미리보기 주소 (files와 같은 순서)
+
+  // 사진이 바뀔 때마다 미리보기 주소를 만들고, 정리할 때 메모리에서 풀어 줌
+  useEffect(() => {
+    const next = files.map(f => URL.createObjectURL(f))
+    setUrls(next)
+    return () => next.forEach(u => URL.revokeObjectURL(u))
+  }, [files])
+
+  const removeFile = (idx) => setFiles(prev => prev.filter((_, i) => i !== idx))
+
+  // 고칠 수 있는 목차 초안. 이미 저장한 목차가 있으면 그것으로 시작하고, 없으면 null(아직 안 읽음)
+  const [draft, setDraft] = useState(row?.toc?.units ?? null)
+  const [editing, setEditing] = useState(false)   // false: 깔끔한 보기, true: 고치기
+  const [dlg, setDlg] = useState(null)   // 안내·확인 팝업
+  const [meta, setMeta] = useState({ unitKind: row?.toc?.unitKind ?? null, lectureCount: row?.toc?.lectureCount ?? null })
+
+  // AI가 새로 읽어 오면 그 결과로 초안을 바꿈
+  useEffect(() => {
+    if (result?.readable) {
+      setDraft((result.units ?? []).map(u => ({ ...u, level: u.level ?? 1 })))
+      setMeta({ unitKind: result.unitKind ?? null, lectureCount: result.lectureCount ?? null })
+      setEditing(false)
+    }
+  }, [result])
+
+  const updateUnit = (i, field, value) =>
+    setDraft(prev => prev.map((u, idx) => idx === i ? { ...u, [field]: value } : u))
+  const removeUnit = (i) => setDraft(prev => prev.filter((_, idx) => idx !== i))
+  // i번째 줄 바로 아래에 빈 줄을 끼워 넣음 (끝에 붙이기는 addUnit)
+  const insertUnitAfter = (i) => {
+    setDraft(prev => [...prev.slice(0, i + 1), { name: '', level: prev[i]?.level ?? 1, from: null, to: null, _fresh: true }, ...prev.slice(i + 1)])
+    setFocusIdx(i + 1)
+  }
+  const addUnit = () => {
+    setDraft(prev => [...(prev ?? []), { name: '', level: 1, from: null, to: null, _fresh: true }])
+    setFocusIdx(draft?.length ?? 0)
+  }
+  const namedCount = (draft ?? []).filter(u => (u.name ?? '').trim() !== '').length   // 이름 빈 줄은 줄 수에서 뺌
+  // 고치기를 끝낼 때 이름이 빈 줄은 버림
+  const finishEditing = () => { setDraft(prev => prev.filter(u => (u.name ?? '').trim() !== '')); setEditing(false) }
+
+  // 엔터로 새 줄을 만들면 그 줄의 이름 칸으로 커서를 옮김 (줄 key가 순서라서 autoFocus는 못 씀)
+  const inputRefs = useRef([])
+  const pageRefs = useRef([])   // 쪽 칸
+  const [focusIdx, setFocusIdx] = useState(null)
+  useEffect(() => {
+    if (focusIdx == null) return
+    inputRefs.current[focusIdx]?.focus()
+    setFocusIdx(null)
+  }, [focusIdx, draft])
+  return (
+    <>
+    <Modal>
+      <div className="cm-dialog-bg cm-show cm-modal-view">
         <div className="cm-dialog pl-wide cm-modal-view-body">
           <span className="cm-modal-close" onClick={onClose}>✕</span>
-          <h3>교재 목차 사진을 올려 주세요</h3>
-          <p className="cm-sub">교재 목차, 인강 강의 목록을 찍은 사진이면 돼요. AI가 항목 이름과 위치를 읽어서 이번 플랜 진도 칸을 채워 줘요. 안 올려도 플랜은 만들어져요.</p>
-          <div className="pl-lbl">어떤 교재의 목차인가요?</div>
-          <div className="pl-chips" style={{ marginBottom: "8px" }}>
-            {CHIP_LIST_M.map((it, i) => (
-              <span key={i} className={`pl-chip${it.on ? ' cm-on' : ''}`}>
-                <span className="cm-dot" style={{ background: it.background }}></span>
-                {it.chip}
-              </span>
-            ))}
-          </div>
-          <div style={{ display: "flex", gap: "8px" }}>
-            <select className="cm-input" style={{ flex: 1 }} defaultValue="0">
-              <option value="0">수능특강 문학</option>
-              <option value="1">메가 비문학 추론 인강</option>
-              <option value="-1">+ 새 교재로 넣기</option>
-            </select>
-          </div>
-          <div className="pl-lbl">
-            올린 사진{' '}
-            <span className="cm-muted" style={{ fontWeight: 500 }}>0장 · 한 번에 최대 10장</span>
-          </div>
-          <label className="pl-drop">
-            <input accept="image/*" multiple style={{ display: "none" }} type="file" />
+          <h3>{isRow ? '교재 목차' : '진도 목록'}</h3>
+          <p className="cm-sub">
+            {isRow
+              ? `${row?.title || '이 교재'}의 목차를 직접 적거나, 사진을 올려 AI가 읽게 할 수 있어요. 학습 제안은 이 목차의 단원 이름을 바탕으로 만들어져요. 목차가 없으면 플랜은 만들어지지만 학습 제안은 만들어지지 않아요.`
+              : '교재 목차나 인강 강의 목록을 찍은 사진이면 돼요. AI가 과목별 항목 이름과 쪽수를 읽어 두면 플랜을 짤 때 참고해요. 안 올려도 플랜은 만들어져요.'}
+          </p>
+          {!draft && (
+            <div style={{ marginTop: '4px', border: '1px dashed var(--line, #ccc)', borderRadius: '10px', padding: '22px 14px', textAlign: 'center' }}>
+              <div className="cm-muted" style={{ fontSize: '13px', marginBottom: '10px' }}>아직 목차가 없어요</div>
+              <button className="cm-btn cm-primary"
+                onClick={() => { setDraft([{ name: '', level: 1, from: null, to: null, _fresh: true }]); setEditing(true); setFocusIdx(0) }}>목차 직접 적기</button>
+            </div>
+          )}
+          {draft && (
+            <div style={{ marginTop: '4px' }}>
+              <div className="cm-flex-between" style={{ marginBottom: '6px' }}>
+                <div className="pl-lbl" style={{ margin: 0 }}>
+                  {result?.readable ? '읽은 목차' : '목차'}{' '}
+                  <span className="cm-muted" style={{ fontWeight: 500 }}>
+                    {namedCount}줄{meta.lectureCount ? ` · 총 ${meta.lectureCount}강` : ''}
+                  </span>
+                </div>
+                <span style={{ display: 'flex', gap: '14px' }}>
+                  {draft.length > 0 && (
+                    <span className="cm-small-link" style={{ color: 'var(--bad)', cursor: 'pointer' }}
+                      onClick={() => setDlg({ title: '목차를 모두 지울까요?', message: '저장을 눌러야 반영돼요.', confirmLabel: '모두 지우기', danger: true,
+                        onConfirm: () => { setDraft([]); setEditing(false) } })}>전체 삭제</span>
+                  )}
+                  <span className="cm-small-link" style={{ cursor: 'pointer' }} onClick={() => (editing ? finishEditing() : setEditing(true))}>{editing ? '고치기 끝' : '고치기'}</span>
+                </span>
+              </div>
+              <div style={{ maxHeight: '340px', overflowY: 'auto', border: '1px solid var(--line, #ddd)', borderRadius: '10px', padding: '4px 14px' }}>
+                {namedCount === 0 && !editing && (
+                  <div className="cm-muted" style={{ padding: '14px 0', textAlign: 'center', fontSize: '13px' }}>목차가 비었어요</div>
+                )}
+                {draft.map((u, idx) => (
+                  editing ? (
+                    <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 6px', margin: '0 -6px', borderRadius: '8px',
+                      background: u._fresh ? 'var(--accent-soft, #eaf4ee)' : 'transparent' }}>
+                      <input className="cm-input" style={{ flex: 1, padding: '5px 9px' }} autoFocus={!!u._fresh}
+                        ref={el => { inputRefs.current[idx] = el }}
+                        placeholder={u._fresh ? '이름 → 엔터 → 쪽 → 엔터 하면 다음 줄이 생겨요' : ''}
+                        value={u.name ?? ''} onChange={e => updateUnit(idx, 'name', e.target.value)}
+                        onKeyDown={e => {
+                          if (e.key !== 'Enter' || e.nativeEvent.isComposing) return   // 한글 조합 중 엔터는 무시
+                          e.preventDefault()
+                          if ((u.name ?? '').trim() !== '') pageRefs.current[idx]?.focus()   // 이름 다음은 쪽 칸
+                        }} />
+                      <input className="cm-input" style={{ width: '68px', flex: 'none', padding: '5px 9px' }} type="number" placeholder="쪽"
+                        ref={el => { pageRefs.current[idx] = el }}
+                        value={u.from ?? ''} onChange={e => updateUnit(idx, 'from', e.target.value === '' ? null : Number(e.target.value))}
+                        onKeyDown={e => {
+                          if (e.key !== 'Enter') return
+                          e.preventDefault()
+                          if ((u.name ?? '').trim() !== '') insertUnitAfter(idx)   // 쪽까지 적고 엔터 → 아래에 새 줄
+                        }} />
+                      <span onClick={() => insertUnitAfter(idx)} className="cm-small-link" style={{ whiteSpace: 'nowrap', fontSize: '12px' }}>↓ 아래에 줄 추가</span>
+                      <span onClick={() => removeUnit(idx)} className="cm-small-link" style={{ color: 'var(--bad)', whiteSpace: 'nowrap', fontSize: '12px' }}>삭제</span>
+                    </div>
+                  ) : (u.name ?? '').trim() === '' ? null : (
+                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', padding: '7px 0', fontSize: '13.5px',
+                      borderBottom: idx === draft.length - 1 ? 'none' : '1px solid var(--line, #eee)' }}>
+                      <span style={{ fontWeight: u.from == null ? 700 : 400 }}>{u.name}</span>
+                      <span className="cm-muted" style={{ flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{u.from != null ? `p.${u.from}` : ''}</span>
+                    </div>
+                  )
+                ))}
+              </div>
+              {editing && (
+                <span className="pl-chip" style={{ marginTop: '8px', display: 'inline-block' }} onClick={addUnit}>+ 맨 끝에 줄 추가</span>
+              )}
+              {result?.uncertainNotes?.length > 0 && (
+                <div className="cm-muted" style={{ fontSize: '12px', marginTop: '8px' }}>
+                  AI가 확실하지 않다고 한 부분 · {result.uncertainNotes.join(' / ')}
+                </div>
+              )}
+            </div>
+          )}
+          <div style={{ marginTop: '20px', paddingTop: '14px', borderTop: '1px solid var(--line, #eee)' }}>
+            <div className="pl-lbl">
+              사진으로 불러오기 <span className="cm-muted" style={{ fontWeight: 500 }}>(선택) · {files.length}장 · 한 번에 최대 10장</span>
+            </div>
+          <label className="pl-drop" style={{ padding: '14px' }}>
+            <input accept="image/*" multiple style={{ display: "none" }} type="file" 
+                onChange={e => {
+                  const picked = Array.from(e.target.files)
+                  e.target.value = ''   // 같은 사진을 다시 골라도 onChange가 불리도록 비워 둠
+                  if (files.length + picked.length > 10 || picked.some(f => f.size > 10 * 1024 * 1024)) {
+                    setDlg({ message: '사진은 최대 10장, 장당 10MB까지 올릴 수 있어요' })
+                    return
+                  }
+                  setFiles(prev => [...prev, ...picked])   // 덮어쓰지 않고 뒤에 붙임
+                }}/>
             {' '}
             <b>사진을 끌어다 놓거나 [사진 고르기]를 눌러 주세요</b>
             <span className="cm-muted" style={{ fontSize: "12px" }}>JPG · PNG · 장당 10MB까지 · 휴대폰에서는 바로 찍을 수 있어요</span>
             {' '}
             <span className="cm-btn cm-sm cm-btn-outline" style={{ marginTop: "6px" }}>사진 고르기</span>
           </label>
-          <div style={{ marginTop: "8px" }}>
-            <span className="cm-small-link" style={{ fontSize: "12.5px", color: "var(--muted)" }}>사진이 없으면 예시 사진으로 해 보기</span>
+          {files.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
+              {urls.map((u, idx) => (
+                <div key={idx} style={{ position: 'relative', width: '84px', height: '112px', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--line, #ddd)' }}>
+                  <img src={u} alt={`${idx + 1}번째 사진`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <span style={{ position: 'absolute', left: '4px', top: '4px', background: 'rgba(0,0,0,.6)', color: '#fff', fontSize: '11px', padding: '1px 6px', borderRadius: '10px' }}>{idx + 1}</span>
+                  <span onClick={() => removeFile(idx)}
+                    style={{ position: 'absolute', right: '4px', top: '4px', background: 'rgba(0,0,0,.6)', color: '#fff', fontSize: '11px', width: '18px', height: '18px', lineHeight: '18px', textAlign: 'center', borderRadius: '50%', cursor: 'pointer' }}>✕</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {files.length > 1 && (
+            <div className="cm-muted" style={{ fontSize: '12px', marginTop: '6px' }}>번호 순서대로 한 권의 목차로 이어서 읽어요</div>
+          )}
+          {loading && <div className="pl-ok" style={{ marginTop: '12px' }}>AI가 목차를 읽는 중이에요… 잠시만 기다려 주세요</div>}
+          {error && <div className="pl-ok" style={{ marginTop: '12px', color: 'var(--bad)' }}>{error}</div>}
+          {result && !result.readable && (
+            <div className="pl-ok" style={{ marginTop: '12px', color: 'var(--bad)' }}>{TOC_REASON[result.reason] ?? TOC_REASON.OTHER}</div>
+          )}
           </div>
-          <div className="pl-ok" style={{ marginTop: "12px" }}>잘 찍는 법 · 목차나 범위표가 한 장에 다 보이게, 글자가 흐리지 않게 찍어 주세요. 읽은 내용이 틀리면 다음 화면에서 고칠 수 있어요.</div>
+          <div className="pl-ok" style={{ marginTop: "12px" }}>사진을 올릴 때는 목차나 범위표가 한 장에 다 보이게, 글자가 흐리지 않게 찍어 주세요. 읽은 내용이 틀리면 [고치기]로 바로 고칠 수 있어요.</div>
           <div className="pl-mfoot">
             <span style={{ flex: 1 }}></span>
             <button className="cm-btn cm-btn-outline" onClick={onClose}>취소</button>
-            <button className="cm-btn cm-primary" disabled style={{ opacity: ".5", cursor: "default" }}>AI로 읽기</button>
+            {files.length > 0 && (
+              <button className="cm-btn cm-btn-outline" disabled={loading}
+                onClick={() => {
+                  if (namedCount > 0) {
+                    setDlg({ title: '사진으로 다시 읽을까요?', message: '지금 적힌 목차가 사진에서 읽은 내용으로 바뀌어요.', confirmLabel: '다시 읽기',
+                      onConfirm: () => onRead(files) })
+                    return
+                  }
+                  onRead(files)
+                }}>{loading ? '읽는 중…' : '사진으로 읽기'}</button>
+            )}
+            {draft && (
+              <button className="cm-btn cm-primary" disabled={loading}
+                onClick={() => onSave(draft.filter(u => (u.name ?? '').trim() !== '').map(({ _fresh, ...u }) => u), meta)}>저장</button>
+            )}
           </div>
         </div>
       </div>
     </Modal>
+    <AppDialog dialog={dlg} onClose={() => setDlg(null)} />
+    </>
   );
 }
 
-/* 화면 상태: review */
-function JeongsiPlanerMakeStudyReview() {
+
+/* 화면 상태: review — AI가 정리한 항목을 확인하는 화면 */
+const TYPE_LABEL = { LECTURE: '인강', RANGE: '범위', BOOK: '교재', ETC: '기타' }
+const fmtDate = (s) => { if (!s) return null; const [, m, d] = s.split('-'); return `${Number(m)}/${Number(d)}` }
+
+// 반영된 내용: 항목의 진행 · 끝낼 날 · 인강 요일/시간 · 주당 시간 값을 한 줄로 보여 줌 (읽기 전용. 값을 고치면 같이 바뀜)
+const reflectedOf = (it) => [
+  it.progressText && `진행: ${it.progressText}`,
+  it.targetEndDate && `${fmtDate(it.targetEndDate)}까지`,
+  it.lectureDays?.length > 0 && `${it.lectureDays.join('·')}${it.lectureMinutes ? ` ${it.lectureMinutes}분` : ''}`,
+  !(it.lectureDays?.length > 0) && it.timeText,   // 인강 요일·시간이 있으면 주당 시간 말은 겹치므로 숨김
+].filter(Boolean).join(' · ')
+
+function JeongsiPlanerMakeStudyReview({ interp, setInterp, subList, onBack, onNext, nextLoading}) {
+  const [editKey, setEditKey] = useState(null)   // 고치는 중인 항목의 itemKey
+
+  // 직접 추가: 빈 항목을 만들고 바로 고치기 상태로 연다 (이름을 안 적고 완료하면 사라짐)
+  const addItem = (code) => {
+    const key = `${code}-u${Date.now()}`
+    setInterp(prev => ({
+      ...prev,
+      subjects: prev.subjects.map(s => s.subject !== code ? s : {
+        ...s,
+        items: [...s.items, { itemKey: key, itemType: 'BOOK', name: '', scopeText: null, progressText: null, targetEndDate: null,
+          lectureDays: [], lectureMinutes: null, timeText: null, note: null, origin: 'USER_ADDED', userFixed: true }],
+      }),
+    }))
+    setEditKey(key)
+  }
+  const finishEdit = (code, it) => {
+    if (it.origin === 'USER_ADDED' && !it.name.trim()) remove(code, it.itemKey)
+    else setEditKey(null)
+  }
+
+  // 과목 code의 key 항목을 patch로 바꿈 (바꾼 항목은 userFixed 표시. 나중에 다시 정리할 때 AI가 건드리지 않게)
+  const update = (code, key, patch) => setInterp(prev => ({
+    ...prev,
+    subjects: prev.subjects.map(s => s.subject !== code ? s : {
+      ...s, items: s.items.map(it => it.itemKey === key ? { ...it, ...patch, userFixed: true } : it),
+    }),
+  }))
+  const remove = (code, key) => {
+    setInterp(prev => ({
+      ...prev,
+      subjects: prev.subjects.map(s => s.subject !== code ? s : { ...s, items: s.items.filter(it => it.itemKey !== key) }),
+    }))
+    setEditKey(null)
+  }
+  const field = (label, node) => (
+    <label style={{ display: 'block', fontSize: '12px' }}>
+      <span className="cm-muted">{label}</span>{node}
+    </label>
+  )
+
   return (
     <>
       <div className="cm-theme-jeongsi">
@@ -173,7 +384,7 @@ function JeongsiPlanerMakeStudyReview() {
               </button>
             </div>
             <p>
-              내용이 다르면 [고치기]를 누르거나, 아래에 말로 적어 바로 더할 수 있어요 ·{' '}
+              바라는 점에 적은 끝낼 날·요일·시간도 항목에 담았어요. 다르면 [고치기]로 고치고, 빠진 것은 [+ 항목 직접 추가]로 더해 주세요 ·{' '}
               <span className="ai-rep" data-ai-key="fill-jeongsi-sum">⚑ AI 오류 신고</span>
             </p>
           </div>
@@ -199,84 +410,478 @@ function JeongsiPlanerMakeStudyReview() {
             <div style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 500 }}>초안 확인</div>
           </div>
         </div>
-        {CARD_LIST.map((it, i) => (
-          <div key={i} className="cm-card">
-            <div className="cm-flex-between">
+        {interp.subjects.map(sub => {
+          const m = subList.find(x => x.code === sub.subject)
+          return (
+            <div className="cm-card" key={sub.subject}>
               <div>
-                <span className="cm-dot" style={{ background: it.background }}></span>
-                <b style={{ fontSize: "16px" }}>{it.title}</b>
-                <span className="cm-muted" style={{ marginLeft: "6px" }}>교재 2개</span>
+                <span className="cm-dot" style={{ background: m?.background }}></span>
+                <b style={{ fontSize: "16px" }}>{m?.subtab ?? sub.subject}</b>
+                <span className="cm-muted" style={{ marginLeft: "6px" }}>{sub.items.length}개</span>
               </div>
-              <span className="cm-small-link">고치기</span>
+
+              {sub.items.length === 0 && (
+                <div className="cm-muted" style={{ marginTop: "10px" }}>정리된 항목이 없어요. 이전 화면에서 교재나 바라는 점을 적어 보세요.</div>
+              )}
+
+              {sub.items.map(it => (
+                <div key={it.itemKey} style={{ borderTop: "1px solid var(--line)", padding: "10px 0" }}>
+                  {editKey !== it.itemKey ? (
+                    <div className="cm-flex-between">
+                      <div>
+                        <span className="cm-badge">{TYPE_LABEL[it.itemType] ?? '기타'}</span>{' '}
+                        <b>{it.name}</b>
+                        {it.origin === 'USER_ADDED' ? <span className="cm-muted" style={{ fontSize: "11px", marginLeft: "6px" }}>직접 추가</span>
+                          : it.userFixed && <span className="cm-muted" style={{ fontSize: "11px", marginLeft: "6px" }}>직접 고침</span>}
+                        {it.scopeText && <div className="cm-muted" style={{ fontSize: "12px", marginTop: "4px" }}>범위 · {it.scopeText}</div>}
+                        {reflectedOf(it) && <div className="cm-muted" style={{ fontSize: "12px", marginTop: "2px" }}>반영 · {reflectedOf(it)}</div>}
+                        {it.note && <div style={{ fontSize: "12px", marginTop: "4px", color: "#b4561f" }}>⚑ {it.note}</div>}
+                      </div>
+                      <span className="cm-small-link" style={{ textDecoration: "underline", cursor: "pointer" }} onClick={() => setEditKey(it.itemKey)}>고치기</span>
+                    </div>
+                  ) : (
+                    <div style={{ display: "grid", gap: "8px" }}>
+                      {field('종류', <select className="cm-input" value={it.itemType} onChange={e => update(sub.subject, it.itemKey, { itemType: e.target.value })}>
+                        {Object.entries(TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                      </select>)}
+                      {field('이름', <input className="cm-input" value={it.name} onChange={e => update(sub.subject, it.itemKey, { name: e.target.value })} />)}
+                      {field('범위', <input className="cm-input" value={it.scopeText ?? ''} onChange={e => update(sub.subject, it.itemKey, { scopeText: e.target.value || null })} />)}
+                      {it.itemType === 'LECTURE' && (
+                        <>
+                          {field('인강 요일', (
+                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
+                              {WEEKDAYS.map(d => {
+                                const days = it.lectureDays ?? []
+                                const on = days.includes(d)
+                                return (
+                                  <span key={d} className={`pl-chip${on ? ' cm-on' : ''}`} style={{ cursor: 'pointer' }}
+                                    onClick={() => {
+                                      const next = on ? days.filter(x => x !== d) : [...days, d]
+                                      update(sub.subject, it.itemKey, { lectureDays: WEEKDAYS.filter(x => next.includes(x)) })
+                                    }}>{d}</span>
+                                )
+                              })}
+                            </div>
+                          ))}
+                          {field('한 번에 (분)', (
+                            <input className="cm-input" type="number" min="0" step="5" value={it.lectureMinutes ?? ''}
+                              onChange={e => update(sub.subject, it.itemKey, { lectureMinutes: e.target.value === '' ? null : Number(e.target.value) })} />
+                          ))}
+                        </>
+                      )}  
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span className="cm-small-link" style={{ textDecoration: "underline", cursor: "pointer" }} onClick={() => remove(sub.subject, it.itemKey)}>이 항목 삭제</span>
+                        <button className="cm-btn cm-sm cm-primary" onClick={() => finishEdit(sub.subject, it)}>완료</button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              <span className="pl-chip cm-dashed" style={{ marginTop: "10px", cursor: "pointer" }} onClick={() => addItem(sub.subject)}>+ 항목 직접 추가</span>
+
+              {sub.laterNotes?.length > 0 && (
+                <div className="pl-note" style={{ marginTop: "8px" }}>
+                  <b>다음 단계에서 반영해요</b> · {sub.laterNotes.join(' · ')}
+                </div>
+              )}
             </div>
-            <table className="pl-table" style={{ marginTop: "8px" }}>
-              <tbody>
-                <tr>
-                  <th style={{ width: "120px" }}>종류</th>
-                  <th>교재 · 자료</th>
-                  <th>진도</th>
-                  <th style={{ width: "140px" }}>목차</th>
-                </tr>
-                <tr>
-                  <td>
-                    <span className="cm-badge">교과서·개념서</span>
-                  </td>
-                  <td>
-                    <b>{it.title2}</b>
-                  </td>
-                  <td>{it.text}</td>
-                  <td>
-                    <span className="cm-muted">없음</span>
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    <span className="cm-badge">인강</span>
-                  </td>
-                  <td>
-                    <b>{it.title3}</b>
-                  </td>
-                  <td>{it.text2}</td>
-                  <td>
-                    <span className="cm-muted">없음</span>
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    <span className="cm-badge">바라는 점</span>
-                  </td>
-                  <td colSpan="3">{it.text3}</td>
-                </tr>
-              </tbody>
-            </table>
-            <span className="pl-chip cm-dashed" style={{ marginTop: "10px" }}>+ 항목 직접 추가</span>
-          </div>
-        ))}
-        <div className="pl-note">교재별 시간은 따로 받지 않아요. 3단계 과목 간 시간 배분에 맞춰 AI가 나누고, 위에 적은 바라는 점을 반영해요.</div>
-        <div className="cm-card">
-          <b>말로 고치거나 더 넣기 (선택)</b>
-          <textarea className="cm-input" placeholder="예) 영어: 수능 듣기 교재 추가" rows="2" style={{ marginTop: "8px" }} />
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "8px" }}>
-            <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <button className="cm-btn cm-sm cm-btn-outline">사진 올리기</button>
-              <span className="cm-muted" style={{ fontSize: "12px" }}>교재 목차 사진을 올리면 AI가 범위로 더해 줘요</span>
-            </span>
-            <button className="cm-btn cm-sm cm-btn-outline">반영하기</button>
-          </div>
-        </div>
+          )
+        })}
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: "14px" }}>
-          <button className="cm-btn cm-btn-outline">이전</button>
-          <button className="cm-btn cm-primary">다음 · 일정·시간배분</button>
+          <button className="cm-btn cm-btn-outline" onClick={onBack}>이전</button>
+          <button className="cm-btn cm-primary" onClick={onNext} disabled={nextLoading}>
+            {nextLoading ? 'AI가 시간 비율을 정하는 중…' : '다음 · 일정·시간배분'}
+          </button>
         </div>
       </div>
     </>
   );
 }
 
+
+const normTitle = (t) => (t ?? '').replace(/\s+/g, '').toLowerCase()
+
+/**
+ * '한 번에 적기' 응답(rows, leftovers)을 books에 합침. 화면 상태를 건드리지 않는 순수 함수라서
+ * 같은 입력이면 같은 결과가 나옴.
+ * - 이미 있는 교재(같은 이름)는 줄을 또 만들지 않고, 비어 있는 칸만 채움 (사용자가 적은 값은 그대로)
+ * - leftovers는 말에 붙은 과목의 '바라는 점'으로, 과목이 없으면 지금 보는 과목으로
+ */
+function mergeFill(prevBooks, rows, leftovers, selected, currentSubject) {
+  const next = { ...prevBooks }
+  const stats = { added: {}, skipped: 0, wish: {}, ignored: 0 }
+
+  Object.keys(prevBooks).forEach(code => {
+    const incoming = rows.filter(r => r.subject === code)
+    if (incoming.length === 0) return
+    const result = prevBooks[code].rows.filter(r => r.title || r.range)   // 빈 줄은 치움
+    let added = 0
+    incoming.forEach(r => {
+      const row = {
+        bookKind: r.bookKind ?? '교과서·개념서',
+        title: r.title ?? '',
+        range: r.range ?? '',
+        progress: r.progress ?? null,
+        timesPerWeek: r.timesPerWeek ?? null,
+        minutesPerTime: r.minutesPerTime ?? null,
+      }
+      const key = normTitle(row.title)
+      // 이름이 있으면 이름으로, 이름이 없으면 이름 없는 줄 중 범위가 같은 것으로 같은 줄인지 판단
+      const idx = key
+        ? result.findIndex(x => normTitle(x.title) === key)
+        : result.findIndex(x => !normTitle(x.title) && normTitle(x.range) === normTitle(row.range))
+      if (idx === -1) {
+        result.push(row)
+        added++
+      } else {
+        stats.skipped++
+        const old = result[idx]
+        result[idx] = {   // 이미 적힌 값은 두고 빈 칸만 채움
+          ...old,
+          range: old.range || row.range,
+          progress: old.progress ?? row.progress,
+          timesPerWeek: old.timesPerWeek ?? row.timesPerWeek,
+          minutesPerTime: old.minutesPerTime ?? row.minutesPerTime,
+        }
+      }
+    })
+    next[code] = { ...prevBooks[code], rows: result }
+    stats.added[code] = added
+  })
+
+  // leftovers: 문자열(예전 응답)이든 { text, subject }든 받음
+  leftovers
+    .map(l => (typeof l === 'string' ? { text: l, subject: null } : { text: l?.text, subject: l?.subject ?? null }))
+    .filter(l => l.text)
+    .forEach(l => {
+      const target = l.subject ?? currentSubject
+      if (!next[target] || !selected.includes(target)) { stats.ignored++; return }   // 이번 플랜에 없는 과목
+      const old = (next[target].wish ?? '').split(' · ').filter(Boolean)
+      if (!old.includes(l.text)) {
+        next[target] = { ...next[target], wish: [...old, l.text].join(' · ') }
+        stats.wish[target] = (stats.wish[target] ?? 0) + 1
+      }
+    })
+
+  return { next, stats }
+}
+
 export default function JeongsiPlanerMakeStudy() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
-  const view = 'main'; // 더미 — [정리본 받기]를 누르면 'review'(AI 정리본) 화면
-  if (view === 'review') return <JeongsiPlanerMakeStudyReview />;
+  const [token, setToken] = useAtom(tokenAtom)
+  const [jeongsiMake1, setJeongsiMake1] = useAtom(jeongsiMake1Atom)
+  const [jeongsiMake2, setJeongsiMake2] = useAtom(jeongsiMake2Atom)
+  const navigate = useNavigate()
+  const [view, setView] = useState('main')   // 'main' 입력 화면 | 'review' 정리본 화면
+  const [text, setText] = useState('')
+  const [fillLoading, setFillLoading] = useState(false)
+  const [fillMsg, setFillMsg] = useState(null)   // { error: boolean, text: string } 칸 채우기 결과 안내
+  const [tocTarget, setTocTarget] = useState(null)   // { subject, index } 사진 올리기를 누른 줄
+  const [tocLoading, setTocLoading] = useState(false)
+  const [tocResult, setTocResult] = useState(null)   // 파이썬이 읽은 목차 결과
+  const [tocError, setTocError] = useState('')
+  const [ratioLoading, setRatioLoading] = useState(false)
+  const [form, setForm] = useState({
+    planType:'JEONGSI',
+    subject:["KOR","ENG","MATH"],
+    text:'',
+    selectedSubjects:''
+  })
+
+  const subList = [
+    { code: "KOR", background: "#d98fa8", subtab: "국어" },
+    { code: "ENG", background: "#a99bd6", subtab: "영어" },
+    { code: "MATH", background: "#8aa3d9", subtab: "수학" },
+  ];
+  
+  const subtabList = subList.filter(s => (jeongsiMake1?.subjects ?? []).includes(s.code));
+  const [currentSubject, setCurrentSubject] = useState(subtabList[0]?.code)
+  const fill = () => {
+    const payload = {
+      planType: 'JEONGSI',
+      selectedSubjects: jeongsiMake1.subjects,
+      fallbackSubject: currentSubject,
+      text,
+    };
+
+    setFillLoading(true)
+    setFillMsg(null)
+    kaxios(token,setToken).post('/jeongsiPlaner/fill', payload)
+        .then(res=>{
+          console.log(res)
+          const { rows = [], leftovers = [], skippedSubjects = [] } = res.data ?? {}
+          const selected = jeongsiMake1?.subjects ?? []
+          const nameOf = (code) => subList.find(sub => sub.code === code)?.subtab ?? code
+
+          // 화면에 알려 줄 결과 (지금 books 기준으로 미리 계산. 실제 반영은 아래 setBooks)
+          const { stats } = mergeFill(booksRef.current, rows, leftovers, selected, currentSubject)
+          const addedText = Object.entries(stats.added).filter(([, n]) => n > 0).map(([c, n]) => `${nameOf(c)} ${n}줄`).join(' · ')
+          const wishText = Object.entries(stats.wish).map(([c, n]) => `${nameOf(c)} ${n}개`).join(' · ')
+          const notes = []
+          if (addedText) notes.push(`${addedText}을 추가했어요`)
+          if (stats.skipped > 0) notes.push(`이미 있는 교재 ${stats.skipped}줄은 새로 만들지 않았어요`)
+          if (wishText) notes.push(`칸에 못 넣은 말은 '바라는 점'에 적었어요 (${wishText})`)
+          const outside = [...new Set(skippedSubjects.map(x => (typeof x === 'string' ? x : x?.subject ?? x?.code)).filter(Boolean))]
+          if (outside.length > 0) notes.push(`${outside.map(nameOf).join('·')}은 이번 플랜 과목이 아니라 넣지 않았어요`)
+          else if (stats.ignored > 0) notes.push(`이번 플랜에 없는 과목의 말 ${stats.ignored}개는 넣지 않았어요`)
+
+          if (notes.length === 0) {
+            setFillMsg({ error: true, text: '새로 넣을 내용이 없어요. 과목 · 교재 이름 · 범위 순서로 적어 보세요.' })
+          } else {
+            setFillMsg({ error: false, text: notes.join(' · ') })
+          }
+          setBooks(prev => mergeFill(prev, rows, leftovers, selected, currentSubject).next)
+        })
+        .catch(err=>{
+          console.log(err)
+          setFillMsg({ error: true, text: '칸을 채우지 못했어요. 잠시 뒤 다시 시도해 주세요.' })
+        })
+        .finally(() => setFillLoading(false))
+  };
+
+
+  // 처음 열 때 아톰에 저장된 값이 있으면 그것으로 시작 (이전 단계에서 돌아왔을 때 유지)
+  const [books, setBooks] = useState(() => jeongsiMake2?.books ?? {
+    KOR:  { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
+    ENG:  { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
+    MATH: { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
+  })
+
+  const booksRef = useRef(books)   // 응답이 올 때 가장 최근 books를 읽기 위해
+  booksRef.current = books
+
+  useEffect(() => {
+    setJeongsiMake2(prev => ({ ...prev, books }))   // books가 바뀔 때마다 아톰에도 저장 (목차 toc 포함)
+  }, [books]);
+
+  // 정리본 (AI가 정리한 항목). 아톰에 저장해 두면 이전 단계에 갔다 와도 고친 내용이 남음
+  const [interp, setInterp] = useState(() => jeongsiMake2?.interp ?? null)
+  const [interpLoading, setInterpLoading] = useState(false)
+  const [interpError, setInterpError] = useState('')
+
+  useEffect(() => {
+    if (interp) setJeongsiMake2(prev => ({ ...prev, interp }))
+  }, [interp]);
+
+  // 1단계에서 고른 과목이 없으면(주소로 바로 들어오거나 새로고침) 1단계로 돌려보낸다
+  const noSubjects = subtabList.length === 0
+  useEffect(() => {
+    if (noSubjects) navigate('/jeongsiPlaner/make', { replace: true })
+  }, [noSubjects]);
+
+  const todayStr = () => {
+    const d = new Date(), p = (n) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+  }
+
+  // 파이썬에 보낼 과목별 입력 (정리본 받기, 말로 고치기가 같이 씀)
+  const buildSubjects = () => (jeongsiMake1?.subjects ?? []).map(code => ({
+    subject: code,
+    examDate: jeongsiMake1?.exam?.subjects?.find(s => s.subjectCode === code)?.examDate ?? null,
+    rows: (books[code]?.rows ?? []).map(({ bookKind, title, range, progress, timesPerWeek, minutesPerTime }) =>
+      ({ bookKind, title, range, progress, timesPerWeek, minutesPerTime })),   // 목차(toc)는 보내지 않음
+    wish: books[code]?.wish ?? '',
+  }))
+
+  const interpret = () => {
+    const subjects = buildSubjects()
+    const hasAny = subjects.some(s => s.wish.trim() || s.rows.some(r => (r.title ?? '').trim() || (r.range ?? '').trim()))
+    if (!hasAny) {
+      setInterpError('교재나 바라는 점을 하나라도 적어야 정리할 수 있어요.')
+      return
+    }
+    // 입력이 지난번과 똑같으면 AI를 다시 부르지 않고 그대로 보여 줌 (고친 내용 보존, 비용 절약)
+    const key = JSON.stringify(subjects)
+    if (interp && jeongsiMake2?.interpKey === key) { goView('review'); return }
+
+    const payload = { planType: 'JEONGSI', today: todayStr(), planStart: jeongsiMake1?.planStart, planEnd: jeongsiMake1?.planEnd, subjects }
+    console.log(payload)
+    setInterpLoading(true)
+    setInterpError('')
+    kaxios(token, setToken).post('/jeongsiPlaner/interpret', payload)
+      .then(res => {
+        console.log(res)
+        // 항목 이름이 교재 줄 이름과 같으면 어느 줄에서 왔는지(srcTitle) 적어 둠. 4단계에서 그 줄의 목차를 붙이는 데 씀
+        const data = res.data
+        const withSrc = { ...data, subjects: (data.subjects ?? []).map(sub => ({
+          ...sub,
+          items: (sub.items ?? []).map(it => {
+            const row = (booksRef.current[sub.subject]?.rows ?? []).find(r => normTitle(r.title) && normTitle(r.title) === normTitle(it.name))
+            return row ? { ...it, srcTitle: normTitle(row.title) } : it
+          }),
+        })) }
+        setInterp(withSrc)
+        setJeongsiMake2(prev => ({ ...prev, interpKey: key }))
+        goView('review')
+      })
+      .catch(err => {
+        console.log(err)
+        setInterpError('정리하지 못했어요. 잠시 뒤 다시 시도해 주세요.')
+      })
+      .finally(() => setInterpLoading(false))
+  }
+
+  const cur = books[currentSubject] ?? { rows: [], wish: '' }  // 지금 펼친 공책
+  const meta = subList.find(s => s.code === currentSubject)   // 이름, 색  
+
+  const exam = jeongsiMake1?.exam
+  const subjectExam = exam?.subjects?.find(s => s.subjectCode === currentSubject)
+
+  const updateRow = (i, field, value) => {
+    setBooks(prev => ({
+      ...prev,
+      [currentSubject]: {
+        ...prev[currentSubject],
+        rows: prev[currentSubject].rows.map((r, idx) =>
+          idx === i ? { ...r, [field]: value } : r      // i번째 줄만 새 객체로 바꿈
+        ),
+      },
+    }))
+  }
+
+  const deleteRow = (i) => {
+    setBooks(prev => {
+      const left = prev[currentSubject].rows.filter((r, idx) => idx !== i)
+      return {
+        ...prev,
+        [currentSubject]: {
+          ...prev[currentSubject],
+          rows: left.length === 0 ? [{ bookKind: '교과서·개념서', title: '', range: '' }] : left,
+        },
+      }
+    })
+  }
+
+  const addRow = () => {
+    setBooks(prev => ({
+      ...prev,
+      [currentSubject]: {
+        ...prev[currentSubject],
+        rows: [...prev[currentSubject].rows, { bookKind: '교과서·개념서', title: '', range: '' }],
+      },
+    }))
+  }
+
+  // 모달에서 [저장]을 누르면 그 줄에 목차를 넣고 닫음. 줄이 하나도 없으면 목차를 지움
+  const saveToc = (units, meta) => {
+    const t = tocTarget
+    const toc = units.length === 0 ? null : { unitKind: meta.unitKind, lectureCount: meta.lectureCount, units }
+    setBooks(prev => ({
+      ...prev,
+      [t.subject]: {
+        ...prev[t.subject],
+        rows: prev[t.subject].rows.map((r, idx) => idx === t.index ? { ...r, toc } : r),
+      },
+    }))
+    setModal(null)
+  }
+
+  const photo = (files) => {
+    const row = books[tocTarget.subject].rows[tocTarget.index]
+    const fd = new FormData()
+    files.forEach(f => fd.append('photos', f))   // 키 'photos'는 스프링 @RequestParam("photos")와 같아야 함
+    fd.append('subject', tocTarget.subject)   // 부모에서는 target이 아니라 tocTarget
+    fd.append('bookTitle', row.title)
+    fd.append('bookType', row.bookKind)
+    const t = tocTarget   // 응답이 올 때 모달 상태가 바뀌어도 쓰도록 지금 값을 잡아 둠
+    setTocLoading(true)
+    setTocResult(null)
+    setTocError('')
+    kaxios(token, setToken).post('/jeongsiPlaner/toc', fd)
+      .then(res => {
+        console.log(res)
+        setTocResult(res.data)   // 저장은 모달의 [저장]을 눌러야 함 (읽기만 하고 닫으면 버려짐)
+      })
+      .catch(err => {
+        console.log(err)
+        setTocError('목차를 읽지 못했어요. 잠시 뒤 다시 시도해 주세요.')
+      })
+      .finally(() => setTocLoading(false))
+  }
+
+// 시험일까지 남은 일수 (로컬 날짜 기준, UTC 어긋남 방지)
+const daysLeftOf = (examDate) => {
+  if (!examDate) return null
+  const [y, m, d] = examDate.split('-').map(Number)
+  const [ty, tm, td] = todayStr().split('-').map(Number)
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ty, tm - 1, td)) / 86400000)
+}
+
+let examText = null
+if (exam?.name && subjectExam) {
+  const d = new Date(subjectExam.examDate)   // 요일과 월·일을 뽑는 용도 (UTC 메서드로 읽으면 어긋나지 않음)
+  const diff = daysLeftOf(subjectExam.examDate)
+  const day = ['일','월','화','수','목','금','토'][d.getUTCDay()]
+  examText = `${exam.name} ${d.getUTCMonth() + 1}/${d.getUTCDate()} (${day}) · ${diff === 0 ? 'D-DAY' : diff > 0 ? `D-${diff}` : `D+${-diff}`}`
+}
+// 호출이 실패했을 때 쓰는 기본 비율 (과목 순서대로 앞 과목이 더 받음)
+const fallbackRatios = (codes) => {
+  const base = codes.length === 2 ? [50, 50] : [35, 35, 30]
+  return codes.map((code, i) => ({ subject: code, pct: base[i], why: null }))
+}
+
+const saveRatio = (ratio, ratioKey) => {
+  setJeongsiMake2(prev => ({ ...prev, ratio, ratioKey }))
+  navigate('/jeongsiPlaner/make/time')
+}
+
+const goNext = () => {
+  const codes = subtabList.map(s => s.code)   // 고른 과목, 국영수 순
+
+  // 1과목이면 호출 없이 100%
+  if (codes.length === 1) {
+    saveRatio({ ratios: [{ subject: codes[0], pct: 100, why: null }], wishNotes: [], aiFailed: false }, null)
+    return
+  }
+
+  const payload = {
+    planType: 'JEONGSI',
+    useRoadmap: false,   // 등급 데이터가 정해질 때까지 false
+    subjects: codes.map(code => {
+      const sub = interp?.subjects?.find(s => s.subject === code)
+      const examDate = jeongsiMake1?.exam?.subjects?.find(s => s.subjectCode === code)?.examDate ?? null
+      return {
+        subject: code,
+        daysLeft: daysLeftOf(examDate),
+        items: (sub?.items ?? []).map(({ itemType, name, scopeText, progressText }) =>
+          ({ itemType, name, scopeText, progressText })),
+        laterNotes: sub?.laterNotes ?? [],
+      }
+    }),
+  }
+
+  // 입력이 지난번과 같으면 AI를 다시 부르지 않음
+  const key = JSON.stringify(payload)
+  if (jeongsiMake2?.ratio && jeongsiMake2?.ratioKey === key) {
+    navigate('/jeongsiPlaner/make/time')
+    return
+  }
+
+  setRatioLoading(true)
+  kaxios(token, setToken).post('/jeongsiPlaner/ratio', payload)
+    .then(res => {
+      const { ratios, wishNotes = [] } = res.data ?? {}
+      if (!Array.isArray(ratios) || ratios.length !== codes.length) throw new Error('비율 응답 모양이 이상해요')
+      saveRatio({ ratios, wishNotes, aiFailed: false }, key)
+    })
+    .catch(err => {
+      console.log(err)
+      // 실패해도 막지 않고 기본 비율로 이동. key를 null로 저장해 다음에 다시 시도하게 함
+      saveRatio({ ratios: fallbackRatios(codes), wishNotes: [], aiFailed: true }, null)
+    })
+    .finally(() => setRatioLoading(false))
+}
+
+
+
+
+
+  const goView = (v) => { setView(v); window.scrollTo(0, 0) }
+  if (view === 'review' && interp) return <JeongsiPlanerMakeStudyReview interp={interp} setInterp={setInterp} subList={subList} onBack={() => goView('main')}
+    onNext={goNext} nextLoading={ratioLoading} />;
+  if (noSubjects) return null   // 돌려보내는 동안 아무것도 그리지 않는다 (meta가 없어 아래 화면이 깨지므로)
+
   return (
     <>
       <div className="cm-theme-jeongsi">
@@ -336,31 +941,50 @@ export default function JeongsiPlanerMakeStudy() {
           </div>
           <textarea className="cm-input" placeholder="예) 국어: 수능특강 문학 p.60~160, 비문학 인강 13~30강
 영어: 수능완성 3~12강, 단어장
-수학: 수능특강 수학Ⅰ 1~3강, 수학Ⅰ 인강" rows="3" style={{ marginTop: "10px" }} />
+수학: 수능특강 수학Ⅰ 1~3강, 수학Ⅰ 인강" rows="3" style={{ marginTop: "10px" }} 
+            value={text}
+             onChange={(e) => setText(e.target.value)}/>
           <div className="cm-flex-between" style={{ marginTop: "8px" }}>
             <span className="cm-muted" style={{ fontSize: "12px" }}>과목 · 교재 이름 · 앞으로 할 범위(단원·쪽수) 순서로 적으면 잘 나눠요 · 요일·시간·마감은 아래 '바라는 점'에 적어요</span>
-            <button className="cm-btn cm-sm cm-primary">AI로 칸 채우기</button>
+            <button className="cm-btn cm-sm cm-primary" onClick={fill}
+              disabled={fillLoading || !text.trim()}
+              style={{ opacity: (fillLoading || !text.trim()) ? '.5' : '1', cursor: (fillLoading || !text.trim()) ? 'default' : 'pointer' }}>
+              {fillLoading ? '채우는 중…' : 'AI로 칸 채우기'}
+            </button>
           </div>
+          {fillLoading && <div className="pl-ok" style={{ marginTop: '10px' }}>AI가 과목별 칸으로 나누는 중이에요… 잠시만 기다려 주세요</div>}
+          {fillMsg && (
+            <div className="pl-ok" style={{ marginTop: '10px', color: fillMsg.error ? 'var(--bad)' : undefined }}>{fillMsg.text}</div>
+          )}
         </div>
         <div className="pl-subtabs" style={{ marginTop: "18px" }}>
-          {SUBTAB_LIST.map((it, i) => (
-            <div key={i} className={`pl-subtab${it.on ? ' cm-on' : ''}`}>
+          {subtabList.map((it, i) => (
+            <div key={it.code}
+                className={`pl-subtab${it.code === currentSubject ? ' cm-on' : ''}`}
+                onClick={() => setCurrentSubject(it.code)}>
               <span className="cm-dot" style={{ background: it.background }}></span>
               {it.subtab}
-              <span className="pl-cnt">교재 2개</span>
+              <span className="pl-cnt">{it.cnt}</span>
             </div>
           ))}
         </div>
+
+        {/* 시험 범위 넣는 것 이거 과목별로 해야됨 */}
         <div className="cm-card">
           <div className="cm-flex-between">
             <div>
-              <span className="cm-dot" style={{ background: "#d98fa8" }}></span>
-              <b style={{ fontSize: "17px" }}>국어</b>
+              <span className="cm-dot" style={{ background: meta.background }}></span>
+              <b style={{ fontSize: "17px" }}>{meta.subtab}</b>
               {' '}
-              <span className="cm-muted" style={{ marginLeft: "6px" }}>3월 학평 3/24 (수) · D-126</span>
+              {examText && (
+                <span className="cm-muted" style={{ marginLeft: "6px" }}>{examText}</span>
+              )}                      
             </div>
-            <span className="cm-muted">교재 2개</span>
+              <span className="cm-muted">교재 {cur.rows.length}개</span>
           </div>
+          {
+            
+          }
           <div className="pl-books" data-bk="jeongsi-국어">
             <div className="cm-muted" style={{ fontSize: "12.5px", marginBottom: "8px" }}>
               이번 플랜 진도에는{' '}
@@ -374,34 +998,37 @@ export default function JeongsiPlanerMakeStudy() {
               <span>목차</span>
               <span></span>
             </div>
-            <div className="pl-bk">
-              <select className="cm-input" defaultValue="교과서·개념서">
-                <option>교과서·개념서</option>
-                <option>문제집</option>
-                <option>프린트</option>
-                <option>인강</option>
-              </select>
-              <div className="pl-bk-name">
-                <input className="cm-input" list="bk-jeongsi-국어" placeholder="교재 이름 (목록에서 고르거나 직접 입력)" defaultValue="수능특강 문학" />
+            {cur.rows.map((row, i) => (
+              <div className="pl-bk" key={i}>
+                <select className="cm-input"
+                onChange={e => updateRow(i, 'bookKind', e.target.value)}
+                value={row.bookKind}>
+                  <option>교과서·개념서</option>
+                  <option>문제집</option>
+                  <option>프린트</option>
+                  <option>인강</option>
+                </select>
+                <div className="pl-bk-name">
+                  <input className="cm-input" 
+                    placeholder="교재 이름 (목록에서 고르거나 직접 입력)"
+                    value={row.title ?? ''}
+                     onChange={e => updateRow(i, 'title', e.target.value)}/>
+                    
+                </div>
+                <input className="cm-input" placeholder="예) p.60~160 · 13~30강"
+                  value={row.range ?? ''}
+                  onChange={e => updateRow(i, 'range', e.target.value)}/>
+                <button className="pl-tocbtn" 
+                onClick={() => {
+                  setTocTarget({ subject: currentSubject, index: i });
+                  setTocResult(null)
+                  setTocError('')
+                  setModal('PhotoModal');
+                }}>{row.toc ? `목차 ${row.toc.units.length}줄 보기` : '목차 넣기'}</button>
+                <span className="cm-small-link" style={{ color: "var(--bad)", textAlign: "center" }}
+                    onClick={()=> deleteRow(i)}>삭제</span>
               </div>
-              <input className="cm-input" placeholder="예) 4~6단원" defaultValue="p.60~ (12/31까지)" />
-              <button className="pl-tocbtn" onClick={() => setModal('PhotoModal')}>사진 올리기</button>
-              <span className="cm-small-link" style={{ color: "var(--bad)", textAlign: "center" }}>삭제</span>
-            </div>
-            <div className="pl-bk">
-              <select className="cm-input" defaultValue="인강">
-                <option>교과서·개념서</option>
-                <option>문제집</option>
-                <option>프린트</option>
-                <option>인강</option>
-              </select>
-              <div className="pl-bk-name">
-                <input className="cm-input" list="bk-jeongsi-국어" placeholder="교재 이름 (목록에서 고르거나 직접 입력)" defaultValue="메가 비문학 추론 인강" />
-              </div>
-              <input className="cm-input" placeholder="예) 13~30강" defaultValue="월·수·금 1시간" />
-              <button className="pl-tocbtn" onClick={() => setModal('PhotoModal')}>사진 올리기</button>
-              <span className="cm-small-link" style={{ color: "var(--bad)", textAlign: "center" }}>삭제</span>
-            </div>
+            ))}
             <datalist>
               <option value="수능특강 문학"></option>
               <option value="수능특강 독서"></option>
@@ -409,33 +1036,36 @@ export default function JeongsiPlanerMakeStudy() {
               <option value="비문학 인강"></option>
             </datalist>
             <div className="pl-bk-add">
-              {CHIP_LIST.map((it, i) => (
-                <span key={i} className="pl-chip">{it.chip}</span>
-              ))}
-              <span className="pl-chip cm-dashed">+ 직접 추가</span>
-              <span className="pl-chip cm-dashed">목차 사진으로 추가</span>
+              <span className="pl-chip" onClick={addRow}>+ 추가</span>
             </div>
           </div>
           <div className="pl-lbl" style={{ marginTop: "16px" }}>플랜에 바라는 점 · 요일 · 시간 · 그 밖에 하는 공부 (선택)</div>
-          <textarea className="cm-input" placeholder="예) 한 번에 1시간쯤씩 · 12/1까지 문학은 한 번 다 돌리고 싶어요 · 인강은 화·목에 들어요 · 학교 숙제" rows="2" defaultValue="비문학 지문 하루 1개 · 학교 문학 숙제 주 1회" />
+          <textarea className="cm-input" placeholder="예) 한 번에 1시간쯤씩 · 12/1까지 문학은 한 번 다 돌리고 싶어요 · 인강은 화·목에 들어요 · 학교 숙제" rows="2"
+            value={cur.wish ?? ''}
+            onChange={e => setBooks(prev => ({ ...prev, [currentSubject]: { ...prev[currentSubject], wish: e.target.value } }))} />
           <div className="cm-muted" style={{ fontSize: "12px", marginTop: "6px" }}>
             하고 싶은 요일·시간, 한 번에 하는 양, 끝내고 싶은 시점, 고정된 인강 일정을 말로 적어 주세요. 비워 두면 AI가 시간 배분에 맞춰 알아서 나눠요.
           </div>
-          <div className="cm-flex-between" style={{ marginTop: "16px" }}>
-            <span></span>
-            <button className="cm-btn cm-sm cm-btn-outline">다음 과목 · 영어 →</button>
-          </div>
         </div>
-        <div style={{ background: "var(--info-bg)", borderRadius: "12px", padding: "12px 14px", fontSize: "12.5px", color: "var(--muted)", margin: "14px 0" }}>
-          국어·영어·수학 모두 최근 모의고사 3회가 입력돼 있어요 (영어는 약점 분석이 아직 없어요)
-        </div>
+            <br/>
+        {interpError && <div style={{ color: "var(--danger, #d33)", fontSize: "13px", marginBottom: "8px", textAlign: "right" }}>{interpError}</div>}
         <div style={{ display: "flex", justifyContent: "space-between" }}>
-          <button className="cm-btn cm-btn-outline">이전</button>
-          <button className="cm-btn cm-primary">정리본 받기</button>
+          <button className="cm-btn cm-btn-outline" onClick={() => navigate('/jeongsiPlaner/make')}>이전</button>
+          <button className="cm-btn cm-primary" onClick={interpret} disabled={interpLoading}>{interpLoading ? 'AI가 정리하는 중…' : '정리본 받기'}</button>
         </div>
       </div>
       {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
-      {modal === 'PhotoModal' && <PhotoModal onClose={() => setModal(null)} />}
+       {modal === 'PhotoModal' && (
+        <PhotoModal
+          target={tocTarget}
+          row={books[tocTarget?.subject]?.rows[tocTarget?.index]}
+          onRead={photo}
+          onSave={saveToc}
+          loading={tocLoading}
+          result={tocResult}
+          error={tocError}
+          onClose={() => setModal(null)} />
+      )}
     </>
   );
 }

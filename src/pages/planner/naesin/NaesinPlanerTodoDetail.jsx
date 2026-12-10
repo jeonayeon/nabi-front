@@ -1,20 +1,19 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useAtom } from 'jotai';
 import Modal from '../../../components/common/Modal';
+import { tokenAtom } from '../../../atoms';
+import { kaxios } from '../../../config';
 
 /**
  * 내신 할 일 상세 (4번)
- * URL: /naesinPlaner/study/detail/:studyDayId
+ * URL: /naesinPlaner/study/detail/:studyId
  * 정의서: 준수_통합 플래너_v16 탭
  * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
 /* ---------- 더미 데이터 ---------- */
-const STEP_LIST = [
-  { n: "1", title: "개념 정리", desc: "표현상 특징은 무엇을 써서 어떤 효과를 냈는지로 읽어요", desc2: "15분" },
-  { n: "2", title: "예제 풀기", desc: "점검 문제 5개를 풀어 봐요", desc2: "20분" },
-  { n: "3", title: "체크하기", desc: "틀린 문제를 확인하면 자동으로 체크돼요", desc2: "5분" },
-];
+
 const CHIP_LIST = [
   { on: false, chip: "채점 오류" },
   { on: false, chip: "문제 인식 오류" },
@@ -60,7 +59,7 @@ function DayModal2({ onClose }) {
           <h3>이 할 일을 플랜에서 뺄까요?</h3>
           <p className="cm-sub">
             <span style={{ color: "#b5577a", fontWeight: 650 }}>국어</span>
-            {' '}· 문학 표현상 특징 개념·점검 (1/3) · 11/16 (월)
+            {' '}· 문학 표현상 특징 개념·점검 · 11/16 (월)
           </p>
           <div className="pl-note" style={{ lineHeight: 1.8, color: "var(--ink)", margin: "0" }}>
             · 오늘의 할 일과 주간 보기에서 사라져요
@@ -121,6 +120,30 @@ function ReportModal({ onClose }) {
 export default function NaesinPlanerTodoDetail() {
   const navigate = useNavigate();
   const [modal, setModal] = useState(null); // 열린 팝업 이름
+  const { studyId } = useParams();
+  const [token, setToken] = useAtom(tokenAtom);
+  const [detail, setDetail] = useState(null); // 할 일 상세 조회 결과
+
+
+  // 할 일 상세 조회: 지금은 콘솔에만 찍음 (화면 연결 전)
+  useEffect(() => {
+    if (!token) return;
+    kaxios(token, setToken)
+      .get("/naesinPlaner/study/detail", { params: { studyId } })
+      .then((res) => {
+        console.log("todoDetail", res.data);
+        setDetail(res.data);
+      })
+      .catch((err) => {
+        console.log(err);
+      });
+  }, [token, studyId]);
+
+  if (!detail) return null;
+
+  const tags = detail.reasonTags ? JSON.parse(detail.reasonTags) : [];
+  const steps = detail.steps ? JSON.parse(detail.steps) : [];
+
   return (
     <>
       <div className="cm-theme-naesin">
@@ -143,37 +166,36 @@ export default function NaesinPlanerTodoDetail() {
                 <span className="dt-box cm-on">✓</span>
                 <h2>
                   <span style={{ color: "#b5577a" }}>국어</span>
-                  {' '}· 문학 표현상 특징 개념·점검 (1/3)
+                  {' '}· {detail.title}
                 </h2>
               </div>
               <div className="dt-meta">
-                예상 40분{' '}
+                예상 {detail.estMinutes}분{' '}
                 <span>11/16 (월)</span>
-                <span>2학기 기말고사까지</span>
+                <span>{detail.planName}</span>
               </div>
-              <div className="cm-muted" style={{ fontSize: "12.5px", marginTop: "6px" }}>같은 할 일을 3번에 나눠 해요 · 11/16 · 11/18 · 11/19</div>
             </div>
             <div className="cm-card">
               <div className="cm-flex-between">
                 <b className="dt-h">이 항목을 넣은 이유</b>
                 <span className="ai-rep" data-ai-key="reason-naesin-국어문학표현상특징개념점검" onClick={() => setModal('ReportModal')}>⚑ AI 오류 신고</span>
               </div>
-              <div className="dt-p">기말고사 범위 중 표현상 특징 단원이 아직 시작 전이에요. 시험일에서 거꾸로 세어 나눠 넣었어요.</div>
+              <div className="dt-p">{detail.reason}</div>
               <div style={{ display: "flex", gap: "6px", marginTop: "10px" }}>
-                <span className="cm-badge">시험 범위</span>
-                <span className="cm-badge">시작 전</span>
+                {tags.map((r,i)=>(
+                    <span key={i} className="cm-badge">{r}</span>
+                    ))}
               </div>
             </div>
             <div className="cm-card">
               <b className="dt-h">이렇게 해요</b>
-              {STEP_LIST.map((it, i) => (
+              {steps.map((s, i) => (
                 <div key={i} className="dt-step">
-                  <span className="cm-n">{it.n}</span>
+                  <span className="cm-n">{i + 1}</span>
                   <div style={{ flex: 1 }}>
-                    <b>{it.title}</b>
-                    <div className="cm-muted" style={{ fontSize: "12.5px" }}>{it.desc}</div>
+                    <b>{s.title}</b>
+                    <div className="cm-muted" style={{ fontSize: "12.5px" }}>{s.desc}</div>
                   </div>
-                  <span className="cm-muted" style={{ fontSize: "12.5px" }}>{it.desc2}</span>
                 </div>
               ))}
             </div>
@@ -199,14 +221,14 @@ export default function NaesinPlanerTodoDetail() {
                 <span className="pl-check cm-on">✓</span>
                 <span style={{ flex: 1, color: "var(--muted)", textDecoration: "line-through" }}>
                   <span style={{ color: "#b5577a", fontWeight: 650 }}>국어</span>
-                  {' '}· 문학 표현상 특징 개념·점검 (1/3)
+                  {' '}· 문학 표현상 특징 개념·점검
                 </span>
                 <span className="cm-muted" style={{ fontSize: "12px" }}>40분</span>
               </div>
             </div>
             <div className="cm-card">
               <b className="dt-h">메모</b>
-              <textarea className="cm-input" placeholder="헷갈린 점이나 다음에 할 일을 적어 두세요" rows="4" style={{ marginTop: "8px" }} />
+              <textarea className="cm-input" placeholder="헷갈린 점이나 다음에 할 일을 적어 두세요" rows="4" style={{ marginTop: "8px" }}/>
               <div style={{ textAlign: "right", marginTop: "8px" }}>
                 <button className="cm-btn cm-sm cm-primary">저장</button>
               </div>

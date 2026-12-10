@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 
 /**
  * 틀린 문제 보기 + 전체 문제 보기 · 해설 (22번)
- * URL: /study/review/:studyDayId
+ * URL: /study/review/:studyId
  * 정의서: 준수_학습 진행_v16 탭
  * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */

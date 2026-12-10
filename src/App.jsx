@@ -197,7 +197,7 @@ export default function App() {
         <Route path="/records/grades" element={<GradeAnalysis />} />
         <Route path="/naesinPlaner/week" element={<NaesinPlanerEntry />} />
         <Route path="/naesinPlaner/month" element={<NaesinPlanerMonth />} />
-        <Route path="/naesinPlaner/study/detail/:studyDayId" element={<NaesinPlanerTodoDetail />} />
+        <Route path="/naesinPlaner/study/detail/:studyId" element={<NaesinPlanerTodoDetail />} />
         <Route path="/naesinPlaner/weekCheck" element={<NaesinPlanerWeekCheck />} />
         <Route path="/naesinPlaner/end/:planId" element={<NaesinPlanerEnd />} />
         <Route path="/naesinPlaner/past/:planId" element={<NaesinPlanerPast />} />
@@ -211,7 +211,7 @@ export default function App() {
         <Route path="/naesinPlaner/modify/confirm" element={<NaesinPlanerEditConfirm />} />
         <Route path="/jeongsiPlaner/week" element={<JeongsiPlanerEntry />} />
         <Route path="/jeongsiPlaner/month" element={<JeongsiPlanerMonth />} />
-        <Route path="/jeongsiPlaner/study/detail/:studyDayId" element={<JeongsiPlanerTodoDetail />} />
+        <Route path="/jeongsiPlaner/study/detail/:studyId" element={<JeongsiPlanerTodoDetail />} />
         <Route path="/jeongsiPlaner/weekCheck" element={<JeongsiPlanerWeekCheck />} />
         <Route path="/jeongsiPlaner/end/:planId" element={<JeongsiPlanerEnd />} />
         <Route path="/jeongsiPlaner/past/:planId" element={<JeongsiPlanerPast />} />
@@ -219,15 +219,15 @@ export default function App() {
         <Route path="/jeongsiPlaner/make/study" element={<JeongsiPlanerMakeStudy />} />
         <Route path="/jeongsiPlaner/make/time" element={<JeongsiPlanerMakeTime />} />
         <Route path="/jeongsiPlaner/make/subjects" element={<JeongsiPlanerMakeSubjects />} />
-        <Route path="/jeongsiPlaner/make/subject/:subject" element={<JeongsiPlanerMakeSubjectDetail />} />
+        <Route path="/jeongsiPlaner/make/subject/:code" element={<JeongsiPlanerMakeSubjectDetail />} />
         <Route path="/jeongsiPlaner/make/draft" element={<JeongsiPlanerMakeDraft />} />
         <Route path="/jeongsiPlaner/modify" element={<JeongsiPlanerEdit />} />
         <Route path="/jeongsiPlaner/modify/confirm" element={<JeongsiPlanerEditConfirm />} />
-        <Route path="/study/concept/:studyDayId" element={<StudyConcept />} />
-        <Route path="/study/practice/:studyDayId" element={<StudyPractice />} />
-        <Route path="/study/result/:studyDayId" element={<StudyResult />} />
-        <Route path="/study/review/:studyDayId" element={<StudyReview />} />
-        <Route path="/study/done/:studyDayId" element={<StudyDone />} />
+        <Route path="/study/concept/:studyId" element={<StudyConcept />} />
+        <Route path="/study/practice/:studyId" element={<StudyPractice />} />
+        <Route path="/study/result/:studyId" element={<StudyResult />} />
+        <Route path="/study/review/:studyId" element={<StudyReview />} />
+        <Route path="/study/done/:studyId" element={<StudyDone />} />
         <Route path="/membership" element={<Membership />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/consult" element={<ConsultSetup />} />

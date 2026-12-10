@@ -1,4 +1,9 @@
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { kaxios } from '../../../config';
+import Modal from '../../../components/common/Modal';
+import { useAtom } from 'jotai/react';
+import { jeongsiMake1Atom, tokenAtom } from '../../../atoms';
 
 /**
  * 정시 플랜 만들기 1단계 · 기간·목표 시험 (8번)
@@ -8,24 +13,133 @@ import { useNavigate } from 'react-router-dom';
  */
 
 /* ---------- 더미 데이터 ---------- */
-const CHIP_LIST = [
-  { background: "#d98fa8", chip: "국어" },
-  { background: "#a99bd6", chip: "영어" },
-  { background: "#8aa3d9", chip: "수학" },
-];
-const CARD_LIST = [
-  { background: "#d98fa8", title: "국어", desc: "3월 학평 · 3/24 (수)", badge: "D-126" },
-  { background: "#a99bd6", title: "영어", desc: "2월 모의고사 · 2/26 (금)", badge: "D-100" },
-  { background: "#8aa3d9", title: "수학", desc: "3월 학평 · 3/24 (수)", badge: "D-126" },
-];
+
+
 const BADGE_LIST = [
   { badge: "국어 상위 14% → 상위 8%" },
   { badge: "영어 상위 22% → 상위 15%" },
   { badge: "수학 상위 18% → 상위 10%" },
 ];
+// 약점 분석 배지 (목업 그대로. 팀원 데이터가 오면 연결)
+const WEAK_BADGE_LIST = [
+  { badge: "국어 · 비문학 추론 1위 · 문학 갈래 비교 2위" },
+  { badge: "수학 · 로그함수 1위 · 삼각함수 2위" },
+];
+
+const getToday = () => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+const TODAY = getToday();
+
+const PLAN_NAME_MAX = 30;   // 플랜 이름 입력 길이 (DB plan.name은 200자)
+
+const subject_list = [
+  { code: "KOR",  background: "#d98fa8", chip: "국어" },
+  { code: "ENG",  background: "#a99bd6", chip: "영어" },
+  { code: "MATH", background: "#8aa3d9", chip: "수학" },
+];
 
 export default function JeongsiPlanerMake() {
+  const [token, setToken] = useAtom(tokenAtom)
+  // 진행 중인 플랜 확인: null 확인 중, true 진행 중(만들기 막음), false 만들 수 있음
+  // 첫 화면(Entry)은 진행 중이면 주간 화면을 보여 주지만, 주소를 직접 쳐서 들어오는 경우를 여기서 막는다
+  const [active, setActive] = useState(null)
+  useEffect(() => {
+    if (!token) return
+    kaxios(token, setToken).get('/jeongsiPlaner/isActive')
+      .then(res => setActive(res.data === true))
+      .catch(err => { console.log(err); setActive(false) })   // 확인 실패면 막지 않는다(확정 때 서버가 다시 막음)
+  }, [token])
+
+  // 시험 목록 조회 (GET). 토큰이 있을 때만
+  // 진행 중인 플랜이 없을 때만 시험 목록을 부른다
+  useEffect(() => {
+    if (!token || active !== false) return
+    kaxios(token, setToken).get("/jeongsiPlaner/make")
+      .then(res => {
+        console.log(res.data)
+        setExamList(res.data)
+      })
+      .then(() => setExamStatus('ok'))
+      .catch(err => { console.log(err); setExamStatus('fail') })
+  }, [token, active])
+
   const navigate = useNavigate();
+  const [startInfo, setStartInfo] = useState(false);
+  const [jeongsiMake1, setJeongsiMake1] = useAtom(jeongsiMake1Atom)
+  const [errors, setErrors] = useState({});
+  // 2단계에서 [이전]으로 돌아왔을 때 아톰에 저장된 값으로 시작. 없으면 기본값
+  const [mode, setMode] = useState(() =>
+    jeongsiMake1 && !jeongsiMake1.exam?.id && jeongsiMake1.planEnd ? 'manual' : 'exam')   // 'exam' | 'manual'
+  const [form, setForm] = useState(() => jeongsiMake1
+    ? { ...jeongsiMake1, planStart: jeongsiMake1.planStart < TODAY ? TODAY : jeongsiMake1.planStart }   // 며칠 지났으면 시작일은 오늘로
+    : {
+        planType:'JEONGSI',
+        planName: '',
+        subjects: [ ],
+        planStart: TODAY,
+        planEnd: '',
+        exam: {},
+        roadMap: true,
+        weakness: true,
+      });
+  //지금은 더미 데이터 나중에는 디비에서 가져올거임
+  const [examList,setExamList] = useState([]);
+  const [examStatus, setExamStatus] = useState('idle'); // 'idle' | 'ok' | 'fail'
+
+
+  const subjectChange = (name) => {
+    setForm(prev => ({ ...prev, subjects: prev.subjects.includes(name) ? prev.subjects.filter(s => s !== name) : [...prev.subjects, name],
+    }));
+  };
+
+
+  const submit = () => {
+    const newErrors = {};
+    if (form.subjects.length === 0) newErrors.subjects = "플랜에 넣을 과목을 하나 이상 골라 주세요";
+    if (!form.planStart) newErrors.planStart = "시작일을 선택해 주세요";
+    else if (form.planStart < TODAY) newErrors.planStart = "시작일은 오늘부터 고를 수 있어요";
+    if (!form.planEnd) newErrors.planEnd = mode === 'exam' ? '목표 시험을 골라 주세요' : '종료일을 선택해 주세요';
+    if(form.planStart && form.planEnd && form.planStart > form.planEnd) newErrors.day = "종료일은 시작일 이후로 정해 주세요";
+    setErrors(newErrors);
+    const keys = Object.keys(newErrors);
+    if (keys.length > 0) {
+      const target = keys[0] === 'day' ? 'planEnd' : keys[0];
+      document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    // 정시 시험은 과목이 모두 같은 날이라 과목별 일정이 없을 수 있다.
+    // 고른 과목 모두 '시험이 끝나는 날'을 시험일로 넣어 두면 다음 단계와 서버가 그 전날까지 플랜을 짠다
+    const exam = form.exam?.id
+      ? { ...form.exam, subjects: form.subjects.map(code => ({ subjectCode: code, subjectName: subject_list.find(s => s.code === code)?.chip, examDate: form.exam.end })) }
+      : form.exam;
+    setJeongsiMake1({ ...form, exam })
+    navigate("/jeongsiPlaner/make/study")
+  }
+
+  if (active === null) return null
+  if (active) {
+    return (
+      <Modal>
+        <div className="cm-dialog-bg cm-show">
+          <div className="cm-dialog" style={{ maxWidth: '400px' }}>
+            <h3>이미 진행 중인 정시 플랜이 있어요</h3>
+            <p className="cm-sub">정시 플랜은 하나만 진행할 수 있어요. 지금 플랜을 끝낸 뒤에 새로 만들어 주세요.</p>
+            <div className="pl-mfoot">
+              <span style={{ flex: 1 }}></span>
+              <button className="cm-btn cm-primary" autoFocus onClick={() => navigate('/jeongsiPlaner/week', { replace: true })}>지금 플랜 보기</button>
+            </div>
+          </div>
+        </div>
+      </Modal>
+    )
+  }
+
   return (
     <>
       <div className="cm-theme-jeongsi">
@@ -71,51 +185,129 @@ export default function JeongsiPlanerMake() {
           </div>
         </div>
         <div className="cm-card">
+          <div className="cm-section-title">플랜 이름</div>
+          <input className="cm-input" type="text"
+            maxLength={PLAN_NAME_MAX}
+            placeholder={form.planStart ? `비워 두면 '정시 플랜 ${Number(form.planStart.slice(5, 7))}/${Number(form.planStart.slice(8, 10))}'처럼 자동으로 정해요` : '비워 두면 자동으로 정해요'}
+            value={form.planName ?? ''}
+            onChange={e => setForm(p => ({ ...p, planName: e.target.value }))} />
+          <div className="cm-muted" style={{ marginTop: "6px", fontSize: "12px", textAlign: "right" }}>{(form.planName ?? '').length} / {PLAN_NAME_MAX}</div>
+        </div>
+        <div className="cm-card">
           <div className="cm-section-title">이번 플랜에 넣을 과목</div>
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-            {CHIP_LIST.map((it, i) => (
-              <div key={i} className="cm-chip cm-on">
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }} id="subjects">
+            {subject_list.map((it, i) => (
+              <div key={i}
+                className={`cm-chip ${form.subjects.includes(it.code) ? 'cm-on' : ''}`}
+                onClick={() => { subjectChange(it.code); setErrors(p => ({ ...p, subjects: '' })) }}>
                 <span className="cm-dot" style={{ background: it.background }}></span>
                 {it.chip}
               </div>
             ))}
           </div>
+            {errors.subjects && (
+              <div style={{marginTop: "8px", color: "#d32f2f", fontSize: "13px"}}>
+                {errors.subjects}
+              </div>
+            )}    
         </div>
+
         <div className="cm-card">
           <div className="cm-section-title">플랜 기간</div>
           <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
-            <div className="cm-chip cm-on">목표 시험 골라서 정하기</div>
-            <div className="cm-chip">직접 입력</div>
+            <div className={`cm-chip ${mode === 'exam' ? 'cm-on' : ''}`}
+              onClick={() => {if (mode === 'exam') return; setMode('exam'), setForm(p=>({...p, planEnd:'', exam:{}})), setErrors(p=>({...p, planEnd:'', day:''})), setStartInfo(false)}}>목표 시험 골라서 정하기</div>
+            <div className={`cm-chip ${mode === 'manual' ? 'cm-on' : ''}`}
+              onClick={() => {if (mode === 'manual') return; setMode('manual'); setForm(p=>({...p, planEnd:'', exam:{}})); setErrors(p=>({...p, planEnd:'', day:''})); setStartInfo(false)}}>직접 입력</div>
           </div>
-          <div className="cm-muted" style={{ marginBottom: "6px" }}>시작일 (기본은 오늘이에요)</div>
-          <input className="cm-input" max="2027-03-24" min="2026-11-18" style={{ marginBottom: "12px" }} type="date" defaultValue="2026-11-18" />
-          {' '}
-          <select className="cm-input" defaultValue="3월 학평 · 3/24 (수)">
-            <option>3월 학평 · 3/24 (수)</option>
-            <option>2월 모의고사 · 2/26 (금)</option>
-            <option>수능(내년) · 11/13 (금)</option>
-          </select>
-        </div>
-        <div className="cm-card">
-          <div className="cm-section-title">과목별 목표 시험</div>
-          {CARD_LIST.map((it, i) => (
-            <div key={i} className="cm-flex-between" style={{ padding: "8px 0" }}>
-              <span className="cm-dot" style={{ background: it.background }}></span>
-              <b style={{ flex: 1 }}>{it.title}</b>
-              <span className="cm-muted" style={{ flex: 2 }}>{it.desc}</span>
-              <span className="cm-badge">{it.badge}</span>
+
+          <div style={{ display: "flex", gap: "12px" }}>
+            {/* 왼쪽: 시작일 (두 모드 공통) */}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="cm-muted" style={{ marginBottom: "6px" }}>시작일 (기본은 오늘이에요)</div>
+              <input className="cm-input" type="date"
+                id="planStart"
+                min={TODAY}
+                max={form.planEnd}
+                value={form.planStart}
+                onChange={e => {setForm(p => ({ ...p, planStart: e.target.value })), setErrors(p=>({...p, planStart:'', day:''})),setStartInfo(false)}} />
             </div>
-          ))}
+
+            {/* 오른쪽: 모드별로 교체 */}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {mode === 'exam' ? (
+                <>
+                  <div className="cm-muted" style={{ marginBottom: "6px" }} id="planEnd">목표 시험</div>
+                  <select className="cm-input"  
+                    value={form.exam.id ?? ''}
+                    onChange={e =>{
+                        const selectExam = examList.find(exam => exam.id == e.target.value);
+                        if(selectExam==null){
+                          setForm(p => ({...p, exam:{}, planEnd:''}))
+                          return;
+                        }
+                        setErrors(p=>({...p, day:'', planEnd:''}))
+                        setForm(p => ({...p, exam: selectExam, planEnd:selectExam.end}))
+                        setStartInfo(false);
+                        if(selectExam.end < form.planStart){
+                          setForm(p => ({ ...p, planStart: TODAY }))
+                          setStartInfo(true);
+                        }
+                    }}>
+                      <option value="">시험을 골라 주세요</option>
+                    {examList.map((exam)=>(
+                      <option key={exam.id} value={exam.id}>{exam.name}</option>
+                    ))}
+                  </select>
+                  {examStatus === 'fail' && (
+                    <div className="cm-muted" style={{ marginTop: "8px", fontSize: "13px" }}>시험 목록을 불러오지 못했어요. 잠시 뒤 다시 시도하거나 '직접 입력'으로 기간을 정해 주세요</div>
+                  )}
+                  {examStatus === 'ok' && examList.length === 0 && (
+                    <div className="cm-muted" style={{ marginTop: "8px", fontSize: "13px" }}>등록된 시험이 없어요. '직접 입력'으로 기간을 정할 수 있어요</div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="cm-muted" style={{ marginBottom: "6px" }}>종료일</div>
+                  <input className="cm-input" type="date"
+                    id="planEnd"
+                    min={form.planStart}
+                    value={form.planEnd}
+                    onChange={e => {setForm(p => ({ ...p, planEnd:e.target.value })), setErrors(p => ({...p, planEnd:'', day:''}))}} />
+  
+                </>
+              )                      }
+              {errors.planEnd && (
+                      <div style={{marginTop: "8px", color: "#d32f2f", fontSize: "13px"}}>
+                        {errors.planEnd}
+                      </div>
+              )}
+              {errors.day && (
+                <div style={{marginTop: "8px", color: "#d32f2f", fontSize: "13px"}}>
+                  {errors.day}
+                </div>
+              )}                 
+            </div>
+          </div>
+            {errors.planStart && (
+              <div style={{marginTop: "8px", color: "#d32f2f", fontSize: "13px"}}>
+                {errors.planStart}
+              </div>
+            )}        
+            {startInfo && (
+              <div style={{marginTop: "8px", color: "#d32f2f", fontSize: "13px"}}>
+                시작일이 시험 종료일보다 늦어서 오늘로 바꿨어요
+              </div>
+            )}
+            
         </div>
+
         <div className="cm-card">
           <div className="cm-section-title">이 플랜에 반영할 내 데이터</div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" }}>
-            <span className="cm-badge cm-badge-dark">국어 · 비문학 추론 1위 · 문학 갈래 비교 2위</span>
-            <span className="cm-badge cm-badge-dark">수학 · 로그함수 1위 · 삼각함수 2위</span>
-          </div>
-          <div className="cm-muted" style={{ marginBottom: "12px" }}>국어·영어·수학 모두 최근 모의고사 3회가 입력돼 있어요 (영어는 약점 분석이 아직 없어요)</div>
+          {/* <div className="cm-muted" style={{ marginBottom: "12px" }}>국어·영어·수학 모두 1학기 기말 성적이 입력돼 있어요 (영어는 약점 분석이 아직 없어요)</div> */}
           <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}>
-            <input defaultChecked type="checkbox" />
+            <input type="checkbox" checked={form.roadMap}
+            onChange={e => setForm(p => ({ ...p, roadMap: e.target.checked }))}/>
             {' '}
             <b>입시 로드맵 목표 반영</b>
           </label>
@@ -124,15 +316,30 @@ export default function JeongsiPlanerMake() {
               <span key={i} className="cm-badge">{it.badge}</span>
             ))}
           </div>
+          <div style={{ marginTop: "14px", paddingTop: "14px", borderTop: "1px solid var(--line)" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}>
+              <input type="checkbox" checked={form.weakness ?? false}
+              onChange={e => setForm(p => ({ ...p, weakness: e.target.checked }))}/>
+              {' '}
+              <b>약점 분석 반영</b>
+            </label>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "10px" }}>
+              {WEAK_BADGE_LIST.map((it, i) => (
+                <span key={i} className="cm-badge cm-badge-dark">{it.badge}</span>
+              ))}
+            </div>
+            <div className="cm-muted" style={{ fontSize: "12.5px", marginTop: "8px" }}>국어·영어·수학 모두 최근 모의고사 3회가 입력돼 있어요 (영어는 약점 분석이 아직 없어요)</div>
+          </div>
         </div>
-        <div style={{ background: "var(--info-bg)", borderRadius: "12px", padding: "12px 14px", fontSize: "12.5px", color: "var(--muted)", marginBottom: "14px" }}>
-          전체 플랜 기간 11.18 (수) ~ 03.24 (수) (127일) · 한 번에 플랜은 하나만 만들 수 있어요
+        {/* <div style={{ background: "var(--info-bg)", borderRadius: "12px", padding: "12px 14px", fontSize: "12.5px", color: "var(--muted)", marginBottom: "14px" }}>
+          전체 플랜 기간 11.18 (수) ~ 12.04 (금) (17일) · 한 번에 플랜은 하나만 만들 수 있어요
           <br />
           시험 일정은 마이페이지 시험 일정에서 불러와요. 목록에 없으면 바로 추가할 수 있어요.
-        </div>
+        </div> */}
+        <br/>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
           <button className="cm-btn cm-btn-outline" onClick={() => navigate('/jeongsiPlaner/week')}>취소</button>
-          <button className="cm-btn cm-primary">다음</button>
+          <button className="cm-btn cm-primary" onClick={submit}>다음</button>
         </div>
       </div>
     </>

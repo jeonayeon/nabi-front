@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../../components/common/Modal';
 import { useAtom } from 'jotai';
@@ -19,7 +19,12 @@ const SUBJECT_INFO = {
   ENG: { name: '영어', bg: '#a99bd6', text: '#7a68b8' },
   MATH: { name: '수학', bg: '#8aa3d9', text: '#4f71b8' },
 };
+// 할 일 체크 저장 API: POST ?studyId=&checked= 로 바꿀 값을 보낸다(서버는 그 값으로 저장)
+const CHECK_URL = '/naesinPlaner/check';
 const DAY_NAMES = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+// 시험 표시 (초안 화면의 '시험 일정' 색과 같게)
+const EXAM_TAG_STYLE = { background: 'var(--bad-bg)', color: 'var(--bad)' };
+const examText = (e) => `${e.examName}${SUBJECT_INFO[e.subject] ? ` · ${SUBJECT_INFO[e.subject].name}` : ''}`;
 
 /* ---------- 날짜/시간 도우미 ---------- */
 // Date → "YYYY-MM-DD" (로컬 기준. toISOString은 UTC라 쓰지 않는다)
@@ -117,7 +122,7 @@ function PastPlansModal({ onClose, plans }) {
           {plans.map((p) => (
             <div key={p.planId} className="cm-ritem pl-pastrow" onClick={onClose}>
               <span>
-                <span className="cm-badge">끝남</span>
+                <span className="cm-badge">종료</span>
                 {' '}
                 <b>{p.name}</b>
                 <span className="cm-muted">{' '}· {md(parseDate(p.startDate))} ~ {md(parseDate(p.endDate))}</span>
@@ -135,7 +140,7 @@ function PastPlansModal({ onClose, plans }) {
 }
 
 /* 팝업: ✕ 이 플랜을 끝낼까요? */
-function EndPlanModal({ onClose, planName }) {
+function EndPlanModal({ onClose, planName, onRead }) {
   return (
     <Modal>
       <div className="cm-dialog-bg cm-show">
@@ -144,7 +149,7 @@ function EndPlanModal({ onClose, planName }) {
           <h3>이 플랜을 끝낼까요?</h3>
           <p className="cm-sub">"{planName}" 플랜을 지금 끝내면 지난 플랜으로 옮겨져요. 지난 플랜은 읽기만 할 수 있어요.</p>
           <div className="cm-card" style={{ background: "var(--info-bg)", border: "none", margin: "14px 0" }}>
-            <div style={{ padding: "4px 0" }}>· 국어·영어·수학 3과목이 함께 끝나요</div>
+            <div style={{ padding: "4px 0" }}>· 모든 과목이 함께 끝나요</div>
             <div style={{ padding: "4px 0" }}>· 지금까지 체크한 기록과 남은 할 일은 지난 플랜에 그대로 남아요</div>
             <div style={{ padding: "4px 0" }}>· 끝낸 플랜은 지난 플랜에서 읽기만 할 수 있어요</div>
             <div style={{ padding: "4px 0" }}>· 끝낸 뒤에 새 플랜을 만들 수 있어요</div>
@@ -152,7 +157,7 @@ function EndPlanModal({ onClose, planName }) {
           <p className="cm-muted" style={{ marginBottom: "18px" }}>끝낸 플랜은 되돌릴 수 없어요.</p>
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
             <button className="cm-btn cm-btn-outline" onClick={onClose}>계속 진행</button>
-            <button className="cm-btn cm-primary">플랜 끝내기</button>
+            <button className="cm-btn cm-primary" onClick={onRead}>플랜 끝내기</button>
           </div>
         </div>
       </div>
@@ -161,7 +166,7 @@ function EndPlanModal({ onClose, planName }) {
 }
 
 /* 팝업: ✕ 11월 16일 (월) 할 일 */
-function DayModal({ onClose, day }) {
+function DayModal({ onClose, day, onToggle }) {
   const navigate = useNavigate();
   const done = day.tasks.filter((t) => t.checked).length;
   const total = day.tasks.reduce((a, t) => a + t.estMinutes, 0);
@@ -172,11 +177,20 @@ function DayModal({ onClose, day }) {
           <span className="cm-modal-close" onClick={onClose}>✕</span>
           <h3>{day.label} 할 일</h3>
           <p className="cm-sub">내신 플랜 · {day.tasks.length}개 · 계획 {fmtMin(total)} · 체크 {done} / {day.tasks.length}</p>
+          {day.exams.map((e, ei) => (
+            <div key={`exam-${ei}`} className="dt-day">
+              <span className="pl-tag" style={{ margin: "0", ...EXAM_TAG_STYLE }}>시험</span>
+              {' '}
+              <span style={{ flex: 1, fontWeight: 650 }}>{examText(e)}</span>
+            </div>
+          ))}
           {day.tasks.map((t) => {
             const info = SUBJECT_INFO[t.subject] || {};
             return (
               <div key={t.studyId} className="dt-day cm-link" onClick={() => navigate(`/naesinPlaner/study/detail/${t.studyId}`)}>
-                <span className={`pl-check${t.checked ? ' cm-on' : ''}`}>{t.checked ? '✓' : ''}</span>
+                {/* 네모는 체크만 하고 상세로 가지 않는다 */}
+                <span className={`pl-check${t.checked ? ' cm-on' : ''}`} role="checkbox" aria-checked={t.checked}
+                  onClick={(e) => { e.stopPropagation(); onToggle(t); }}>{t.checked ? '✓' : ''}</span>
                 {' '}
                 {t.category === 'SUGGEST' && <span className="pl-tag" style={{ margin: "0" }}>범위 제안</span>}
                 {' '}
@@ -262,12 +276,13 @@ export default function NaesinPlanerWeek() {
   const [baseDate, setBaseDate] = useState(new Date());   // 처음엔 오늘
   const [subjectFilter, setSubjectFilter] = useState('ALL'); // ALL / KOR / ENG / MATH
   const [selDate, setSelDate] = useState(null);           // 팝업으로 연 날짜
+  const checking = useRef(new Set());                      // 체크 저장 중인 studyId (응답 전 다시 누르기 막음)
 
   useEffect(() => {
     if (!token) return;
     kaxios(token, setToken)
       .get('/naesinPlaner/week', { params: { type: 'NAESIN', date: fmt(baseDate) } })
-      .then((res) => setData(res.data))
+      .then((res) => {setData(res.data); console.log(res.data)})
       .catch((err) => console.log(err));
   }, [token, baseDate]);
 
@@ -278,6 +293,27 @@ export default function NaesinPlanerWeek() {
     const d = new Date(baseDate);
     d.setDate(d.getDate() + diff);
     setBaseDate(d);
+  };
+
+  // 할 일 체크/해제: 화면을 먼저 바꾸고 서버에 저장, 실패하면 되돌린다
+  // 바꿀 값(next)을 서버에 보내서, 같은 요청이 겹쳐도 결과가 같다. 응답 전에는 같은 할 일을 다시 누를 수 없다
+  const setChecked = (studyId, checked) =>
+    setData((prev) => prev && ({
+      ...prev,
+      studyList: prev.studyList.map((s) => (s.studyId === studyId ? { ...s, checked } : s)),
+    }));
+  const toggleCheck = (task) => {
+    if (checking.current.has(task.studyId)) return;   // 저장 중이면 무시
+    checking.current.add(task.studyId);
+    const next = !task.checked;
+    setChecked(task.studyId, next);
+    kaxios(token, setToken)
+      .post(CHECK_URL, null, { params: { studyId: task.studyId, checked: next } })   // 서버는 @RequestParam이라 주소 파라미터로
+      .catch((err) => {
+        console.log(err);
+        setChecked(task.studyId, !next);               // 실패하면 원래 값으로
+      })
+      .finally(() => checking.current.delete(task.studyId));
   };
 
   const todayStr = fmt(new Date());
@@ -295,7 +331,8 @@ export default function NaesinPlanerWeek() {
   const weekTitle = ws.getMonth() === we.getMonth()
     ? `${ws.getMonth() + 1}월 ${ws.getDate()}일 ~ ${we.getDate()}일`
     : `${ws.getMonth() + 1}월 ${ws.getDate()}일 ~ ${we.getMonth() + 1}월 ${we.getDate()}일`;
-  const dday = Math.round((parseDate(data.planEndDate) - parseDate(todayStr)) / 86400000);
+  // D-day: 1단계에서 정한 끝나는 날 기준 (시험을 골랐으면 시험이 끝나는 날, 직접 입력이면 플랜 마지막 날)
+  const dday = Math.round((parseDate(data.endExamDate ?? data.planEndDate) - parseDate(todayStr)) / 86400000);
   const ddayText = dday > 0 ? `D-${dday}` : dday === 0 ? 'D-Day' : `D+${-dday}`;
 
   // 주간 점검 배너 (오늘이 속한 주 기준)
@@ -318,6 +355,8 @@ export default function NaesinPlanerWeek() {
     d.setDate(ws.getDate() + i);
     const dateStr = fmt(d);
     const tasks = visible.filter((s) => s.studyDate === dateStr);
+    const exams = (data.exams ?? []).filter((e) => e.examDate === dateStr
+      && (subjectFilter === 'ALL' || !e.subject || e.subject === subjectFilter));
     const doneCnt = tasks.filter((s) => s.checked).length;
     const totalMin = tasks.reduce((a, s) => a + s.estMinutes, 0);
     const remainMin = tasks.filter((s) => !s.checked).reduce((a, s) => a + s.estMinutes, 0);
@@ -329,6 +368,7 @@ export default function NaesinPlanerWeek() {
       dname: DAY_NAMES[d.getDay()],
       label: `${d.getMonth() + 1}월 ${d.getDate()}일 (${DAY_NAMES[d.getDay()][0]})`,
       tasks,
+      exams,
       allDone: tasks.length > 0 && doneCnt === tasks.length,
       nextIdx: today ? tasks.findIndex((s) => !s.checked) : -1,   // 오늘의 첫 미완료 = 다음 할 일
       hasAdd: dateStr >= todayStr && dateStr <= data.planEndDate,
@@ -337,6 +377,18 @@ export default function NaesinPlanerWeek() {
     };
   });
   const selDay = days.find((d) => d.dateStr === selDate);
+
+  const end = () => {
+    console.log(data.planId)
+    kaxios(token, setToken).post("/naesinPlaner/end", null, { params: {planId:data.planId, type:"NAESIN"}})
+      .then(res=>{
+        console.log(res)
+        navigate(`/naesinPlaner/end/${data.planId}`)
+      })
+      .catch(err=>{
+        console.log(err)
+      })
+  }
 
   return (
     <>
@@ -444,6 +496,12 @@ export default function NaesinPlanerWeek() {
                 )}
               </div>
               <div className="pl-daybody">
+                {it.exams.map((e, ei) => (
+                  <div key={`exam-${ei}`} className="pl-task" style={{ borderLeftColor: 'var(--bad)' }}>
+                    <span className="pl-tag" style={EXAM_TAG_STYLE}>시험</span>
+                    <div className="pl-task-title">{examText(e)}</div>
+                  </div>
+                ))}
                 {it.tasks.map((x, xi) => {
                   const info = SUBJECT_INFO[x.subject] || {};
                   return (
@@ -454,7 +512,9 @@ export default function NaesinPlanerWeek() {
                       onClick={() => navigate(`/naesinPlaner/study/detail/${x.studyId}`)}
                     >
                       <div className="pl-task-top">
-                        <span className={`pl-check${x.checked ? ' cm-on' : ''}`}>{x.checked ? '✓' : ''}</span>
+                        {/* 네모는 체크만 하고 상세로 가지 않는다 (카드의 다른 곳을 누르면 상세) */}
+                        <span className={`pl-check${x.checked ? ' cm-on' : ''}`} role="checkbox" aria-checked={x.checked}
+                          onClick={(e) => { e.stopPropagation(); toggleCheck(x); }}>{x.checked ? '✓' : ''}</span>
                         <div style={{ minWidth: "0", flex: 1 }}>
                           {xi === it.nextIdx && (
                             <div className="pl-next">다음 할 일</div>
@@ -486,8 +546,8 @@ export default function NaesinPlanerWeek() {
       </div>
       {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
       {modal === 'PastPlansModal' && <PastPlansModal plans={data.pastPlanList} onClose={() => setModal(null)} />}
-      {modal === 'EndPlanModal' && <EndPlanModal planName={data.planName} onClose={() => setModal(null)} />}
-      {modal === 'DayModal' && selDay && <DayModal day={selDay} onClose={() => setModal(null)} />}
+      {modal === 'EndPlanModal' && <EndPlanModal planName={data.planName} onClose={() => setModal(null)} onRead={end}/>}
+      {modal === 'DayModal' && selDay && <DayModal day={selDay} onToggle={toggleCheck} onClose={() => setModal(null)} />}
       {modal === 'AddModal' && <AddModal onClose={() => setModal(null)} />}
     </>
   );
