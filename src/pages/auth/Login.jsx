@@ -36,7 +36,12 @@ export default function Login() {
           .then(res=> {
             // setToken(res.headers.authorization)  // header => accessToken 저장 // config.jsx의 kaxios에서 매번 이 작업을 자동으로 해주니까 불필요!
             setMember(res.data)  // body => 사용자 정보 저장
-            navigate("/today")
+            
+            if (res.data.role === "ADMIN") {
+              navigate("/admin/dashboard")
+            } else {
+              navigate("/today")
+            }
           }).catch(err=> {
             console.log(err)
           })

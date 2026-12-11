@@ -1,4 +1,12 @@
 import { useNavigate } from 'react-router-dom';
+import { kaxios } from '../../../config';
+import { useAtom } from 'jotai';
+import { tokenAtom } from '../../../atoms';
+import { useState, useEffect } from 'react';
+import usePagination from '../../../components/common/admin_paging/usePagination';
+import Pager from '../../../components/common/admin_paging/Pager';
+
+
 
 /**
  * 합격 인증 관리 · 정의서에 없는 URL(프로토타입에 있음)
@@ -9,8 +17,42 @@ import { useNavigate } from 'react-router-dom';
 
 export default function AdminCertList() {
 
+  const [certList, setCertList] = useState([])
 
+  const [token, setToken] = useAtom(tokenAtom)
+
+  const { page, setPage, allPage, pageBtn, applyPageInfo } = usePagination()
+  
   const navigate = useNavigate();
+
+
+  // 1.
+  const submit = () => {
+    kaxios(token, setToken).post("/admin/certList", null, {
+      params: {page}
+    }).then(res=> {
+        return res.data
+      }).then(data=> {
+        setCertList(data.certList)
+        applyPageInfo(data.pageInfo)
+      }).catch(err=> {
+        console.log(err)
+      })
+  }
+
+  useEffect(()=> {
+    submit()
+  }, [])
+
+
+
+  const fmtDate = (str) => {
+  if (!str) return '';
+  const d = new Date(str);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
 
 
 
@@ -33,22 +75,33 @@ export default function AdminCertList() {
         </div>
       </div>
 
+
       <div className="cm-grid3" style={{ gridTemplateColumns: "repeat(3,1fr)", marginBottom: "16px" }}>
-        {STAT_BOX_LIST.map((it, i) => (
-          <div key={i} className="cm-stat-box">
-            <div className="cm-muted">{it.desc}</div>
-            <div className="cm-number">
-              <span className="cm-hilite">{it.hilite}</span>
-            </div>
+        <div className="cm-stat-box">
+          <div className="cm-muted">전체 제출</div>
+          <div className="cm-number">
+            <span className="cm-hilite">{certList.length}건</span>
           </div>
-        ))}
+        </div>
+        <div className="cm-stat-box">
+          <div className="cm-muted">검증 대기</div>
+          <div className="cm-number">
+            <span className="cm-hilite">{certList.filter(c => c.verificationStatus === 'PENDING').length}건</span>
+          </div>
+        </div>
+        <div className="cm-stat-box">
+          <div className="cm-muted">쿠폰 미지급</div>
+          <div className="cm-number">
+            <span className="cm-hilite">{certList.filter(c => c.couponStatus === 'WAIT').length}건</span>
+          </div>
+        </div>
       </div>
 
 
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: "14px" }}>
           <div className="cm-section-title" style={{ margin: "0" }}>합격 인증 제출 목록</div>
-          <span className="cm-badge">전체 5건</span>
+          <span className="cm-badge">전체 {certList.length}건</span>
         </div>
 
      
@@ -89,34 +142,34 @@ export default function AdminCertList() {
               <th>검증 상태</th>
               <th>쿠폰</th>
             </tr>
-            {TR_LIST.map((it, i) => (
-              <tr key={i}>
+            {certList.map(cert => (
+              <tr key={cert.proofId}>
                 <td>
-                  <span className="cm-muted">{it.desc}</span>
+                  <span className="cm-muted">{cert.proofId}</span>
                   <div style={{ fontWeight: 600 }}>
-                    <span className="cm-small-link" onClick={() => navigate('/admin/certs/detail')}>{it.smallLink}</span>
+                    <span className="cm-small-link" onClick={() => navigate(`/admin/certs/detail?proofId=${cert.proofId}`)}>{cert.memberName}</span>
                   </div>
                 </td>
-                <td>{it.text}</td>
-                <td>{it.text2}</td>
-                <td>{it.text3}</td>
-                <td>{it.text4}</td>
+                <td>{cert.admType}</td>
+                <td>{cert.result}</td>
+                <td>{cert.univName} · {cert.majorName}</td>
+                <td>{fmtDate(cert.createdAt)}</td>
                 <td>
-                  {it.hasBadgeSoft && (
+                  {cert.verificationStatus === 'PENDING' && (
                     <span className="cm-badge cm-badge-soft">대기</span>
                   )}
-                  {it.hasBadgeGood && (
+                  {cert.verificationStatus === 'APPROVE' && (
                     <span className="cm-badge cm-badge-good">승인</span>
                   )}
-                  {it.hasBadgeBad && (
+                  {cert.verificationStatus === 'REJECT' && (
                     <span className="cm-badge cm-badge-bad">반려</span>
                   )}
                 </td>
                 <td>
-                  {it.hasBadge && (
+                  {cert.couponStatus === 'WAIT' && (
                     <span className="cm-badge">미지급</span>
                   )}
-                  {it.hasBadgeGood2 && (
+                  {cert.couponStatus === 'DONE' && (
                     <span className="cm-badge cm-badge-good">지급완료</span>
                   )}
                 </td>
@@ -125,16 +178,8 @@ export default function AdminCertList() {
           </tbody>
         </table>
 
+        <Pager page={page} setPage={setPage} allPage={allPage} pageBtn={pageBtn} />
 
-
-        <nav aria-label="페이지" className="cm-pager ad-pager">
-          <button aria-label="이전" disabled type="button">‹</button>
-          <button className="cm-on" type="button">1</button>
-          <button type="button">2</button>
-          <button type="button">3</button>
-          <button type="button">4</button>
-          <button aria-label="다음" type="button">›</button>
-        </nav>
       </div>
     </>
   );

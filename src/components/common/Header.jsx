@@ -196,7 +196,7 @@ export default function Header({ guest = false }) {
               </div>
             </div>
           </nav>
-        )}
+          )}
         </div>
 
 
@@ -205,10 +205,12 @@ export default function Header({ guest = false }) {
 
 
         {/* 3. 포인트 */}
+        {!isAdmin && (
         <div className="hd-pchip" title="포인트" onClick={() => navigate('/mypage/point')}>
           <span className="hd-p">P</span>
           <span>{member?.point}</span>
         </div>
+        )}
 
 
         {/* 4. 알림 */}
