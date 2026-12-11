@@ -1,17 +1,61 @@
-import { useNavigate } from 'react-router-dom';
+import { useAtom } from 'jotai';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { tokenAtom } from '../../../atoms';
+import { kaxios } from '../../../config';
+import { useState, useEffect } from 'react';
+
+
 
 /**
- * 공지사항 상세 (삭제) · 정의서 비고: 수정·삭제가 같은 POST라 확인 필요
+ * 공지사항 상세
  * URL: /admin/notice/detail
- * 정의서: 정회_관리자 탭 (알림은 정회_알림 탭)
- * 프로토타입에 따로 그려진 화면이 없어서 다른 관리자 화면과 같은 모양으로 만든 기본 틀이에요.
  */
 
-/* ---------- 더미 데이터 ---------- */
-const NOTICE_BODY = '12월 3일(목) 새벽 2시부터 4시까지 서버 점검이 있어요.\n점검 중에는 로그인과 문제 채점을 쓸 수 없어요.';
+
+
 
 export default function AdminNoticeDetail() {
+
+  const [searchParams] = useSearchParams()
+  const boardId = searchParams.get('boardId')
+
+  const [board, setBoard] = useState(null)
+
+  const [token, setToken] = useAtom(tokenAtom)
+  
   const navigate = useNavigate();
+
+
+  const submit = () => {
+    kaxios(token, setToken).post("/admin/boardDetail", null, {
+      params: {boardId}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      setBoard(data)
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+  useEffect(()=> {
+    submit()
+  }, [])
+
+
+  // 날짜 예쁘게
+  const fmtDate = (str) => {
+  if (!str) return '';
+  const d = new Date(str);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  
+  if (!board) return null;   // 데이터 오기 전엔 빈 화면 
+
+
+
+
   return (
     <>
       <div className="cm-pagehead">
@@ -30,6 +74,8 @@ export default function AdminNoticeDetail() {
           <p>서비스 공지를 등록하고 수정합니다.</p>
         </div>
       </div>
+
+
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: '16px' }}>
           <div className="cm-section-title" style={{ margin: 0 }}>공지 상세</div>
@@ -39,28 +85,28 @@ export default function AdminNoticeDetail() {
           <tbody>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>제목</td>
-              <td><b>12월 정기 점검 안내</b></td>
+              <td><b>{board.title}</b></td>
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>분류</td>
-              <td><span className="cm-badge">점검</span></td>
+              <td><span className="cm-badge">{board.category}</span></td>
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>상단 고정</td>
-              <td>예</td>
+              <td>{board.isPinned === true ? "O" : "X"}</td>
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>등록일</td>
-              <td>2026.11.20</td>
+              <td>{fmtDate(board.createdAt)}</td>
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>조회수</td>
-              <td>1,284</td>
+              <td>조회수...</td>
             </tr>
           </tbody>
         </table>
         <div className="cm-card" style={{ background: 'var(--info-bg)', border: 'none', marginTop: '14px', whiteSpace: 'pre-line' }}>
-          {NOTICE_BODY}
+          {board.content}
         </div>
         <div className="cm-flex-between" style={{ marginTop: '16px' }}>
           <button className="cm-btn cm-sm">삭제</button>

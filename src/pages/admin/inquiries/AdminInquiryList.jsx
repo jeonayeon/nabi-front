@@ -32,7 +32,6 @@ export default function AdminInquiryList() {
       params: {page}
     })
     .then(res=> {
-      console.log(res)
       return res.data
     }).then(data=> {
       setInquiryList(data.inquiryList)
