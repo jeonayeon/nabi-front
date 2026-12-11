@@ -21,7 +21,7 @@ export default function AdminInquiryList() {
 
   const [inquiryList, setInquiryList] = useState([])
 
-  const { page, setPage, allPage, pageBtn, applyPageInfo } = usePagination()
+  const { page, setPage, allPage, pageBtn, applyPageInfo, totalCount } = usePagination()
 
   const navigate = useNavigate()
 
@@ -43,7 +43,7 @@ export default function AdminInquiryList() {
 
   useEffect(()=> {
     submit()
-  }, [])
+  }, [page])
 
 
 

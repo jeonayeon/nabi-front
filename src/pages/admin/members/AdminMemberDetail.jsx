@@ -1,4 +1,8 @@
-import { useNavigate } from 'react-router-dom';
+import { useAtom } from 'jotai';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { tokenAtom } from '../../../atoms';
+import { kaxios } from '../../../config';
+import { useState, useEffect } from 'react';
 
 /**
  * 회원 상세 (정지·해제)
@@ -13,7 +17,48 @@ const USAGE_LIST = [
 ];
 
 export default function AdminMemberDetail() {
+
+  const [searchParams] = useSearchParams()
+  const memberId = searchParams.get('memberId')
+
+  const [member, setMember] = useState(null)
+
+  const [token, setToken] = useAtom(tokenAtom)
+
   const navigate = useNavigate();
+
+
+  //
+  const submit = () => {
+    kaxios(token, setToken).post("/admin/memberDetail", null, {
+      params: {memberId}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      setMember(data)
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+  useEffect(()=> {
+    submit()
+  }, [])
+
+
+  // 날짜 예쁘게
+  const fmtDate = (str) => {
+  if (!str) return '';
+  const d = new Date(str);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  
+  if (!member) return null;   // 데이터 오기 전엔 빈 화면
+
+
+
+
   return (
     <>
       <div className="cm-pagehead">
@@ -33,24 +78,28 @@ export default function AdminMemberDetail() {
           <p>가입 회원 정보를 조회하고 플랜·상태를 관리합니다.</p>
         </div>
       </div>
+
+
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: '16px' }}>
           <div className="cm-section-title" style={{ margin: 0 }}>회원 상세</div>
           <span className="cm-small-link" onClick={() => navigate('/admin/members/list')}>목록으로</span>
         </div>
+
+
         <table>
           <tbody>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>회원명</td>
-              <td>김지우</td>
+              <td>{member.name}</td>
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>이메일</td>
-              <td>jiwoo@email.com</td>
+              <td>{member.email}</td>
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>학교</td>
-              <td>○○고등학교 · 고1</td>
+              <td>{member.schoolName} · {member.schoolLevel}{member.grade}</td>
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>플랜</td>
@@ -58,19 +107,22 @@ export default function AdminMemberDetail() {
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>가입일</td>
-              <td>2026.03.02</td>
+              <td>{fmtDate(member.createdAt)}</td>
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>보유 포인트</td>
-              <td>3,200P</td>
+              <td>{member.point}P</td>
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>상태</td>
-              <td><span className="cm-badge cm-badge-good">정상</span></td>
+              <td><span className="cm-badge cm-badge-good">{member.status}</span></td>
             </tr>
           </tbody>
         </table>
+
+
         <div className="cm-section-title" style={{ marginTop: '20px' }}>이용 현황</div>
+        
         <table>
           <tbody>
             <tr><th>항목</th><th>이번 달</th><th>누적</th></tr>
@@ -83,12 +135,17 @@ export default function AdminMemberDetail() {
             ))}
           </tbody>
         </table>
+
+
         <div className="cm-section-title" style={{ marginTop: '20px' }}>상태 변경</div>
         <textarea className="cm-input" placeholder="정지 사유를 입력하세요 (회원에게 알림으로 가요)" rows="3" />
+        
         <div className="cm-flex-between" style={{ marginTop: '12px' }}>
           <button className="cm-btn cm-sm">정지 해제</button>
           <button className="cm-btn cm-primary">이용 정지</button>
         </div>
+
+
       </div>
     </>
   );
