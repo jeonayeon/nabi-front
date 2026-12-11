@@ -3,8 +3,8 @@ import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
 import { useState, useEffect } from 'react';
 import { kaxios } from '../../../config';
-
-
+import usePagination from '../../../components/common/admin_paging/usePagination';
+import Pager from '../../../components/common/admin_paging/Pager';
 
 /**
  * 오류 신고 목록
@@ -19,20 +19,23 @@ export default function AdminReportList() {
 
   const [reportList, setReportList] = useState([])
 
-  const navigate = useNavigate();
+    const { page, setPage, allPage, pageBtn, applyPageInfo } = usePagination()
+
+  const navigate = useNavigate()
 
 
 
 
   // 1. 처음 화면 렌더링 되고 나서, 오류 신고 목록 조회
   const submit = () => {
-    kaxios(token, setToken).post("/admin/reportList", null
-
-    ).then(res=> {
+    kaxios(token, setToken).post("/admin/reportList", null, {
+      params: {page}
+    }).then(res=> {
       console.log(res)
       return res.data
     }).then(data=> {
       setReportList(data.reportList)
+      applyPageInfo(data.pageInfo)
     }).catch(err=> {
       console.log(err)
     })
@@ -72,6 +75,25 @@ export default function AdminReportList() {
           <p>AI 채점·문제 오류 등 오류 신고를 접수하고 처리합니다.</p>
         </div>
       </div>
+
+
+      <div className="cm-grid3" style={{ gridTemplateColumns: "repeat(2,1fr)", marginBottom: "16px" }}>
+
+        <div className="cm-stat-box">
+          <div className="cm-muted">접수</div>
+          <div className="cm-number">
+            <span className="cm-hilite">{reportList.filter(i => i.status==='WAIT').length}건</span>
+          </div>
+        </div>
+
+        <div className="cm-stat-box">
+          <div className="cm-muted">처리 완료</div>
+          <div className="cm-number">
+            <span className="cm-hilite">{reportList.filter(i => i.status==='DONE').length}건</span>
+          </div>
+        </div>
+      </div>
+
 
 
       <div className="cm-card">
@@ -115,14 +137,9 @@ export default function AdminReportList() {
         </table>
 
 
-        <nav aria-label="페이지" className="cm-pager ad-pager">
-          <button aria-label="이전" disabled type="button">‹</button>
-          <button className="cm-on" type="button">1</button>
-          <button type="button">2</button>
-          <button type="button">3</button>
-          <button type="button">4</button>
-          <button aria-label="다음" type="button">›</button>
-        </nav>
+        <Pager page={page} setPage={setPage} allPage={allPage} pageBtn={pageBtn} />
+
+
 
       </div>
     </>

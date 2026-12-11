@@ -3,6 +3,8 @@ import { kaxios } from '../../../config';
 import { useEffect, useState } from 'react';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
+import usePagination from '../../../components/common/admin_paging/usePagination';
+import Pager from '../../../components/common/admin_paging/Pager';
 
 
 
@@ -19,18 +21,22 @@ export default function AdminInquiryList() {
 
   const [inquiryList, setInquiryList] = useState([])
 
-  const navigate = useNavigate();
+  const { page, setPage, allPage, pageBtn, applyPageInfo } = usePagination()
+
+  const navigate = useNavigate()
 
 
   // 1. 처음 화면 렌더링 되고 나서, 문의 목록 조회
   const submit = () => {
-    kaxios(token, setToken).post("/admin/inquiryList", null
-
-    ).then(res=> {
+    kaxios(token, setToken).post("/admin/inquiryList", null, {
+      params: {page}
+    })
+    .then(res=> {
       console.log(res)
       return res.data
     }).then(data=> {
       setInquiryList(data.inquiryList)
+      applyPageInfo(data.pageInfo)
     }).catch(err=> {
       console.log(err)
     })
@@ -48,6 +54,7 @@ export default function AdminInquiryList() {
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   };
+
 
 
 
@@ -132,15 +139,7 @@ export default function AdminInquiryList() {
         </table>
 
 
-
-        <nav aria-label="페이지" className="cm-pager ad-pager">
-          <button aria-label="이전" disabled type="button">‹</button>
-          <button className="cm-on" type="button">1</button>
-          <button type="button">2</button>
-          <button type="button">3</button>
-          <button type="button">4</button>
-          <button aria-label="다음" type="button">›</button>
-        </nav>
+        <Pager page={page} setPage={setPage} allPage={allPage} pageBtn={pageBtn} />
 
 
       </div>

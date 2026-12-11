@@ -1,30 +1,66 @@
-import { useNavigate } from 'react-router-dom';
+import { useAtom } from 'jotai';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { tokenAtom } from '../../../atoms';
+import { kaxios } from '../../../config';
+
+
 
 /**
- * 합격 인증 상세 · 정의서에 없는 URL(프로토타입에 있음)
+ * 합격 인증 상세
  * URL: /admin/certs/detail
- * 정의서: 정회_관리자 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
-/* ---------- 더미 데이터 ---------- */
-const TR_LIST = [
-  { width: "140px", text: "제출번호", text2: "PF-021", hasSmallLink: false, hasBadgeSoft: false },
-  { width: null, text: "학생", text2: "임채원", hasSmallLink: false, hasBadgeSoft: false },
-  { width: null, text: "지원 전형", text2: "수시", hasSmallLink: false, hasBadgeSoft: false },
-  { width: null, text: "결과", text2: "합격", hasSmallLink: false, hasBadgeSoft: false },
-  { width: null, text: "지원 학교·학과", text2: "한양대학교 · 컴퓨터소프트웨어학과", hasSmallLink: false, hasBadgeSoft: false },
-  { width: null, text: "입시 연도", text2: "2027", hasSmallLink: false, hasBadgeSoft: false },
-  { width: null, text: "제출 당시 내신 등급", text2: "1.8", hasSmallLink: false, hasBadgeSoft: false },
-  { width: null, text: "제출 당시 수능 등급", text2: "—", hasSmallLink: false, hasBadgeSoft: false },
-  { width: null, text: "증빙 파일", text2: "", hasSmallLink: true, hasBadgeSoft: false },
-  { width: null, text: "검증 상태", text2: "", hasSmallLink: false, hasBadgeSoft: true, badgeSoft: "대기" },
-  { width: null, text: "쿠폰 지급 상태", text2: "", hasSmallLink: false, hasBadgeSoft: true, badgeSoft: "미지급" },
-  { width: null, text: "제출일", text2: "2026.11.28 09:40", hasSmallLink: false, hasBadgeSoft: false },
-];
+
+
 
 export default function AdminCertDetail() {
+
+  const [searchParams] = useSearchParams()
+  const proofId = searchParams.get('proofId')
+
+  const [cert, setCert] = useState(null)
+
+  const [token, setToken] = useAtom(tokenAtom)
+
   const navigate = useNavigate();
+  
+  
+
+  // 
+  const submit = () => {
+    kaxios(token, setToken).post("/admin/certDetail", null, {
+      params: {proofId}
+    }).then(res=> {
+        return res.data
+      }).then(data=> {
+        setCert(data)
+      }).catch(err=> {
+        console.log(err)
+      })
+  }
+
+  useEffect(()=> {
+    submit()
+  }, [])
+
+
+  
+  // 날짜 예쁘게
+  const fmtDate = (str) => {
+  if (!str) return '';
+  const d = new Date(str);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  
+  if (!cert) return null;   // 데이터 오기 전엔 빈 화면
+
+
+
+
+
+
   return (
     <>
       <div className="cm-pagehead">
@@ -43,35 +79,83 @@ export default function AdminCertDetail() {
           <p>학생이 제출한 합격 증빙을 검증하고 쿠폰 지급 여부를 처리합니다.</p>
         </div>
       </div>
+
+
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: "16px" }}>
           <div className="cm-section-title" style={{ margin: "0" }}>합격 인증 상세</div>
           <span className="cm-small-link" onClick={() => navigate('/admin/certs/list')}>목록으로</span>
         </div>
-        <table>
-          <tbody>
-            {TR_LIST.map((it, i) => (
-              <tr key={i}>
-                <td style={{ width: it.width, color: "var(--muted)" }}>{it.text}</td>
-                <td>
-                  {it.text2}
-                  {it.hasSmallLink && (
-                    <span className="cm-small-link">hanyang_fin.jpg 보기 →</span>
-                  )}
-                  {it.hasBadgeSoft && (
-                    <span className="cm-badge cm-badge-soft">{it.badgeSoft}</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="cm-section-title" style={{ marginTop: "20px" }}>검증 처리</div>
-        <textarea className="cm-input" placeholder="반려 시 사유를 입력하세요" rows="3" />
-        <div className="cm-flex-between" style={{ marginTop: "12px" }}>
-          <button className="cm-btn cm-sm" onClick={() => navigate('/admin/certs/list')}>반려</button>
-          <button className="cm-btn cm-primary" onClick={() => navigate('/admin/certs/list')}>승인 및 쿠폰 지급</button>
-        </div>
+
+
+
+      <table>
+        <tbody>
+          <tr>
+            <td style={{ width: "140px", color: "var(--muted)" }}>제출번호</td>
+            <td>{cert.proofId}</td>
+          </tr>
+          <tr>
+            <td style={{ color: "var(--muted)" }}>학생</td>
+            <td>{cert.memberName}</td>
+          </tr>
+          <tr>
+            <td style={{ color: "var(--muted)" }}>지원 전형</td>
+            <td>{cert.admType}</td>
+          </tr>
+          <tr>
+            <td style={{ color: "var(--muted)" }}>결과</td>
+            <td>{cert.result}</td>
+          </tr>
+          <tr>
+            <td style={{ color: "var(--muted)" }}>지원 학교·학과</td>
+            <td>{cert.univName} · {cert.majorName}</td>
+          </tr>
+          <tr>
+            <td style={{ color: "var(--muted)" }}>입시 연도</td>
+            <td>{cert.year}</td>
+          </tr>
+          <tr>
+            <td style={{ color: "var(--muted)" }}>제출 당시 내신 등급</td>
+            <td>{cert.susiGrade}</td>
+          </tr>
+          <tr>
+            <td style={{ color: "var(--muted)" }}>제출 당시 수능 등급</td>
+            <td>{cert.jeongsiGrade}</td>
+          </tr>
+          <tr>
+            <td style={{ color: "var(--muted)" }}>증빙 파일</td>
+            <td>
+              <span className="cm-small-link">{cert.captureFile} 보기 →</span>
+            </td>
+          </tr>
+          <tr>
+            <td style={{ color: "var(--muted)" }}>검증 상태</td>
+            <td>
+              {cert.verificationStatus === 'PENDING' && (
+                <span className="cm-badge cm-badge-soft">대기</span>
+              )}
+              {cert.verificationStatus === 'APPROVE' && (
+                <span className="cm-badge cm-badge-good">승인</span>
+              )}
+              {cert.verificationStatus === 'REJECT' && (
+                <span className="cm-badge cm-badge-bad">반려</span>
+              )}
+            </td>
+          </tr>
+          <tr>
+            <td style={{ color: "var(--muted)" }}>쿠폰 지급 상태</td>
+            <td>
+              {cert.couponStatus === 'WAIT' && (
+                <span className="cm-badge">미지급</span>
+              )}
+              {cert.couponStatus === 'DONE' && (
+                <span className="cm-badge cm-badge-good">지급완료</span>
+              )}
+            </td>
+          </tr>
+        </tbody>
+      </table>
       </div>
     </>
   );
