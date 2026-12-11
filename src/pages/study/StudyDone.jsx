@@ -32,6 +32,8 @@ export default function StudyDone() {
   const [loadError, setLoadError] = useState(false);
   const [check, setCheck] = useState('saving');   // 'saving' | 'done' | 'fail'
   const [retry, setRetry] = useState(0);          // 체크 다시 시도
+  const [noteSave, setNoteSave] = useState('saving');   // 오답노트 넣기: 'saving' | 'done' | 'fail'
+  const [noteRetry, setNoteRetry] = useState(0);         // 오답노트 넣기 다시 시도
 
   // 1) 결과 받기
   useEffect(() => {
@@ -64,6 +66,18 @@ export default function StudyDone() {
       .catch((err) => { console.log(err); if (alive) setCheck('fail'); });
     return () => { alive = false; };
   }, [token, planType, studyId, retry]);
+
+  // 3) 오답노트 넣기: 처음에 맞히지 못한 예제를 wrong_note에 넣는다 (이미 넣은 문제는 서버가 상태만 맞춘다)
+  useEffect(() => {
+    if (!token || !planType) return;
+    let alive = true;
+    setNoteSave('saving');
+    kaxios(token, setToken)
+      .post('/plan/study/wrongNote', null, { params: { studyId } })
+      .then(() => { if (alive) setNoteSave('done'); })
+      .catch((err) => { console.log(err); if (alive) setNoteSave('fail'); });
+    return () => { alive = false; };
+  }, [token, planType, studyId, noteRetry]);
 
   const jeongsi = planType === 'JEONGSI';
   const theme = jeongsi ? 'cm-theme-jeongsi' : 'cm-theme-naesin';
@@ -153,6 +167,13 @@ export default function StudyDone() {
               </>
             )}
           </div>
+
+          {noteSave === 'fail' && (
+            <div className="cm-muted" style={{ textAlign: "center", marginTop: "8px", color: "var(--bad)" }}>
+              오답노트에 담지 못했어요.{' '}
+              <span className="cm-small-link" style={{ cursor: "pointer" }} onClick={() => setNoteRetry((n) => n + 1)}>다시 시도</span>
+            </div>
+          )}
 
           <div style={{ display: "flex", gap: "8px", justifyContent: "center", marginTop: "18px" }}>
             <button className="cm-btn cm-btn-outline" onClick={() => navigate('/records/history')}>풀이 내역 보기</button>
