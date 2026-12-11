@@ -860,7 +860,7 @@ export default function MyPageGradeReg() {
           </div>
         </fieldset>
 
-        <p className="cm-hint-box">2025년 고1부터 내신은 5등급제(석차등급 1~5)와 성취도(A~E)를 함께 받아요. 학기말 성적표(학생부)에 있는 값을 그대로 옮겨 적어 주세요.</p>
+        <p className="cm-hint-box">2025년 고1부터 내신은 5등급제(등급 1~5)와 성취도(A~E)를 함께 받아요. 학기말 성적표(학생부)에 있는 값을 그대로 옮겨 적어 주세요.</p>
         <fieldset disabled={readOnly} className={readOnly ? 'my-view' : ''} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <div className="cm-tablebox my-score-table">
           <table>
@@ -872,7 +872,7 @@ export default function MyPageGradeReg() {
                 <th>원점수</th>
                 <th>과목 평균</th>
                 <th>성취도</th>
-                <th>석차등급</th>
+                <th>등급</th>
                 <th>수강자 수</th>
                 <th></th>
               </tr>
