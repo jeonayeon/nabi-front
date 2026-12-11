@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
 import AiWaiting from '../../components/common/AiWaiting';
@@ -6,6 +6,7 @@ import { useAtom } from 'jotai';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 import { selectAtom } from 'jotai/utils';
+import MarkedText from '../../components/common/MarkedText';
 
 /**
  * 학습 1단계 · 개념 설명 (19번)
@@ -455,26 +456,33 @@ export default function StudyConcept() {
   const [token, setToken] = useAtom(tokenAtom);
   const [data, setData] = useState(null);   // { title, studyDate, area, reason, concept, ... }
   const [loadError, setLoadError] = useState(false);
-  const [asked, setAsked] = useState([]);   // 누른 질문 칩 번호 (대화는 저장하지 않는다)
-  const [chat, setChat] = useState([]);     // 직접 쓴 질문과 답 [{ q, a }] — a가 null이면 답을 기다리는 중
+  // 대화 [{ q, a, err }] — a가 null이면 답을 기다리는 중. 질문 칩(답이 미리 만들어져 있음)도 여기에 넣는다. 저장하지 않는다
+  const [chat, setChat] = useState([]);
+  const logRef = useRef(null);              // 대화창: 정해진 높이 안에서 스크롤, 새 말이 오면 맨 아래로
   const [question, setQuestion] = useState('');
   const [asking, setAsking] = useState(false);
 
-  // 칩에 없는 질문은 AI가 개념 카드를 보고 답한다 (한 번에 질문 하나, 이전 대화는 넘기지 않는다)
+  useEffect(() => {
+    const el = logRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [chat]);
+
+  // 칩에 없는 질문은 AI가 개념 카드를 보고 답한다. 화면의 최근 대화 4쌍을 같이 보내 "저기서", "그럼 이건?"을 알아듣게 한다
   const sendQuestion = () => {
     const q = question.trim();
     if (!q || asking) return;
     const idx = chat.length;
+    const history = chat.filter((m) => m.a && !m.err).slice(-4).map(({ q: hq, a }) => ({ q: hq, a }));
     setChat([...chat, { q, a: null }]);
     setQuestion('');
     setAsking(true);
-    const fill = (a) => setChat((prev) => prev.map((m, i) => (i === idx ? { ...m, a } : m)));
+    const fill = (a, err = false) => setChat((prev) => prev.map((m, i) => (i === idx ? { ...m, a, err } : m)));
     kaxios(token, setToken)
-      .post('/plan/study/concept/ask', { question: q }, { params: { studyId } })
+      .post('/plan/study/concept/ask', { question: q, history }, { params: { studyId } })
       .then((res) => fill(res.data.answer))
       .catch((err) => {
         console.log(err);
-        fill('지금은 답하기 어려워요. 잠시 뒤에 다시 물어봐 주세요.');
+        fill('지금은 답하기 어려워요. 잠시 뒤에 다시 물어봐 주세요.', true);
       })
       .finally(() => setAsking(false));
   };
@@ -483,7 +491,6 @@ export default function StudyConcept() {
     if (!token) return;
     setData(null);
     setLoadError(false);
-    setAsked([]);
     setChat([]);
     // 처음 열 때는 AI가 카드를 만들어서 10초쯤 걸린다. 두 번째부터는 저장된 카드를 바로 준다
     kaxios(token, setToken)
@@ -581,7 +588,7 @@ export default function StudyConcept() {
               <b className="dt-h">예시로 보기</b>
               <div className="st-passage">
                 <span className="cm-muted" style={{ fontSize: "11.5px" }}>{data.subject === 'MATH' ? '조건' : '지문'}</span>
-                <div>{c.example.passage}</div>
+                <div><MarkedText text={c.example.passage} /></div>
               </div>
               <div style={{ fontWeight: 600, margin: "12px 0 8px" }}>{c.example.q}</div>
               <div className="st-ex">
@@ -627,25 +634,23 @@ export default function StudyConcept() {
                 <span className="cm-muted" style={{ fontSize: "12px" }}>이 개념</span>
               </div>
               <div className="cm-muted" style={{ fontSize: "12px", margin: "2px 0 10px" }}>지금 읽는 개념을 보고 답해요</div>
-              <div className="st-bub cm-ai">어려운 부분이 있으면 물어봐요. 점검 문제의 정답은 알려 주지 않지만, 개념은 얼마든지 설명해 줄게요.</div>
-              {/* 질문 칩은 카드를 만들 때 답까지 함께 만들어 둔 것이라 누르면 바로 보여 준다 */}
-              {asked.map((i) => (
-                <div key={i}>
-                  <div className="st-bub cm-mine">{c.ask[i][0]}</div>
-                  <div className="st-bub cm-ai">{c.ask[i][1]}</div>
-                </div>
-              ))}
-              <div style={{ display: "flex", flexDirection: "column", gap: "6px", alignItems: "flex-start", margin: "8px 0" }}>
-                {c.ask.map(([q], i) => (asked.includes(i) ? null : (
-                  <span key={i} className="pl-chip" style={{ cursor: 'pointer' }} onClick={() => setAsked([...asked, i])}>{q}</span>
-                )))}
+              <div className="st-chatlog" ref={logRef}>
+                <div className="st-bub cm-ai">어려운 부분이 있으면 물어봐요. 점검 문제의 정답은 알려 주지 않지만, 개념은 얼마든지 설명해 줄게요.</div>
+                {chat.map((m, i) => (
+                  <div key={i}>
+                    <div className="st-bub cm-mine">{m.q}</div>
+                    <div className="st-bub cm-ai">{m.a ?? <span className="aiw-dots" aria-label="답을 쓰고 있어요"><i></i><i></i><i></i></span>}</div>
+                  </div>
+                ))}
+                {/* 추천 질문: 카드를 만들 때 답까지 만들어 둔 것이라 누르면 바로 보여 준다. 대화가 시작되면 숨긴다 */}
+                {chat.length === 0 && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px", alignItems: "flex-start", margin: "8px 0" }}>
+                    {c.ask.map(([q, a], i) => (
+                      <span key={i} className="pl-chip" style={{ cursor: 'pointer' }} onClick={() => setChat([{ q, a }])}>{q}</span>
+                    ))}
+                  </div>
+                )}
               </div>
-              {chat.map((m, i) => (
-                <div key={`free-${i}`}>
-                  <div className="st-bub cm-mine">{m.q}</div>
-                  <div className="st-bub cm-ai">{m.a ?? <span className="aiw-dots" aria-label="답을 쓰고 있어요"><i></i><i></i><i></i></span>}</div>
-                </div>
-              ))}
               <div className="pl-quick">
                 <input className="cm-input" placeholder="개념에 대해 질문하기" maxLength={200}
                   value={question} onChange={(e) => setQuestion(e.target.value)}

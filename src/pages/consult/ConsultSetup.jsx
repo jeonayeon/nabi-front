@@ -438,23 +438,28 @@ export default function ConsultSetup() {
                 )}
 
                 <p className="cm-tiny cm-muted" style={{ marginTop: "-6px" }}>여러 회차를 고르면 평균과 흐름을 같이 봐요</p>
-                <div className="cm-between">
-                  <b>학생부 항목</b>
-                  <a className="cm-btn cm-xs" onClick={() => navigate('/mypage/record')}>학생부 파일 바꾸기</a>
-                </div>
-                <div className="cm-card cm-shadow cm-tight cm-between">
-                  <div>
-                    <b>교과 세특 {counts.SUBJECT ?? 0}개 · 창체 {counts.CREATIVE ?? 0}개 · 행동특성 {counts.BEHAVIOR ?? 0}개</b>
-                    <p className="cm-small cm-muted">
-                      {recordFile
-                        ? `${recordFile.fileName} · ${String(recordFile.createdAt).slice(0, 10).replaceAll('-','.')} 올림`
-                        : '올린 학생부 파일이 없어요'
-                      }
-                    </p>
-                  </div>
-                  <a className="cm-ulink"
-                    onClick={() => navigate('/mypage/record')}>항목 보기</a>
-                </div>
+                
+                {type === 'SUSI' && (
+                  <>
+                    <div className="cm-between">
+                      <b>학생부 항목</b>
+                      <a className="cm-btn cm-xs" onClick={() => navigate('/mypage/record')}>학생부 파일 바꾸기</a>
+                    </div>
+                    <div className="cm-card cm-shadow cm-tight cm-between">
+                      <div>
+                        <b>교과 세특 {counts.SUBJECT ?? 0}개 · 창체 {counts.CREATIVE ?? 0}개 · 행동특성 {counts.BEHAVIOR ?? 0}개</b>
+                        <p className="cm-small cm-muted">
+                          {recordFile
+                            ? `${recordFile.fileName} · ${String(recordFile.createdAt).slice(0, 10).replaceAll('-','.')} 올림`
+                            : '올린 학생부 파일이 없어요'
+                          }
+                        </p>
+                      </div>
+                      <a className="cm-ulink"
+                        onClick={() => navigate('/mypage/record')}>항목 보기</a>
+                    </div>                    
+                  </>
+                )}
               </section>
               <section className="cm-stack cm-s12">
                 <div className="cm-between">

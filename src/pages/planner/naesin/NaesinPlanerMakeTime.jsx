@@ -32,8 +32,16 @@ const dayDiff = (a, b) => {   // b - a (일)
   return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
 };
 const fmtMD = (s) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
+const addDays = (s, n) => {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+};
 
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+const weekdayOf = (s) => {   // 'YYYY-MM-DD' → '월'~'일'
+  const [y, m, d] = s.split('-').map(Number);
+  return DAYS[(new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7];
+};
 // 0, 30, 60, ... 720분(12시간). 하루 최대를 바꾸려면 length만 고치면 된다
 const TIME_OPTIONS = Array.from({ length: 25 }, (_, i) => i * 30);
 
@@ -155,6 +163,45 @@ export default function NaesinPlanerMakeTime() {
     if (next === s.pcts[code]) return s;
     return { ...s, pcts: { ...s.pcts, [code]: next }, edited: [...new Set([...(s.edited ?? []), code])] };
   });
+  // 범위에 필요한 시간(2단계에서 AI가 어림)과 지금 고른 시간을 과목별로 비교한다. 모자라도 막지 않고 안내만 한다
+  // 쓸 수 있는 시간 = 플랜 시작일(지났으면 오늘)부터 그 과목 시험 전날(시험이 없으면 플랜 마지막 날)까지,
+  //                  쉬는 요일·뺀 날짜를 빼고 요일별 시간을 더한 것 × 과목 비율
+  const availHours = (code) => {
+    const examDate = (naesinMake1?.exam?.subjects ?? []).find(s => s.subjectCode === code)?.examDate;
+    const planStart = naesinMake1?.planStart;
+    const start = planStart && planStart > minDate ? planStart : minDate;
+    const end = examDate ? addDays(examDate, -1) : naesinMake1?.planEnd;
+    if (!end || end < start) return 0;
+    let minutes = 0;
+    for (let d = start; d <= end; d = addDays(d, 1)) {
+      if (offRanges.some(r => r.start <= d && d <= r.end)) continue;
+      minutes += effMinutes(weekdayOf(d));
+    }
+    return minutes * (cur.pcts?.[code] ?? 0) / 100 / 60;
+  };
+  // 과목별 값을 더해 하나로 비교한다 (어림이 있는 과목만). 쉬는 요일·뺀 날짜는 availHours에 이미 들어 있다
+  const needRows = rows
+    .map(({ code }) => ({ code, need: (naesinMake2?.needTime?.subjects ?? []).find(n => n.subject === code) }))
+    .filter(r => r.need?.hours);
+  const needTotal = needRows.reduce((a, r) => a + r.need.hours, 0);
+  const haveTotal = needRows.reduce((a, r) => a + availHours(r.code), 0);
+  const needRough = needRows.some(r => r.need.rough);
+  const haveRounded = Math.round(haveTotal);   // 과목 비율을 곱해서 소수가 나오므로 정수로 보여 주고, 비교도 보이는 숫자로 한다
+  // 시험 전날까지 실제로 공부하는 날 수 (쉬는 요일·뺀 날짜 제외). 과목마다 시험일이 다르면 가장 늦은 시험 기준
+  const studyDays = (() => {
+    const ends = needRows.map(r => ((naesinMake1?.exam?.subjects ?? []).find(s => s.subjectCode === r.code)?.examDate))
+      .map(e => (e ? addDays(e, -1) : naesinMake1?.planEnd)).filter(Boolean).sort();
+    const end = ends[ends.length - 1];
+    const planStart = naesinMake1?.planStart;
+    const start = planStart && planStart > minDate ? planStart : minDate;
+    let n = 0;
+    if (end) for (let d = start; d <= end; d = addDays(d, 1)) {
+      if (!offRanges.some(r => r.start <= d && d <= r.end) && effMinutes(weekdayOf(d)) > 0) n += 1;
+    }
+    return n;
+  })();
+  const showShort = totalMinutes > 0 && needRows.length > 0 && haveRounded < needTotal;
+
   const resetToProposal = () =>
     setNaesinMake3(prev => ({ ...prev, fromSig: sig, pcts: baseline, edited: [] }));
 
@@ -275,6 +322,26 @@ export default function NaesinPlanerMakeTime() {
             <div style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 500 }}>초안 확인</div>
           </div>
         </div>
+        {needRows.length > 0 && (
+          <div style={{ background: showShort ? "var(--cm-amber-l)" : "var(--info-bg)", borderRadius: "10px", padding: "12px 14px", fontSize: "12.5px", marginBottom: "14px", marginTop: "14px" }}>
+            <div>
+              범위를 다 하려면 <b>약 {needTotal}시간</b>이 필요해요
+            </div>
+            <div className="cm-muted" style={{ marginTop: "2px" }}>
+              {/* 사람마다 걸리는 시간이 달라서 항상 붙인다 */}
+              공부하는 속도는 사람마다 달라서 대략적인 추정치예요{needRough && ' · 분량을 알 수 없는 자료는 보통 분량으로 어림했어요'}
+            </div>
+            <div style={{ marginTop: "4px" }}>
+              시험 전날까지 공부할 수 있는 시간: <b style={{ color: showShort ? "var(--cm-amber)" : undefined }}>약 {haveRounded}시간</b>
+              <span className="cm-muted"> (공부하는 날 {studyDays}일)</span>
+            </div>
+            {showShort && (
+              <div style={{ marginTop: "6px", color: "var(--cm-amber)" }}>
+                <b>⚠ 범위에 비해 공부 시간이 부족해 보여요.</b> 이대로도 만들 수 있지만, 할 일마다 시간이 짧게 잡혀요.
+              </div>
+            )}
+          </div>
+        )}
         <div className="cm-card">
           <div className="cm-section-title">요일별 공부 가능 시간</div>
           <div className="cm-muted" style={{ marginBottom: "10px" }}>학교·학원이 있는 날은 적게, 쉬는 날은 많이 넣어요.</div>
@@ -356,12 +423,6 @@ export default function NaesinPlanerMakeTime() {
                   )}
                 </span>
               </div>
-              <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", marginBottom: "12px" }}>
-                {/* 체크 상태만 저장해 확정 때 appliedData.goalGrade로 보낸다. 비율 계산에는 아직 쓰지 않는다 (TODO: 반영 방법 정해지면) */}
-                <input type="checkbox" checked={cur.goalGrade !== false}
-                  onChange={e => setNaesinMake3(prev => ({ ...synced(prev), goalGrade: e.target.checked }))} />
-                <span>목표 등급 반영</span>
-              </label>
               {rows.map(({ code, pct }) => {
                 const meta = SUBJECT_META[code] ?? { name: code, color: '#999' };
                 return (
