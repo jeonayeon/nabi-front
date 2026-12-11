@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
+import MarkedText from '../../components/common/MarkedText';
 
 /**
  * 틀린 문제 보기 + 전체 문제 보기 · 해설 (22번)
- * URL: /study/review/:studyId (?filter=wrong 이면 틀린 문제 탭으로 연다)
+ * URL: /study/review/:studyId (?filter=wrong 이면 틀린 문제 탭으로 연다, ?no=3 이면 3번 문제를 바로 연다)
  * 정의서: 준수_학습 진행_v16 탭
  * /plan/study/review로 문제·정답·해설과 처음 답·마지막 답을 받는다.
  * 정답은 문제마다 [해설 보기]를 누른 뒤에 보여 준다(그 전에는 다시 풀 수 있게 숨긴다)
@@ -44,6 +45,12 @@ export default function StudyReview() {
   const [chats, setChats] = useState({});       // { studyProblemId: [{ q, a }] } — 저장하지 않는다
   const [question, setQuestion] = useState('');
   const [asking, setAsking] = useState(false);
+  const logRef = useRef(null);                  // 대화창: 정해진 높이 안에서 스크롤, 새 말이 오면 맨 아래로
+
+  useEffect(() => {
+    const el = logRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [chats, cur, tab]);
 
   useEffect(() => {
     if (!token) return;
@@ -56,6 +63,10 @@ export default function StudyReview() {
         if (!alive) return;
         if (!res.data.submitted) { navigate(`/study/practice/${studyId}`, { replace: true }); return; }
         setData(res.data);
+        // 결과 화면에서 번호를 누르고 왔으면(?no=3) 전체 탭에서 그 문제를 연다
+        const no = Number(params.get('no'));
+        const at = no ? (res.data.items ?? []).findIndex((x) => x.no === no) : -1;
+        if (at >= 0) { setTab('all'); setCur(at); }
       })
       .catch((err) => { console.log(err); if (alive) setLoadError(true); });
     return () => { alive = false; };
@@ -114,18 +125,20 @@ export default function StudyReview() {
   const ask = (text) => {
     const q = (text ?? question).trim();
     if (!q || asking) return;
+    // 이 문제에서 나눈 최근 대화 4쌍을 같이 보낸다 (실패한 답은 빼고)
+    const history = chat.filter((m) => m.a && !m.err).slice(-4).map(({ q: hq, a }) => ({ q: hq, a }));
     setAsking(true);
     setQuestion('');
     setChats((prev) => ({ ...prev, [pid]: [...(prev[pid] ?? []), { q, a: null }] }));
-    const put = (a) => setChats((prev) => {
+    const put = (a, err = false) => setChats((prev) => {
       const l = [...(prev[pid] ?? [])];
-      l[l.length - 1] = { q, a };
+      l[l.length - 1] = { q, a, err };
       return { ...prev, [pid]: l };
     });
     kaxios(token, setToken)
-      .post('/plan/study/problem/ask', { question: q, pick: wrongPick, reveal: open }, { params: { studyId, studyProblemId: pid } })
+      .post('/plan/study/problem/ask', { question: q, pick: wrongPick, reveal: open, history }, { params: { studyId, studyProblemId: pid } })
       .then((res) => put(res.data.answer))
-      .catch((err) => { console.log(err); put('지금은 답하기 어려워요. 잠시 뒤에 다시 물어봐 주세요.'); })
+      .catch((err) => { console.log(err); put('지금은 답하기 어려워요. 잠시 뒤에 다시 물어봐 주세요.', true); })
       .finally(() => setAsking(false));
   };
 
@@ -164,13 +177,13 @@ export default function StudyReview() {
             {p.passage && (
               <div className="st-pbox">
                 <div className="st-pq-h"><span>{isMath ? '조건' : '지문'}</span></div>
-                <div className="st-pbox-body" style={{ whiteSpace: 'pre-line' }}>{p.passage}</div>
+                <div className="st-pbox-body" style={{ whiteSpace: 'pre-line' }}><MarkedText text={p.passage} /></div>
               </div>
             )}
             <div className="st-q" style={{ marginTop: p.passage ? "18px" : 0 }}>{p.q}</div>
             {p.sub && (
               <div className="st-pbox" style={{ marginTop: "10px" }}>
-                <div className="st-pbox-body" style={{ whiteSpace: 'pre-line' }}>{p.sub}</div>
+                <div className="st-pbox-body" style={{ whiteSpace: 'pre-line' }}><MarkedText text={p.sub} /></div>
               </div>
             )}
             <div className="st-optlist">
@@ -268,20 +281,22 @@ export default function StudyReview() {
             <div className="cm-muted" style={{ fontSize: "12px", margin: "2px 0 10px" }}>
               {open ? '해설을 열었으니 정답도 알려 줘요 · 이 문제를 보고 답해요' : '해설을 열기 전에는 정답 대신 푸는 방향을 알려 줘요'}
             </div>
-            <div className="st-bub cm-ai">{open ? '틀린 이유부터 같이 볼까요? 궁금한 걸 눌러 보세요.' : '막힌 부분을 같이 찾아 줄게요. 정답이 궁금하면 [해설 보기]를 눌러요.'}</div>
-            {chat.map((m, i) => (
-              <div key={i}>
-                <div className="st-bub cm-mine">{m.q}</div>
-                <div className="st-bub cm-ai">{m.a ?? <span className="aiw-dots" aria-label="답을 쓰고 있어요"><i></i><i></i><i></i></span>}</div>
-              </div>
-            ))}
-            {chat.length === 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "6px", alignItems: "flex-start", margin: "8px 0" }}>
-                {(open ? CHIPS_OPEN.map((c) => (c === '내 답은 왜 틀렸어요?' && wrongPick == null ? '다른 선택지는 왜 틀렸어요?' : c)) : CHIPS_HIDDEN).map((c) => (
-                  <span key={c} className="pl-chip" style={{ cursor: asking ? 'default' : 'pointer' }} onClick={() => ask(c)}>{c}</span>
-                ))}
-              </div>
-            )}
+            <div className="st-chatlog" ref={logRef}>
+              <div className="st-bub cm-ai">{open ? '틀린 이유부터 같이 볼까요? 궁금한 걸 눌러 보세요.' : '막힌 부분을 같이 찾아 줄게요. 정답이 궁금하면 [해설 보기]를 눌러요.'}</div>
+              {chat.map((m, i) => (
+                <div key={i}>
+                  <div className="st-bub cm-mine">{m.q}</div>
+                  <div className="st-bub cm-ai">{m.a ?? <span className="aiw-dots" aria-label="답을 쓰고 있어요"><i></i><i></i><i></i></span>}</div>
+                </div>
+              ))}
+              {chat.length === 0 && (
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px", alignItems: "flex-start", margin: "8px 0" }}>
+                  {(open ? CHIPS_OPEN.map((c) => (c === '내 답은 왜 틀렸어요?' && wrongPick == null ? '다른 선택지는 왜 틀렸어요?' : c)) : CHIPS_HIDDEN).map((c) => (
+                    <span key={c} className="pl-chip" style={{ cursor: asking ? 'default' : 'pointer' }} onClick={() => ask(c)}>{c}</span>
+                  ))}
+                </div>
+              )}
+            </div>
             <div className="pl-quick">
               <input className="cm-input" placeholder="현재 문제에 대해 질문하기" maxLength={200}
                 value={question} onChange={(e) => setQuestion(e.target.value)}

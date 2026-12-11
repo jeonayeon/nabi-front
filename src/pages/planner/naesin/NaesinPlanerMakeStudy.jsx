@@ -197,7 +197,7 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
                   editing ? (
                     <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 6px', margin: '0 -6px', borderRadius: '8px',
                       background: u._fresh ? 'var(--accent-soft, #eaf4ee)' : 'transparent' }}>
-                      <input className="cm-input" style={{ flex: 1, padding: '5px 9px' }} autoFocus={!!u._fresh}
+                      <input className="cm-input" style={{ flex: 1, padding: '5px 9px', marginLeft: u.level === 2 ? '18px' : 0 }} autoFocus={!!u._fresh}
                         ref={el => { inputRefs.current[idx] = el }}
                         placeholder={u._fresh ? '이름 → 엔터 → 쪽 → 엔터 하면 다음 줄이 생겨요' : ''}
                         value={u.name ?? ''} onChange={e => updateUnit(idx, 'name', e.target.value)}
@@ -220,7 +220,7 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
                   ) : (u.name ?? '').trim() === '' ? null : (
                     <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', padding: '7px 0', fontSize: '13.5px',
                       borderBottom: idx === draft.length - 1 ? 'none' : '1px solid var(--line, #eee)' }}>
-                      <span style={{ fontWeight: u.from == null ? 700 : 400 }}>{u.name}</span>
+                      <span style={{ fontWeight: u.from == null ? 700 : 400, paddingLeft: u.level === 2 ? '18px' : 0 }}>{u.name}</span>
                       <span className="cm-muted" style={{ flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{u.from != null ? `p.${u.from}` : ''}</span>
                     </div>
                   )
@@ -827,8 +827,36 @@ const saveRatio = (ratio, ratioKey) => {
   navigate('/naesinPlaner/make/time')
 }
 
+// 범위를 다 하는 데 필요한 시간(과목별, 대략)을 AI에게 받아 둔다. 3단계에서 고른 시간과 비교해 모자라면 안내한다.
+// 화면 이동은 기다리지 않고, 실패하면 안내만 안 나온다
+const fetchNeedTime = (codes) => {
+  const payload = {
+    subjects: codes.map(code => {
+      const sub = interp?.subjects?.find(s => s.subject === code)
+      const examDate = naesinMake1?.exam?.subjects?.find(s => s.subjectCode === code)?.examDate ?? null
+      return {
+        subject: code,
+        daysLeft: daysLeftOf(examDate),
+        items: (sub?.items ?? []).map(({ itemType, name, scopeText, progressText }) =>
+          ({ itemType, name, scopeText, progressText })),
+      }
+    }),
+  }
+  const key = JSON.stringify(payload)
+  if (naesinMake2?.needTime?.key === key) return   // 입력이 지난번과 같으면 다시 부르지 않음
+  setNaesinMake2(prev => ({ ...prev, needTime: null }))   // 예전 값으로 안내하지 않게 먼저 비움
+  kaxios(token, setToken).post('/naesinPlaner/needTime', payload)
+    .then(res => {
+      const subjects = res.data?.subjects
+      if (!Array.isArray(subjects)) throw new Error('필요 시간 응답 모양이 이상해요')
+      setNaesinMake2(prev => ({ ...prev, needTime: { key, subjects } }))
+    })
+    .catch(err => console.log(err))
+}
+
 const goNext = () => {
   const codes = subtabList.map(s => s.code)   // 고른 과목, 국영수 순
+  fetchNeedTime(codes)
 
   // 1과목이면 호출 없이 100%
   if (codes.length === 1) {

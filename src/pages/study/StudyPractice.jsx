@@ -5,6 +5,7 @@ import AiWaiting from '../../components/common/AiWaiting';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
+import MarkedText from '../../components/common/MarkedText';
 
 /**
  * 학습 2단계 · 문제 풀기 (20번) · ?mode=retry 이면 틀린 문제 다시 풀기
@@ -92,6 +93,12 @@ function StudyPracticeRetry({ studyId }) {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null); // 제출 뒤 { retryNo, total, correct, remaining, items }
   const startedAt = useRef(null);
+  const logRef = useRef(null);                // 대화창: 정해진 높이 안에서 스크롤, 새 말이 오면 맨 아래로
+
+  useEffect(() => {
+    const el = logRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [chats, cur]);
 
   useEffect(() => {
     if (!token) return;
@@ -182,7 +189,7 @@ function StudyPracticeRetry({ studyId }) {
                 <div style={{ color: "var(--accent-text)", fontWeight: 650, fontSize: "13px" }}>다시 푼 문제 정답률 {rate}%</div>
                 <div className="st-ox">
                   {items.map((it) => (
-                    <div key={it.no} className={it.isCorrect ? 'cm-o' : 'cm-x'}>
+                    <div key={it.no} className={it.isCorrect ? 'cm-o' : 'cm-x'} style={{ cursor: "pointer" }} onClick={() => navigate(`${reviewUrl}?no=${it.no}`)}>
                       <span>{it.no}번</span>
                       <b>{it.isCorrect ? '○' : '✕'}</b>
                     </div>
@@ -201,7 +208,7 @@ function StudyPracticeRetry({ studyId }) {
                     it.hintLevel > 0 ? `힌트 ${it.hintLevel}개 봄` : null,
                   ].filter(Boolean).join(' · ');
                   return (
-                    <div key={it.no} className="dt-step st-rowlink" onClick={() => navigate(reviewUrl)}>
+                    <div key={it.no} className="dt-step st-rowlink" onClick={() => navigate(`${reviewUrl}?no=${it.no}`)}>
                       <span className="cm-n">{it.no}</span>
                       <div style={{ flex: 1 }}>
                         <b className={`st-res ${r.cls}`}><span className="st-res-ic">{r.icon}</span>{r.text}</b>
@@ -265,18 +272,20 @@ function StudyPracticeRetry({ studyId }) {
     const q = (text ?? question).trim();
     if (!q || asking) return;
     const v = picks[pid];
+    // 이 문제에서 나눈 최근 대화 4쌍을 같이 보낸다 (실패한 답은 빼고)
+    const history = chat.filter((m) => m.a && !m.err).slice(-4).map(({ q: hq, a }) => ({ q: hq, a }));
     setAsking(true);
     setQuestion('');
     setChats((prev) => ({ ...prev, [pid]: [...(prev[pid] ?? []), { q, a: null }] }));
-    const put = (a) => setChats((prev) => {
+    const put = (a, err = false) => setChats((prev) => {
       const list = [...(prev[pid] ?? [])];
-      list[list.length - 1] = { q, a };
+      list[list.length - 1] = { q, a, err };
       return { ...prev, [pid]: list };
     });
     kaxios(token, setToken)
-      .post('/plan/study/problem/ask', { question: q, pick: typeof v === 'number' ? v : null }, { params: { studyId, studyProblemId: pid } })
+      .post('/plan/study/problem/ask', { question: q, pick: typeof v === 'number' ? v : null, history }, { params: { studyId, studyProblemId: pid } })
       .then((res) => put(res.data.answer))
-      .catch((err) => { console.log(err); put('지금은 답하기 어려워요. 잠시 뒤에 다시 물어봐 주세요.'); })
+      .catch((err) => { console.log(err); put('지금은 답하기 어려워요. 잠시 뒤에 다시 물어봐 주세요.', true); })
       .finally(() => setAsking(false));
   };
 
@@ -318,13 +327,13 @@ function StudyPracticeRetry({ studyId }) {
               {p.passage && (
                 <div className="st-pbox">
                   <div className="st-pq-h"><span>{isMath ? '조건' : '지문'}</span></div>
-                  <div className="st-pbox-body" style={{ whiteSpace: 'pre-line' }}>{p.passage}</div>
+                  <div className="st-pbox-body" style={{ whiteSpace: 'pre-line' }}><MarkedText text={p.passage} /></div>
                 </div>
               )}
               <div className="st-q" style={{ marginTop: p.passage ? "18px" : "10px" }}>{p.q}</div>
               {p.sub && (
                 <div className="st-pbox" style={{ marginTop: "10px" }}>
-                  <div className="st-pbox-body" style={{ whiteSpace: 'pre-line' }}>{p.sub}</div>
+                  <div className="st-pbox-body" style={{ whiteSpace: 'pre-line' }}><MarkedText text={p.sub} /></div>
                 </div>
               )}
               <div className="st-optlist">
@@ -389,20 +398,22 @@ function StudyPracticeRetry({ studyId }) {
                 <span className="cm-muted" style={{ fontSize: "12px" }}>{p.no}번 문제</span>
               </div>
               <div className="cm-muted" style={{ fontSize: "12px", margin: "2px 0 10px" }}>스스로 풀 수 있게 도와요 · 이 문제를 보고 답해요</div>
-              <div className="st-bub cm-ai">정답을 바로 말하기보다 막힌 부분을 같이 찾아 줄게요. 답을 골랐다면 그 답도 같이 보고 답해요.</div>
-              {chat.map((m, i) => (
-                <div key={i}>
-                  <div className="st-bub cm-mine">{m.q}</div>
-                  <div className="st-bub cm-ai">{m.a ?? <span className="aiw-dots" aria-label="답을 쓰고 있어요"><i></i><i></i><i></i></span>}</div>
-                </div>
-              ))}
-              {chat.length === 0 && (
-                <div style={{ display: "flex", flexDirection: "column", gap: "6px", alignItems: "flex-start", margin: "8px 0" }}>
-                  {CHIP_LIST.map((c) => (
-                    <span key={c} className="pl-chip" style={{ cursor: asking ? 'default' : 'pointer' }} onClick={() => ask(c)}>{c}</span>
-                  ))}
-                </div>
-              )}
+              <div className="st-chatlog" ref={logRef}>
+                <div className="st-bub cm-ai">정답을 바로 말하기보다 막힌 부분을 같이 찾아 줄게요. 답을 골랐다면 그 답도 같이 보고 답해요.</div>
+                {chat.map((m, i) => (
+                  <div key={i}>
+                    <div className="st-bub cm-mine">{m.q}</div>
+                    <div className="st-bub cm-ai">{m.a ?? <span className="aiw-dots" aria-label="답을 쓰고 있어요"><i></i><i></i><i></i></span>}</div>
+                  </div>
+                ))}
+                {chat.length === 0 && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px", alignItems: "flex-start", margin: "8px 0" }}>
+                    {CHIP_LIST.map((c) => (
+                      <span key={c} className="pl-chip" style={{ cursor: asking ? 'default' : 'pointer' }} onClick={() => ask(c)}>{c}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
               <div className="pl-quick">
                 <input className="cm-input" placeholder="현재 문제에 대해 질문하기" maxLength={200}
                   value={question} onChange={(e) => setQuestion(e.target.value)}
@@ -571,13 +582,13 @@ export default function StudyPractice() {
                   <div className="st-pq-h">
                     <span>{isMath ? '조건' : '지문'}</span>
                   </div>
-                  <div className="st-pbox-body" style={{ whiteSpace: 'pre-line' }}>{p.passage}</div>
+                  <div className="st-pbox-body" style={{ whiteSpace: 'pre-line' }}><MarkedText text={p.passage} /></div>
                 </div>
               )}
               <div className="st-q" style={{ marginTop: p.passage ? "18px" : 0 }}>{p.q}</div>
               {p.sub && (
                 <div className="st-pbox" style={{ marginTop: "10px" }}>
-                  <div className="st-pbox-body" style={{ whiteSpace: 'pre-line' }}>{p.sub}</div>
+                  <div className="st-pbox-body" style={{ whiteSpace: 'pre-line' }}><MarkedText text={p.sub} /></div>
                 </div>
               )}
               <div className="st-optlist">

@@ -59,6 +59,8 @@
 .st-hint.cm-open:where(:not(.cm-screen *, .cm-lock-card *)){display:block;background:var(--good-bg);border-color:#bfe0cd;}
 .st-hint.cm-open b:where(:not(.cm-screen *, .cm-lock-card *)){color:#3f7a5e;}
 .st-hint.cm-open>div:last-child:where(:not(.cm-screen *, .cm-lock-card *)){margin-top:4px;}
+/* AI에게 묻기 대화창: 박스가 늘어나지 않고 이 높이 안에서 스크롤 */
+.st-chatlog{max-height:360px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;margin-bottom:8px;}
 .st-ask .st-bub{border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.55;margin-bottom:6px;}
 .st-bub.cm-ai{background:var(--info-bg);}
 .st-bub.cm-mine{background:var(--accent-soft);margin-left:30px;}
