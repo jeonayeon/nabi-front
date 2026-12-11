@@ -12,10 +12,13 @@ import { baseUrl } from "../../config"
  */
 
 
+
 export default function Login() {
 
   const [id, setId] = useState('')
   const [password, setPassword] = useState('')
+
+  const [errorMsg, setErrorMsg] = useState(null)
 
   const setToken = useSetAtom(tokenAtom)
   const setMember = useSetAtom(memberAtom)
@@ -28,7 +31,7 @@ export default function Login() {
   const submit = (e) => {
       e.preventDefault()
 
-      let formData = new FormData();
+      let formData = new FormData()
       formData.append("username", id)
       formData.append("password", password)
 
@@ -43,6 +46,7 @@ export default function Login() {
               navigate("/today")
             }
           }).catch(err=> {
+            setErrorMsg({ text: '아이디 혹은 비밀번호가 틀렸습니다. 다시 입력해주세요.' })
             console.log(err)
           })
   }
@@ -79,32 +83,43 @@ export default function Login() {
           <p className="cm-muted" style={{ marginBottom: "22px" }}>학습 플랫폼에 오신 것을 환영합니다</p>
 
 
-          <b style={{ display: "block", marginBottom: "6px" }}>아이디</b>
-          <input className="cm-input" placeholder="아이디를 입력하세요" style={{ marginBottom: "16px" }} 
-                  type="text" name="id" required onChange={(e)=>setId(e.target.value)} />
+
+          {/* 버튼 클릭 안하고도, 클릭만으로 로그인이 되게 하려면? form태그 */}
+          <form onSubmit={submit}>
+            <b style={{ display: "block", marginBottom: "6px" }}>아이디</b>
+            <input className="cm-input" placeholder="아이디를 입력하세요" style={{ marginBottom: "16px" }} 
+                    type="text" name="id" required onChange={(e)=>setId(e.target.value)} />
 
 
-          <b style={{ display: "block", marginBottom: "6px" }}>비밀번호</b>
-          <input className="cm-input" placeholder="비밀번호를 입력하세요" style={{ marginBottom: "12px" }} 
-                  type="password" name="password" required onChange={(e)=>setPassword(e.target.value)} />
-          
-          
-          <div className="cm-flex-between" style={{ marginBottom: "18px" }}>
-            <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "14px", color: "var(--muted)" }}>
-              <input type="checkbox" />
-              로그인 상태 유지
-            </label>
+            <b style={{ display: "block", marginBottom: "6px" }}>비밀번호</b>
+            <input className="cm-input" placeholder="비밀번호를 입력하세요" style={{ marginBottom: "12px" }} 
+                    type="password" name="password" required onChange={(e)=>setPassword(e.target.value)} />
             
-            <span className="cm-muted" style={{ fontSize: "14px" }}>
-              <span className="cm-small-link" onClick={() => navigate('/findId')}>아이디 찾기</span>
-              &nbsp;&nbsp;|&nbsp;&nbsp;
-              <span className="cm-small-link" onClick={() => navigate('/findPassword')}>비밀번호 찾기</span>
-            </span>
-          </div>
+            
+            <div className="cm-flex-between" style={{ marginBottom: "10px", justifyContent: "flex-end" }}>
 
+              {/* 이건 끝나고 시간되면 하자!
+              <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "14px", color: "var(--muted)" }}>
+                <input type="checkbox" />
+                로그인 상태 유지
+              </label> */}
+              
+                <span className="cm-muted" style={{ fontSize: "14px" }}>
+                  <span className="cm-small-link" onClick={() => navigate('/findId')}>아이디 찾기</span>
+                  &nbsp;&nbsp;|&nbsp;&nbsp;
+                  <span className="cm-small-link" onClick={() => navigate('/findPassword')}>비밀번호 찾기</span>
+                </span>
+            </div>
 
-          <button className="cm-btn cm-primary" style={{ width: "100%" }} onClick={submit}>로그인</button>
+            {/* 만약 아이디/비번이 틀렸다면? */}
+            {errorMsg && (
+              <div style={{ fontSize: "13px", marginBottom: "14px", color: "#dc2626" }}>
+                {errorMsg.text}
+              </div>
+            )}
 
+            <button className="cm-btn cm-primary" type="submit" style={{ width: "100%" }} >로그인</button>
+          </form>
 
           <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "20px 0" }}>
             <hr style={{ flex: 1, border: "none", borderTop: "1px solid var(--line)" }} />
@@ -131,9 +146,6 @@ export default function Login() {
           </div>
 
 
-          <div style={{ textAlign: "center", marginTop: "14px" }}>
-            <span className="cm-small-link" style={{ color: "var(--muted)" }} onClick={() => navigate('/admin/dashboard')}>관리자 패널로 →</span>
-          </div>
         </div>
       </div>
     </>

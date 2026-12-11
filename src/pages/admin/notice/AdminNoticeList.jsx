@@ -1,25 +1,21 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../../components/common/Modal';
+import { tokenAtom } from '../../../atoms';
+import usePagination from '../../../components/common/admin_paging/usePagination';
+import { kaxios } from '../../../config';
+import Pager from '../../../components/common/admin_paging/Pager';
+import { useAtom } from 'jotai';
+
 
 /**
  * 공지사항 목록
  * URL: /admin/notice/list
- * 정의서: 정회_관리자 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
-/* ---------- 더미 데이터 ---------- */
-const INPUT_LIST = [
-  { options: [{ text: "공지 유형 전체" }, { text: "서비스 점검" }, { text: "업데이트" }, { text: "일반" }] },
-  { options: [{ text: "공개 상태 전체" }, { text: "게시" }, { text: "비게시" }] },
-  { options: [{ text: "등록 기간 전체" }, { text: "최근 7일" }, { text: "최근 30일" }, { text: "최근 3개월" }] },
-];
-const TR_LIST = [
-  { title: "11월 서비스 점검 안내", text: "서비스 점검", text2: "2026.11.10", hasBadgeGood: true, hasBadge: false, hasBadgeSoft: true, hasBadge2: false },
-  { title: "AI 채점 결과 화면 개선", text: "업데이트", text2: "2026.11.09", hasBadgeGood: true, hasBadge: false, hasBadgeSoft: false, hasBadge2: true },
-  { title: "포인트 적립 정책 변경 안내", text: "일반", text2: "2026.11.05", hasBadgeGood: false, hasBadge: true, hasBadgeSoft: false, hasBadge2: true },
-];
+
+
+
 
 /* 팝업: ✕ 확인해 주세요 이 공지를 삭제할까요? 취소 삭제 */
 function DeleteModal({ onClose }) {
@@ -40,9 +36,49 @@ function DeleteModal({ onClose }) {
   );
 }
 
+
+
 export default function AdminNoticeList() {
+
+  const [token, setToken] = useAtom(tokenAtom)
+
+  const [boardList, setBoardList] = useState([])
+
+  const { page, setPage, allPage, pageBtn, applyPageInfo, totalCount } = usePagination()
+
   const navigate = useNavigate();
+
   const [modal, setModal] = useState(null); // 열린 팝업 이름
+  
+
+  //
+  const submit = () => {
+    kaxios(token, setToken).post("/admin/boardList", null, {
+      params: {page}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      setBoardList(data.boardList)
+      applyPageInfo(data.pageInfo)
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+  useEffect(()=> {
+    submit()
+  }, [page])
+  
+
+  const fmtDate = (str) => {
+  if (!str) return '';
+  const d = new Date(str);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+
+  
   return (
     <>
       <div className="cm-pagehead">
@@ -61,15 +97,20 @@ export default function AdminNoticeList() {
           <p>공지사항을 작성·게시하고 노출 기간을 관리합니다.</p>
         </div>
       </div>
+
+
+
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: "14px" }}>
           <div className="cm-section-title" style={{ margin: "0" }}>공지사항 목록</div>
           <div>
-            <span className="cm-badge" style={{ marginRight: "8px" }}>전체 3건</span>
+            <span className="cm-badge" style={{ marginRight: "8px" }}>전체 {totalCount}건</span>
             <button className="cm-btn cm-primary" onClick={() => navigate('/admin/notice/write')}>+ 공지 등록</button>
           </div>
         </div>
-        <div className="cm-f-panel ad-fp">
+
+
+        {/* <div className="cm-f-panel ad-fp">
           <div className="cm-f-top">
             <div className="cm-search-box">
               <span className="cm-ic">
@@ -90,7 +131,11 @@ export default function AdminNoticeList() {
               </select>
             ))}
           </div>
-        </div>
+        </div> */}
+
+
+
+
         <table>
           <tbody>
             <tr>
@@ -99,48 +144,42 @@ export default function AdminNoticeList() {
               <th>등록일</th>
               <th>공개 상태</th>
               <th>상단 고정</th>
-              <th>관리</th>
             </tr>
-            {TR_LIST.map((it, i) => (
-              <tr key={i} className="cm-click" onClick={() => navigate('/admin/notice/detail')}>
-                <td>
-                  <b>{it.title}</b>
+            {boardList.map(board => (
+              <tr key={board.boardId} className="cm-click">
+                <td onClick={() => navigate(`/admin/notice/detail?boardId=${board.boardId}`)}>
+                  <span className="cm-small-link"><b>{board.title}</b></span>
                 </td>
-                <td>{it.text}</td>
-                <td>{it.text2}</td>
+                <td>{board.category}</td>
+                <td>{fmtDate(board.createdAt)}</td>
                 <td>
-                  {it.hasBadgeGood && (
+                  {board.isPublic === true && ( 
                     <span className="cm-badge cm-badge-good">게시</span>
                   )}
-                  {it.hasBadge && (
+                  {board.isPublic === false && (
                     <span className="cm-badge">비게시</span>
                   )}
                 </td>
                 <td>
-                  {it.hasBadgeSoft && (
+                  {board.isPinned === true && (
                     <span className="cm-badge cm-badge-soft">고정</span>
                   )}
-                  {it.hasBadge2 && (
+                  {board.isPinned === false && (
                     <span className="cm-badge">미고정</span>
                   )}
-                </td>
-                <td>
-                  <button className="cm-btn cm-sm cm-btn-outline" style={{ marginRight: "6px" }} onClick={() => navigate('/admin/notice/write')}>수정</button>
-                  <button className="cm-btn cm-sm cm-btn-outline" style={{ color: "var(--bad)" }} onClick={() => setModal('DeleteModal')}>삭제</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        <nav aria-label="페이지" className="cm-pager ad-pager">
-          <button aria-label="이전" disabled type="button">‹</button>
-          <button className="cm-on" type="button">1</button>
-          <button type="button">2</button>
-          <button type="button">3</button>
-          <button type="button">4</button>
-          <button aria-label="다음" type="button">›</button>
-        </nav>
+
+
+        <Pager page={page} setPage={setPage} allPage={allPage} pageBtn={pageBtn} />
+      
       </div>
+
+
+
       {modal === 'DeleteModal' && <DeleteModal onClose={() => setModal(null)} />}
     </>
   );
