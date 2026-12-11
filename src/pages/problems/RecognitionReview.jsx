@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
 import MathText from '../../components/common/MathText';
 import ProblemHead, { problemUrl } from './ProblemHead';
@@ -7,6 +7,8 @@ import QuestionImage from '../../components/common/QuestionImage';
 import QuestionEditForm from '../../components/common/QuestionEditForm';
 import RecognitionRetryPanel from '../../components/common/RecognitionRetryPanel';
 import RecognitionConfirmModal from '../../components/common/RecognitionConfirmModal';
+import { requestGrading, getGradingResult } from '../../api/gradingApi';
+import AiWaiting from '../../components/common/AiWaiting';
 import {
   getRecognitionStatus,
   getRecognitionResult,
@@ -15,7 +17,21 @@ import {
   retryQuestion,
   confirmRecognition
 } from '../../api/recognitionApi';
-import { requestGrading, getGradingResult } from '../../api/gradingApi';
+
+/* ---------- AI 예상 소요시간 ---------- */
+
+// 사용자 안내용 추가 여유 시간 (60초)
+const AI_WAIT_BUFFER = 60;
+
+// AI 기능별 기준 처리 시간 (초)
+// 실제 소요시간 측정 후 수정 예정
+const AI_WAIT_SECONDS = {
+  UPLOAD: 5,
+  RECOGNITION: 30,
+  RETRY: 15,
+  GRADING: 60,
+};
+
 /* ---------- 상단 단계 표시 ---------- */
 const TAB_LIST = [
   { on: false, tab: "① 업로드" },
@@ -138,8 +154,12 @@ function GuideModal({ onClose }) {
 }
 export default function RecognitionReview({ kind = 'naesin' }) {
   const navigate = useNavigate();
+  const location = useLocation();
   // URL에서 제출 ID 가져오기
   const { submissionId } = useParams();
+  // 업로드 페이지에서 전달받은 최초 로딩 시작 시간
+  const recognitionStartedAt =
+    location.state?.recognitionStartedAt;
   // ========================================
   // 1. 상태 관리
   // ========================================
@@ -183,6 +203,10 @@ export default function RecognitionReview({ kind = 'naesin' }) {
   const [grading, setGrading] = useState(false);
   const [gradingMessage, setGradingMessage] = useState('');
   const [gradingError, setGradingError] = useState('');
+
+  // AI 채점 최초 시작 시간
+  const gradingStartedAtRef = useRef(null);
+
   const gradingLock = useRef(null);
   const gradingScope = useRef(null);
   useEffect(() => {
@@ -679,6 +703,10 @@ export default function RecognitionReview({ kind = 'naesin' }) {
     const scope = gradingScope.current;
     const lock = {};
     gradingLock.current = lock;
+
+    // AI 채점 시작 시간 기록
+    gradingStartedAtRef.current = Date.now();
+
     setGrading(true);
     setGradingError('');
     setGradingMessage('채점 상태를 확인하고 있어요.');
@@ -691,7 +719,9 @@ export default function RecognitionReview({ kind = 'naesin' }) {
         const existing = await getGradingResult(submissionId);
         if (existing?.success === true && existing.status === 'SUCCESS') {
           sessionStorage.removeItem(storageKey);
-          if (active()) navigate(resultUrl);
+          if (active()) {
+            navigate(resultUrl);
+          }
           return;
         }
         throw new Error('채점 결과 응답을 확인할 수 없어요.');
@@ -712,9 +742,15 @@ export default function RecognitionReview({ kind = 'naesin' }) {
       const result = await requestGrading(submissionId, requestKey);
       if (!active()) return;
       if (result?.status === 'SUCCESS' && result.completed === true
-          && result.canViewResult === true) {
+        && result.canViewResult === true) {
+
         sessionStorage.removeItem(storageKey);
-        navigate(resultUrl);
+
+        navigate(resultUrl, {
+          state: {
+            gradingStartedAt: gradingStartedAtRef.current
+          }
+        });
       } else if (result?.status === 'FAILED' && result.canRetry === true) {
         // 서버에서 실패를 확정한 경우에만 다음 클릭에서 새 키 생성
         sessionStorage.removeItem(storageKey);
@@ -829,46 +865,25 @@ export default function RecognitionReview({ kind = 'naesin' }) {
           </div>
         ))}
       </div>
-      {/* ========================================
-          인식 진행 중
-      ======================================== */}
+      {/* AI 문제 인식 로딩 */}
       {loading && (
-        <div
-          className="cm-card"
-          role="status"
-          aria-live="polite"
-          style={{
-            minHeight: "280px",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "16px"
-          }}
-        >
-          <h3>
-            {status === 'PENDING'
-              ? '문제 인식을 준비하고 있어요.'
-              : status === 'SUCCESS'
-                ? '인식 결과를 불러오고 있어요.'
-                : 'AI가 문제를 인식하고 있어요.'
-            }
-          </h3>
-          <p className="cm-muted">
-            문제와 답안을 확인하고 있어요.
-          </p>
-          <progress style={{ width: "60%" }} />
-          <span className="cm-muted">
-            입력한 문제의 양과 내용에 따라
-            처리 시간이 달라질 수 있어요.
-          </span>
-          <button
-            className="cm-btn cm-btn-outline"
-            onClick={handleBack}
-          >
-            이전
-          </button>
-        </div>
+        <AiWaiting
+          title="AI가 문제를 인식하고 있어요"
+          desc="문제와 학생 답안을 분석하고 있어요."
+          steps={[
+            "입력된 문제 데이터 확인",
+            "문제 및 답안 인식 요청",
+            "인식 결과 받아오기"
+          ]}
+          estSec={
+            AI_WAIT_SECONDS.UPLOAD +
+            AI_WAIT_SECONDS.RECOGNITION +
+            AI_WAIT_BUFFER
+          }
+          variant="overlay"
+          jeongsi={kind === "jeongsi"}
+          startedAt={recognitionStartedAt}
+        />
       )}
       {/* ========================================
           인식 실패 또는 조회 오류
@@ -1499,13 +1514,25 @@ export default function RecognitionReview({ kind = 'naesin' }) {
               </div>
             </div>
           </div>
-          {/* 채점 진행 및 오류 안내 */}
-          {(grading || gradingMessage || gradingError) && (
-            <div className="cm-card" role={gradingError ? 'alert' : 'status'}
-              aria-live="polite" style={{ marginTop: '14px' }}>
-              {grading && <progress style={{ width: '100%', marginBottom: '10px' }} />}
-              {gradingError && <p style={{ color: '#D64545' }}>{gradingError}</p>}
-              {gradingMessage && <p className="cm-muted">{gradingMessage}</p>}
+          {/* 채점 상태 및 오류 안내 */}
+          {!grading && (gradingMessage || gradingError) && (
+            <div
+              className="cm-card"
+              role={gradingError ? 'alert' : 'status'}
+              aria-live="polite"
+              style={{ marginTop: '14px' }}
+            >
+              {gradingError && (
+                <p style={{ color: '#D64545' }}>
+                  {gradingError}
+                </p>
+              )}
+
+              {gradingMessage && (
+                <p className="cm-muted">
+                  {gradingMessage}
+                </p>
+              )}
             </div>
           )}
           {/* 하단 버튼 */}
@@ -1574,6 +1601,38 @@ export default function RecognitionReview({ kind = 'naesin' }) {
             이전
           </button>
         </div>
+      )}
+      {/* AI 개별 문항 재검사 로딩 */}
+      {retryingQuestionId !== null && (
+        <AiWaiting
+          title="AI가 문제를 다시 확인하고 있어요"
+          desc="원본 문제와 인식된 내용을 비교하고 있어요."
+          steps={[
+            "재검사 대상 문항 확인",
+            "문제 및 답안 재인식",
+            "재검사 결과 반영"
+          ]}
+          estSec={AI_WAIT_SECONDS.RETRY + AI_WAIT_BUFFER}
+          variant="overlay"
+          jeongsi={kind === "jeongsi"}
+        />
+      )}
+      {/* AI 문제 채점 로딩 */}
+      {grading && (
+        <AiWaiting
+          title="AI가 문제를 채점하고 있어요"
+          desc="학생 답안과 풀이 과정을 분석하고 있어요."
+          steps={[
+            "문제 및 학생 답안 확인",
+            "문항별 정답 및 풀이 분석",
+            "채점 결과 정리"
+          ]}
+          estSec={AI_WAIT_SECONDS.GRADING + AI_WAIT_BUFFER}
+          variant="overlay"
+          jeongsi={kind === "jeongsi"}
+          delayMs={300}
+          startedAt={gradingStartedAtRef.current}
+        />
       )}
       {/* 이용 방법 팝업 */}
       {modal === 'GuideModal' && (

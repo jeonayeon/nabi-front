@@ -327,12 +327,15 @@ export default function TodayTask() {
 
   return (
 
-    <div className="cm-card today-task-card">
+    <div
+      className="cm-card today-task-card"
+      data-plan={planTab}
+    >
 
       {/* 내신·정시 탭 */}
 
       <div
-        className="cm-pill-toggle"
+        className="cm-pill-toggle today-task-tabs"
         style={{ marginBottom: '14px' }}
       >
 
@@ -340,8 +343,8 @@ export default function TodayTask() {
           type="button"
           className={
             planTab === 'naesin'
-              ? 'cm-opt cm-on'
-              : 'cm-opt'
+              ? 'today-task-tab is-active'
+              : 'today-task-tab'
           }
           disabled={savingId !== null}
           aria-pressed={planTab === 'naesin'}
@@ -354,8 +357,8 @@ export default function TodayTask() {
           type="button"
           className={
             planTab === 'jeongsi'
-              ? 'cm-opt cm-on'
-              : 'cm-opt'
+              ? 'today-task-tab is-active'
+              : 'today-task-tab'
           }
           disabled={savingId !== null}
           aria-pressed={planTab === 'jeongsi'}
