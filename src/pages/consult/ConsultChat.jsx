@@ -17,104 +17,11 @@ import PremiumLock from '../../components/common/PremiumLock';
  */
 
 /* ---------- 더미 데이터 ---------- */
-const ITEM_LIST = [
-  { on: true, desc: "11월 11일 · 수시", title: "지금 성적으로 수시 어디까지 가능해?" },
-  { on: false, desc: "11월 11일 · 수시", title: "컴퓨터 · 데이터 쪽 수시 가능 범위" },
-  { on: false, desc: "11월 8일 · 수시", title: "○○대 △△학과 가능성" },
-];
-const TR_LIST = [
-  {
-    title: "○○대 △△학과",
-    hasVTry: true,
-    hasVFit: false,
-    hasVSafe: false,
-    desc: "교과 100",
-    desc2: "1.5 · 0.4 부족",
-    desc3: "국·수·영·탐 중 2개 합 5",
-    hasDiv: true,
-    green: true,
-    red: false,
-    title2: "충족",
-    text: "(수학 2 + 영어 2 = 4)",
-    hasBtn: true,
-    hasDesc: false,
-  },
-  {
-    title: "□□대 ◇◇학과",
-    hasVTry: false,
-    hasVFit: true,
-    hasVSafe: false,
-    desc: "교과 70 + 서류 30",
-    desc2: "2.0 · 0.1 여유",
-    desc3: "없음",
-    hasDiv: false,
-    hasBtn: false,
-    hasDesc: true,
-  },
-  {
-    title: "◇◇대 ○○학과",
-    hasVTry: false,
-    hasVFit: false,
-    hasVSafe: true,
-    desc: "교과 100",
-    desc2: "2.1 · 0.2 여유",
-    desc3: "3개 합 6",
-    hasDiv: true,
-    green: false,
-    red: true,
-    title2: "미충족",
-    text: "(국 3 + 수 2 + 영 2 = 7 · 1 부족)",
-    hasBtn: true,
-    hasDesc: false,
-  },
-];
-const TR_LIST_2 = [
-  {
-    title: "◎◎대 ☆☆학과",
-    hasBOk: true,
-    hasBDash: false,
-    desc: "수학 탐구 · 데이터 분석이 인재상과 맞아요",
-    desc2: "1.5 ~ 2.0 · 범위 안",
-    desc3: "없음",
-    hasVFit: true,
-    hasVSafe: false,
-    hasVTry: false,
-    hasDesc: true,
-    hasBtn: false,
-  },
-  {
-    title: "◇◇대 ○○학과",
-    hasBOk: true,
-    hasBDash: false,
-    desc: "동아리 프로젝트 경험이 강점이에요",
-    desc2: "1.8 ~ 2.4 · 범위 안",
-    desc3: "없음",
-    hasVFit: false,
-    hasVSafe: true,
-    hasVTry: false,
-    hasDesc: false,
-    hasBtn: true,
-  },
-  {
-    title: "○○대 △△학과",
-    hasBOk: false,
-    hasBDash: true,
-    desc: "전공 관련 과학 탐구가 아직 없어요",
-    desc2: "1.3 ~ 1.8 · 0.1 아래",
-    desc3: "2개 합 5 · 충족 (수 2 + 영 2)",
-    hasVFit: false,
-    hasVSafe: false,
-    hasVTry: true,
-    hasDesc: false,
-    hasBtn: true,
-  },
-];
-const CHIP_LIST = [
-  { chip: "교과랑 종합 중 뭐가 더 유리해?" },
-  { chip: "◇◇대 최저 맞추려면 뭐부터 해?" },
-  { chip: "비슷한 학과 더 찾아줘" },
-  { chip: "2학년 선택 과목 추천해줘" },
-];
+// 첫 화면 추천 질문 - 첫 답변(report)은 suggest를 안 주니까 상담 종류별로 기본값을 둠
+const DEFAULT_SUGGEST = {
+  SUSI: ['교과랑 종합 중 뭐가 더 유리해?', '비슷한 학과 더 찾아줘', '수능최저 맞출 수 있을까?'],
+  JEONGSI: ['가·나·다군 어떻게 나누는 게 좋아?', '비슷한 학과 더 찾아줘', '어떤 과목을 올리면 제일 유리해?'],
+};
 const LI_LIST = [
   { no: "1", title: "상담 고르기", desc: "왼쪽 목록에서 지난 상담을 골라 이어서 물어봐요." },
   { no: "2", title: "목표로 등록", desc: "답변 표에서 마음에 드는 학교를 목표로 바로 등록해요." },
@@ -296,6 +203,249 @@ const MinCell = ({ row }) => (
   </td>
 );
 
+// 전형별 표 묶음 - 첫 답변(report)이랑 채팅 답변이 같이 씀
+// tables: [{track, title, rows}, ...]  없는 전형은 안 그림
+const TableBlock = ({ tables }) => {
+  const tableOf = (track) => (tables ?? []).find((t) => t.track === track) ?? null;
+  const gyogwa = tableOf('GYOGWA');
+  const jonghap = tableOf('JONGHAP');
+  const nonsul = tableOf('NONSUL');
+  const jeongsi = tableOf('JEONGSI');
+
+  return (
+    <>
+      {/* 학생부교과 표 - 상담에서 교과 골랐을 때만 */}
+      {gyogwa && (
+        <>
+          <h4 style={{ marginTop: "22px" }}>
+            학생부교과{' '}
+            <small>내신 중심 · 서류 평가가 있는 대학은 세특도 봐요</small>
+          </h4>
+          <div className="cm-tablebox">
+            <table>
+              <thead>
+                <tr>
+                  <th>대학 · 학과</th>
+                  <th>판정</th>
+                  <th>평가 방식</th>
+                  <th>내신 (70% 컷)</th>
+                  <th>수능 최저</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {gyogwa.rows.map((it, i) => (
+                  <tr key={i}>
+                    {/* 1. 학교 + 학과, 아래 전형 이름 */}
+                    <td>
+                      <b>{it.univ}</b>{' '}{it.major}
+                      <div className="cm-tiny cm-muted">{it.method}</div>
+                    </td>
+                    {/* 2. 판정 */}
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <span className={`cm-verdict ${VERDICT_CLASS[it.verdict] ?? ''}`}>{it.verdict}</span>
+                    </td>
+                    {/* 3. 평가 방식 - "교과 100"이 안 꺾이게 */}
+                    <td className="cm-small" style={{ whiteSpace: "nowrap" }}>{it.evalWay}</td>
+                    {/* 4. 70% 컷 / 아래 여유·부족 - "약 2.2등급(추정)"이 안 꺾이게 */}
+                    <td className="cm-small" style={{ whiteSpace: "nowrap" }}>
+                      {it.naesinCut}
+                      <div className="cm-tiny cm-muted">{it.naesinGapText}</div>
+                    </td>
+                    {/* 5. 수능 최저 */}
+                    <MinCell row={it} />
+                    {/* 6. 목표로 등록 */}
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <button className="cm-btn cm-xs" type="button">목표로 등록</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {/* 학생부 종합 표 */}
+      {jonghap && (
+        <>
+          <h4 style={{ marginTop: "22px" }}>
+            학생부종합{' '}
+            <small>세특 · 창체 + 내신</small>
+          </h4>
+          <div className="cm-tablebox">
+            <table>
+              <thead>
+                <tr>
+                  <th>대학 · 학과</th>
+                  <th>판정</th>
+                  <th>세특 연결도</th>
+                  <th>내신 (합격자 범위)</th>
+                  <th>수능 최저</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {jonghap.rows.map((it, i) => (
+                  <tr key={i}>
+                    {/* 1. 학교 + 학과, 아래 전형 이름 */}
+                    <td>
+                      <b>{it.univ}</b>{' '}{it.major}
+                      <div className="cm-tiny cm-muted">{it.method}</div>
+                    </td>
+                    {/* 2. 판정 - 다른 표들이랑 같은 자리 */}
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <span className={`cm-verdict ${VERDICT_CLASS[it.verdict] ?? ''}`}>{it.verdict}</span>
+                    </td>
+                    {/* 3. 세특 연결도 - 높음은 진한 배지, 보통·낮음은 점선 / 아래 근거 활동 */}
+                    <td className="cm-small">
+                      <span className={`cm-badge ${it.seteukLevel === '높음' ? 'cm-b-ok' : 'cm-b-dash'}`}>{it.seteukLevel}</span>
+                      <div className="cm-tiny cm-muted">{it.seteukReason}</div>
+                    </td>
+                    {/* 4. 합격자 내신 범위 / 아래 내 위치 */}
+                    <td className="cm-small">
+                      {it.naesinRange}
+                      <div className="cm-tiny cm-muted">{it.naesinPos}</div>
+                    </td>
+                    {/* 5. 수능 최저 */}
+                    <MinCell row={it} />
+                    {/* 6. 목표로 등록 */}
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <button className="cm-btn cm-xs" type="button">목표로 등록</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {/* 정시 표 */}
+      {jeongsi && (
+        <>
+          <h4 style={{ marginTop: "22px" }}>
+            정시{' '}
+            <small>모의고사 점수 기준 · 실제 수능 점수로 다시 확인해 주세요</small>
+          </h4>
+          <div className="cm-tablebox">
+            <table>
+              <thead>
+                <tr>
+                  <th>대학 · 학과</th>
+                  <th>판정</th>
+                  <th>반영 비율</th>
+                  <th>내 점수 / 컷</th>
+                  <th>차이</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {jeongsi.rows.map((it, i) => (
+                  <tr key={i}>
+                    {/* 1. 학교 + 학과, 군 */}
+                    <td>
+                      <b>{it.univ}</b>{' '}{it.major}
+                      <div className="cm-tiny cm-muted">{it.gun}군</div>
+                    </td>
+                    {/* 2. 판정 */}
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <span className={`cm-verdict ${VERDICT_CLASS[it.verdict] ?? ''}`}>{it.verdict}</span>
+                    </td>
+                    {/* 3. 수능 반영 비율 */}
+                    <td className="cm-small" style={{ whiteSpace: "nowrap" }}>
+                      {it.reflect}</td>
+                    {/* 4. 내 점수 / 아래 작년 컷 */}
+                    <td className="cm-small" style={{ whiteSpace: "nowrap" }}>
+                      {it.myScore}
+                      <div className="cm-tiny cm-muted">컷 {it.cutInfo}</div>
+                    </td>
+                    {/* 5. 차이 */}
+                    <td className="cm-small" style={{ whiteSpace: "nowrap" }}>
+                      {it.gapText}</td>
+                    {/* 6. 목표로 등록 */}
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <button className="cm-btn cm-xs" type="button">목표로 등록</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {/* 논술표 */}
+      {nonsul && (
+        <>
+          <h4 style={{ marginTop: "22px" }}>
+            논술{' '}
+            <small>논술 실력은 알 수 없어서 수능 최저 · 수학 등급으로 판정했어요</small>
+          </h4>
+          <div className="cm-tablebox">
+            <table>
+              <thead>
+                <tr>
+                  <th>대학 · 학과</th>
+                  <th>판정</th>
+                  <th>평가 방식</th>
+                  <th>논술 유형 · 시험</th>
+                  <th>수능 최저</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {nonsul.rows.map((it, i) => (
+                  <tr key={i}>
+                    <td>
+                      <b>{it.univ}</b>{' '}{it.major}
+                      <div className='cm-tiny cm-muted'>{it.method}</div>
+                    </td>
+                    {/* 등급 범위 */}
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <span className={`cm-verdict ${VERDICT_CLASS[it.verdict] ?? ''}`}>{it.verdict}</span>
+                    </td>
+                    <td className='cm-small'>{it.evalWay}</td>
+                    {/* "수리논술 · 수능 후", 아래 작게 경쟁률(알 때만) · 포인트 */}
+                    <td className='cm-small'>
+                      {it.examType} · {it.examTiming}
+                      <div className='cm-tiny cm-muted'>
+                        {it.compRate && it.compRate !== '확인 필요' ? `${it.compRate} · ` : ''}{it.point}
+                      </div>
+                    </td>
+                    <MinCell row={it} />
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <button className="cm-btn cm-xs" type="button">목표로 등록</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </>
+  );
+};
+
+  // 대화 말풍선 하나
+  const ChatMsg = ({m}) =>
+    m.role === 'USER' ? (
+      <div className="cs-bubble-me">{m.content}</div>
+    ) : (
+      <div className="cs-ai-row">
+        <span className="cs-ai-av">AI</span>
+        <div className="cs-ai-msg">
+        {/*  답변 글 */}
+        {(m.content ?? '').split('\n').filter((line) => line.trim())
+          .map((line, j) => <AnswerLine key={j} line={line} />)}
+        {/* 표가 있으면 표도 출력 */}
+        {m.tables?.length > 0 && <TableBlock tables={m.tables} />}
+        </div>                      
+      </div>
+    )
+
+
 
 // 더미 — 헤더 정보 API의 membership으로 바꾸세요
 const IS_PREMIUM = true; 
@@ -318,6 +468,53 @@ export default function ConsultChat() {
   // 상담 상세
   const [detail, setDetail] = useState(null);
 
+  // 이어지는 대화 내용 [{turnNo, role, content, tables}, ...]
+  const [messages, setMessages] = useState([]);
+
+  // 채팅
+  const [input, setInput] = useState(''); // 입력창 글자
+  const [sending, setSending] = useState(false); // 답 기다리는 중
+  const [chatErr, setChatErr] = useState(''); // 보내기 실패 문구
+  const [suggest, setSuggest] = useState([]); // 추천 질문 - 상세 불러오면 상담 종류에 맞게 채움
+
+  // 질문 보내기 - text가 있으면 그걸(추천 칩), 없으면 입력창 글자를
+  const send = (text) => {
+    const q = (text ?? input).trim();
+    // 빈질문, 이미 보내는 중, 첫 답변 없으면 안보냄
+    if(!q || sending || loading || err) return;
+
+    // 1. 내 말풍선 화면에 먼저 추가 (턴 번호 = 마지막 + 1)
+    const nextTurn = (messages.length > 0 ? messages[messages.length - 1].turnNo : 1) + 1;
+    setMessages((prev) => [...prev, {turnNo: nextTurn, role: 'USER', content: q, tables: [] }]);
+    setInput('');
+    setChatErr('');
+    setSending(true);
+
+    // 2. 백 호출
+    kaxios(token, setToken).post(`/consult/chat/${consultNum}`,
+      {question: q}, { timeout: 120000 })
+      .then((res) => {
+      // 3. AI 말풍선 추가
+      setMessages((prev) => [...prev, {
+        turnNo: res.data.turnNo,
+        role: 'ASSISTANT', 
+        content: res.data.answer,
+        tables: res.data.tables ?? []
+      }]);
+
+        // AI가 추천 질문을 안 줬으면 지금 상담 종류의 기본 질문
+        setSuggest(res.data.suggest?.length
+          ? res.data.suggest
+          : (DEFAULT_SUGGEST[detail?.type] ?? DEFAULT_SUGGEST.SUSI));}).catch((err) => {
+      console.log("채팅 오류", err);
+      // 실패하면 백이 저장도 취소, 화면에서도 말풍선 제거
+      setMessages((prev) => prev.slice(0, -1));
+      setInput(q);
+      setChatErr('답변을 받지 못했어요 · 다시 보내 주세요');
+    }).finally(() => setSending(false));
+  };
+
+
   // 왼쪽 목록
   // [{consultId, title, type, createdAt, endedAt}]
   const [list, setList] = useState([]);
@@ -336,12 +533,23 @@ export default function ConsultChat() {
   useEffect(() => {
     if(!token) return;
     kaxios(token, setToken).get(`/consult/detail/${consultNum}`)
-      .then((res) => setDetail(res.data))
-      .catch((err) => console.log("상담 상세 오류", err));
+      .then((res) => {
+        setDetail(res.data);
+        setMessages(res.data?.messages ?? []);
+        // 상담 종류(SUSI/JEONGSI)에 맞는 기본 추천 질문, 혹시 type이 없으면 수시 것
+        setSuggest(DEFAULT_SUGGEST[res.data.type] ?? DEFAULT_SUGGEST.SUSI);
+      }).catch((err) => console.log("상담 상세 오류", err));
   }, [token, consultNum]);
 
   // 마지막으로 답변 요청 보낸 상담 번호 - 같은 상담으로 두 번 보내는 거 막기 (돈 두 번 방지)
   const called = useRef(null);
+
+  // 대화 영역 - 새 말풍선이 생기면 이 상자 안에서 맨 아래로 스크롤
+  const bodyRef = useRef(null);
+  useEffect(() => {
+    const el = bodyRef.current;
+    if(el) el.scrollTop = el.scrollHeight;
+  },[messages.length, sending, report]);
 
   // 화면 들어오면 답변 불러오기
   useEffect(() => {
@@ -368,16 +576,9 @@ export default function ConsultChat() {
       }).finally(() => setLoading(false)) // 성공이든 실패든 로딩 끝
   }, [token, consultNum]);
 
-  // 받은 표에서 전형별로 꺼내기, 없으면 null
-  // track을 전달하면 해당 전형에 맞는 표를 찾아줌
-  const tableOf = (track) => report?.tables?.find((t) => t.track === track) ?? null;
-  const gyogwa = tableOf("GYOGWA");
-  const jonghap = tableOf("JONGHAP");
-  const nonsul = tableOf("NONSUL");
-
   // 요약 글 나누기 - 답변 없으면 null
-  const ans = report ? splitAnswer(report.answer) : null;
-
+  const ans = report ? splitAnswer(report.answer) : null; 
+  
   // 상단 제목 - report에서 온 게 있으면 그거(AI 제목), 없으면 상세의 제목
   const title = report?.title || detail?.title || '';
 
@@ -519,20 +720,21 @@ export default function ConsultChat() {
                     </>
                   )}
                 </div>
-                {/* 이전 대화 보기 */}
-                <div className="cs-chat-body">
-                  <div className="cs-turn-sum">
-                    <button aria-expanded="false" className="cs-turn-head" type="button">
-                      <span className="cs-turn-line"></span>
-                      <span>이전 대화 보기 · 1~10번째</span>
-                      <span className="cm-tiny">펼치기 ▾</span>
-                      <span className="cs-turn-line"></span>
-                    </button>
-                  </div>
+
                   {/* 내 질문 - 질문 없이 시작한 상담이면 말풍선 안 그림 */}
+                  <div className="cs-chat-body" ref={bodyRef}
+                    style={{
+                      paddingTop: "20px",
+                      maxHeight: "640px",
+                      overflowY: "auto",
+                      scrollbarWidth: "thin",                       // 스크롤바 얇게
+                      scrollbarColor: "var(--cm-line) transparent", // 막대는 테두리 색, 바탕은 투명
+                      scrollbarGutter: "stable",                    // 스크롤바 자리를 미리 비워 둠 → 생겨도 말풍선이 안 밀림
+                    }}>
                   {detail?.question && (
                     <div className="cs-bubble-me">{detail.question}</div>
                   )}
+                  {/* 첫답변 */}
                   <div className="cs-ai-row">
                     <span className="cs-ai-av">AI</span>
                     <div className="cs-ai-msg">
@@ -549,162 +751,9 @@ export default function ConsultChat() {
                           <div className="cm-hint-box" style={{ marginBottom: "10px" }}>{boldText(ans.first)}</div>
                           {/* 핵심 목록 */}
                           {ans.body.map((line, i) => <AnswerLine key={i} line={line} />)}
-                          {/* 학생부교과 표 - 상담에서 교과 골랐을 때만 */}
-                          {gyogwa && (
-                            <>
-                              <h4 style={{ marginTop: "22px" }}>
-                                학생부교과{' '}
-                                <small>내신 중심 · 서류 평가가 있는 대학은 세특도 봐요</small>
-                              </h4>
-                              <div className="cm-tablebox">
-                                <table>
-                                  <thead>
-                                    <tr>
-                                      <th>대학 · 학과</th>
-                                      <th>판정</th>
-                                      <th>평가 방식</th>
-                                      <th>내신 (70% 컷)</th>
-                                      <th>수능 최저</th>
-                                      <th></th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {gyogwa.rows.map((it, i) => (
-                                      <tr key={i}>
-                                        {/* 1. 학교 + 학과, 아래 전형 이름 */}
-                                        <td>
-                                          <b>{it.univ}</b>{' '}{it.major}
-                                          <div className="cm-tiny cm-muted">{it.method}</div>
-                                        </td>
-                                        {/* 2. 판정 */}
-                                        <td style={{ whiteSpace: "nowrap" }}>
-                                          <span className={`cm-verdict ${VERDICT_CLASS[it.verdict] ?? ''}`}>{it.verdict}</span>
-                                        </td>
-                                        {/* 3. 평가 방식 - "교과 100"이 안 꺾이게 */}
-                                        <td className="cm-small" style={{ whiteSpace: "nowrap" }}>{it.evalWay}</td>
-                                        {/* 4. 70% 컷 / 아래 여유·부족 - "약 2.2등급(추정)"이 안 꺾이게 */}
-                                        <td className="cm-small" style={{ whiteSpace: "nowrap" }}>
-                                          {it.naesinCut}
-                                          <div className="cm-tiny cm-muted">{it.naesinGapText}</div>
-                                        </td>
-                                        {/* 5. 수능 최저 */}
-                                        <MinCell row={it} />
-                                        {/* 6. 목표로 등록 */}
-                                        <td style={{ whiteSpace: "nowrap" }}>
-                                          <button className="cm-btn cm-xs" type="button">목표로 등록</button>
-                                        </td>
-                                      </tr>
-                                    ))}    
-                                  </tbody>
-                                </table>
-                              </div>
-                            </>
-                          )}
 
-                          {/* 학생부 종합 표 */}
-                          {jonghap && (
-                            <>
-                              <h4 style={{ marginTop: "22px" }}>
-                                학생부종합{' '}
-                                <small>세특 · 창체 + 내신</small>
-                              </h4>
-                              <div className="cm-tablebox">
-                                <table>
-                                  <thead>
-                                    <tr>
-                                      <th>대학 · 학과</th>
-                                      <th>판정</th>
-                                      <th>세특 연결도</th>
-                                      <th>내신 (합격자 범위)</th>
-                                      <th>수능 최저</th>
-                                      <th></th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {jonghap.rows.map((it, i) => (
-                                      <tr key={i}>
-                                        {/* 1. 학교 + 학과, 아래 전형 이름 */}
-                                        <td>
-                                          <b>{it.univ}</b>{' '}{it.major}
-                                          <div className="cm-tiny cm-muted">{it.method}</div>
-                                        </td>
-                                        {/* 2. 판정 - 다른 표들이랑 같은 자리 */}
-                                        <td style={{ whiteSpace: "nowrap" }}>
-                                          <span className={`cm-verdict ${VERDICT_CLASS[it.verdict] ?? ''}`}>{it.verdict}</span>
-                                        </td>
-                                        {/* 3. 세특 연결도 - 높음은 진한 배지, 보통·낮음은 점선 / 아래 근거 활동 */}
-                                        <td className="cm-small">
-                                          <span className={`cm-badge ${it.seteukLevel === '높음' ? 'cm-b-ok' : 'cm-b-dash'}`}>{it.seteukLevel}</span>
-                                          <div className="cm-tiny cm-muted">{it.seteukReason}</div>
-                                        </td>
-                                        {/* 4. 합격자 내신 범위 / 아래 내 위치 */}
-                                        <td className="cm-small">
-                                          {it.naesinRange}
-                                          <div className="cm-tiny cm-muted">{it.naesinPos}</div>
-                                        </td>
-                                        {/* 5. 수능 최저 */}
-                                        <MinCell row={it} />
-                                        {/* 6. 목표로 등록 */}
-                                        <td style={{ whiteSpace: "nowrap" }}>
-                                          <button className="cm-btn cm-xs" type="button">목표로 등록</button>
-                                        </td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
-                            </>
-                          )}
-
-                          {/* 논술표 */}
-                          {nonsul && (
-                            <>
-                              <h4 style={{ marginTop: "22px" }}>
-                                논술{' '}
-                                <small>논술 실력은 알 수 없어서 수능 최저 · 수학 등급으로 판정했어요</small>
-                              </h4>
-                              <div className="cm-tablebox">
-                                <table>
-                                  <thead>
-                                    <tr>
-                                      <th>대학 · 학과</th>
-                                      <th>판정</th>
-                                      <th>평가 방식</th>
-                                      <th>논술 유형 · 시험</th>
-                                      <th>수능 최저</th>
-                                      <th></th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {nonsul.rows.map((it, i) => (
-                                      <tr key={i}>
-                                        <td>
-                                          <b>{it.univ}</b>{' '}{it.major}
-                                          <div className='cm-tiny cm-muted'>{it.method}</div>
-                                        </td>
-                                        {/* 등급 범위 */}
-                                        <td style={{ whiteSpace: "nowrap" }}>
-                                          <span className={`cm-verdict ${VERDICT_CLASS[it.verdict] ?? ''}`}>{it.verdict}</span>
-                                        </td>
-                                        <td className='cm-small'>{it.evalWay}</td>
-                                        {/* "수리논술 · 수능 후", 아래 작게 경쟁률(알 때만) · 포인트 */}
-                                        <td className='cm-small'>
-                                          {it.examType} · {it.examTiming}
-                                          <div className='cm-tiny cm-muted'>
-                                            {it.compRate && it.compRate !== '확인 필요' ? `${it.compRate} · ` : ''}{it.point}
-                                          </div>
-                                        </td>
-                                        <MinCell row={it} />
-                                        <td style={{ whiteSpace: "nowrap" }}>
-                                          <button className="cm-btn cm-xs" type="button">목표로 등록</button>
-                                        </td>                                      
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
-                            </>
-                          )}
+                          {/* 전형별 표 */}
+                          <TableBlock tables={report.tables} />
 
                           {/* 마무리 인사 - 표를 다 본 다음에 */}
                           {ans.last && <p>{boldText(ans.last)}</p>}
@@ -719,20 +768,46 @@ export default function ConsultChat() {
                       )}
                     </div>
                   </div>
-                </div>
+
+                    {/* 이어지는 대화 - 전부, 대화 영역 안에서 스크롤 */}
+                    {messages.map((m, i) => <ChatMsg key={i} m={m} />)}       
+                    {/* 답 기다리는 동안 */}
+                    {sending && (
+                      <div className="cs-ai-row">
+                        <span className="cs-ai-av">AI</span>
+                        <div className="cs-ai-msg">
+                          <p className='cm-muted'>답변을 쓰는 중이에요...</p>
+                        </div>
+                      </div>                      
+                    )}
+                  </div>
+
                 <div className="cs-chat-input">
+                  {/* 추천 질문 누르면 바로 보내기 */}
                   <div className="cm-row" style={{ gap: "6px" }}>
                     <span className="cm-tiny cm-muted">추천 질문</span>
-                    {CHIP_LIST.map((it, i) => (
-                      <button key={i} className="cm-chip cm-sm" type="button">{it.chip}</button>
+                    {suggest.map((q, i) => (
+                      <button key={i} className="cm-chip cm-sm" type="button"
+                        disabled={sending || loading}
+                        onClick={() => send(q)}>{q}</button>
                     ))}
                   </div>
+                  {/* 입력창 - 엔터로도 가능 */}
                   <div className="cm-row cm-nowrap">
-                    <input className="cm-input" placeholder="성적, 학교, 전형에 대해 물어보세요" />
-                    <button className="cm-btn cm-dark" type="button">보내기</button>
+                    <input className="cm-input" placeholder="성적, 학교, 전형에 대해 물어보세요"
+                      value={input} onChange={(e) => setInput(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && send()}
+                      disabled={sending || loading} />
+                    <button className="cm-btn cm-dark" type="button"
+                      disabled={sending || loading || !input.trim()} onClick={() => send()}>
+                        {sending ? '보내는 중' : '보내기'}
+                      </button>
                   </div>
+                  {chatErr && <p className='cm-tiny cm-red'>{chatErr}</p>}
+
                   <div className="cm-row" style={{ justifyContent: "flex-end" }}>
-                    <button className="cm-btn cm-sm cm-primary" type="button" onClick={() => setModal('EndPlanModal')}>상담 끝내기</button>
+                    <button className="cm-btn cm-sm cm-primary" type="button"
+                    onClick={() => setModal('EndPlanModal')}>상담 끝내기</button>
                   </div>
                 </div>
               </section>
