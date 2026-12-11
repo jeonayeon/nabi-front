@@ -2,6 +2,7 @@ import { useState, useId, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
 import axiosInstance from '../../api/axiosInstance';
+import AiWaiting from '../../components/common/AiWaiting';
 
 import ProblemHead, { KIND_INFO } from './ProblemHead';
 
@@ -138,6 +139,9 @@ export default function ProblemUpload({ kind = 'naesin' }) {
 
   // 업로드 진행 상태
   const [isUploading, setIsUploading] = useState(false);
+
+  // AI 인식 로딩 최초 시작 시간
+  const recognitionStartedAtRef = useRef(null);
 
   // 중복 업로드 요청 방지
   const uploadLockRef = useRef(false);
@@ -478,6 +482,9 @@ export default function ProblemUpload({ kind = 'naesin' }) {
     // 중복 요청 즉시 차단
     uploadLockRef.current = true;
 
+    // AI 인식 로딩 최초 시작 시간 기록
+    recognitionStartedAtRef.current = Date.now();
+
     setErrorMessage("");
     setIsUploading(true);
 
@@ -582,7 +589,12 @@ export default function ProblemUpload({ kind = 'naesin' }) {
 
       // 6. 인식 결과 확인 페이지 이동
       navigate(
-        `/problems/${kind}/recognition/${uploadResult.submissionId}`
+        `/problems/${kind}/recognition/${uploadResult.submissionId}`,
+        {
+          state: {
+            recognitionStartedAt: recognitionStartedAtRef.current
+          }
+        }
       );
 
     } catch (error) {
@@ -1123,11 +1135,26 @@ export default function ProblemUpload({ kind = 'naesin' }) {
 
       {/* 이용 방법 모달 */}
       {modal === 'GuideModal' && (
-
         <GuideModal
           onClose={() => setModal(null)}
         />
+      )}
 
+      {/* AI 문제 인식 공통 로딩 */}
+      {isUploading && (
+        <AiWaiting
+          title="AI가 문제를 인식하고 있어요"
+          desc="문제와 학생 답안을 분석하고 있어요."
+          steps={[
+            "입력된 문제 데이터 확인",
+            "문제 및 답안 인식 요청",
+            "인식 결과 받아오기"
+          ]}
+          estSec={5 + 30 + 60}
+          variant="overlay"
+          jeongsi={kind === "jeongsi"}
+          startedAt={recognitionStartedAtRef.current}
+        />
       )}
 
     </>

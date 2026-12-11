@@ -1,10 +1,19 @@
 
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
+import AiWaiting from '../../components/common/AiWaiting';
 import WrongNoteRetryModal from '../../components/common/WrongNoteRetryModal';
 import ProblemHead, { problemUrl } from './ProblemHead';
 import { getGradingResult } from '../../api/gradingApi';
+
+/* ---------- AI 예상 소요시간 ---------- */
+
+// 사용자 안내용 추가 여유 시간
+const AI_WAIT_BUFFER = 60;
+
+// 기준 AI 채점 소요시간 (임시값)
+const AI_GRADING_SECONDS = 60;
 
 // ========================================
 // 1. 공통 화면 설정
@@ -169,10 +178,14 @@ function GuideModal({ onClose }) {
 export default function GradingResult({ kind = 'naesin' }) {
   const navigate = useNavigate();
   const params = useParams();
+  const location = useLocation();
 
   // 기존 라우터의 attemptId 이름도 임시 지원
   // 실제 URL에 전달되는 값은 submissionId
   const submissionId = params.submissionId ?? params.attemptId;
+
+  // 인식 확인 페이지에서 전달받은 최초 채점 시작 시간
+  const gradingStartedAt = location.state?.gradingStartedAt;
 
   // ========================================
   // 5-1. 상태 관리
@@ -407,27 +420,32 @@ export default function GradingResult({ kind = 'naesin' }) {
         ))}
       </div>
 
-      {/* 채점 결과 조회 중 */}
+      {/* AI 채점 결과 조회 로딩 */}
       {loading && (
-        <div
-          className="cm-card"
-          role="status"
-          aria-live="polite"
-          style={{
-            minHeight: '240px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '14px',
-          }}
-        >
-          <h3>채점 결과를 불러오고 있어요.</h3>
-          <p className="cm-muted">
-            저장된 문항별 결과를 확인하고 있어요.
-          </p>
-          <progress style={{ width: '60%' }} />
-        </div>
+        gradingStartedAt != null && reloadCount === 0 ? (
+          <AiWaiting
+            title="AI가 문제를 채점하고 있어요"
+            desc="학생 답안과 풀이 과정을 분석하고 있어요."
+            steps={[
+              "문제 및 학생 답안 확인",
+              "문항별 정답 및 풀이 분석",
+              "채점 결과 정리"
+            ]}
+            estSec={AI_GRADING_SECONDS + AI_WAIT_BUFFER}
+            variant="overlay"
+            jeongsi={kind === "jeongsi"}
+            startedAt={gradingStartedAt}
+          />
+        ) : (
+          <AiWaiting
+            title="채점 결과를 불러오고 있어요"
+            desc="저장된 문항별 결과를 확인하고 있어요."
+            estSec={5}
+            variant="overlay"
+            jeongsi={kind === "jeongsi"}
+            delayMs={300}
+          />
+        )
       )}
 
       {/* 조회 오류 */}

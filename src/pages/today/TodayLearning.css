@@ -1015,3 +1015,201 @@ font-size: 13px;
     min-height: 230px;
   }
 }
+
+/* ========================================
+   18. TodayTask 내신·정시 전체 테마 통일
+======================================== */
+
+/* 내신 플랜 테마 */
+.today-task-card[data-plan="naesin"] {
+  --task-accent: #408867;
+  --task-primary: #58a487;
+  --task-soft: #e8f3ed;
+  --task-border: #c4dfd0;
+  --task-icon-bg: #d5e9de;
+  --task-dark: #306b50;
+  --task-hover: rgba(64, 136, 103, 0.05);
+}
+
+/* 정시 플랜 테마 */
+.today-task-card[data-plan="jeongsi"] {
+  --task-accent: #4380b8;
+  --task-primary: #5c9bd0;
+  --task-soft: #e8f1fa;
+  --task-border: #c4daee;
+  --task-icon-bg: #d5e5f4;
+  --task-dark: #326896;
+  --task-hover: rgba(67, 128, 184, 0.05);
+}
+
+/* ========================================
+   18-1. 내신·정시 선택 탭
+======================================== */
+
+.today-task-card[data-plan] .today-task-tabs {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 3px;
+  gap: 2px;
+  background: #fff;
+  border: 1px solid #deddd7;
+  border-radius: 999px;
+}
+
+.today-task-card[data-plan] .today-task-tab {
+  appearance: none;
+  padding: 8px 16px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: #666660;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+  box-shadow: none;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+/* 선택된 탭 */
+.today-task-card[data-plan] .today-task-tab.is-active {
+  color: var(--task-accent);
+  background: var(--task-soft);
+  border-color: var(--task-primary);
+  box-shadow: none;
+}
+
+/* 마우스 Hover */
+.today-task-card[data-plan] .today-task-tab:not(:disabled):hover {
+  color: var(--task-accent);
+  background: var(--task-soft);
+}
+
+/* 키보드 포커스 */
+.today-task-card[data-plan] .today-task-tab:focus-visible {
+  outline: 2px solid var(--task-accent);
+  outline-offset: 2px;
+}
+
+/* ========================================
+   18-2. 학습 진행률
+======================================== */
+
+.today-task-card[data-plan] .cm-bar-fill.today-task-fill {
+  background: var(--task-primary) !important;
+}
+
+.today-task-card[data-plan] .today-task-progress > b {
+  color: var(--task-accent) !important;
+}
+
+/* ========================================
+   18-3. 학습 과제 및 과목 배지
+======================================== */
+
+.today-task-card[data-plan] .today-task-main .cm-badge {
+  color: var(--task-accent) !important;
+  background: var(--task-soft) !important;
+  border-color: var(--task-border) !important;
+}
+
+.today-task-card[data-plan] input[type="checkbox"] {
+  accent-color: var(--task-primary) !important;
+}
+
+.today-task-card[data-plan] .today-task-item:hover {
+  background: var(--task-hover);
+}
+
+/* ========================================
+   18-4. 플랜 만들기 버튼
+======================================== */
+
+.today-task-card[data-plan] button.cm-btn.cm-primary {
+  background: var(--task-primary) !important;
+  border-color: var(--task-primary) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.today-task-card[data-plan] button.cm-btn.cm-primary:not(:disabled):hover {
+  background: var(--task-accent) !important;
+  border-color: var(--task-accent) !important;
+  color: #ffffff !important;
+}
+
+/* ========================================
+   18-5. 시작 및 플래너 확인 버튼
+======================================== */
+
+.today-task-card[data-plan] button.cm-btn.cm-btn-outline {
+  background: #ffffff !important;
+  border-color: var(--task-border) !important;
+  color: var(--task-accent) !important;
+}
+
+.today-task-card[data-plan] button.cm-btn.cm-btn-outline:not(:disabled):hover {
+  background: var(--task-soft) !important;
+  border-color: var(--task-accent) !important;
+  color: var(--task-dark) !important;
+}
+
+/* 플래너에서 보기 링크 */
+.today-task-card[data-plan] .today-task-link {
+  color: var(--task-dark) !important;
+}
+
+.today-task-card[data-plan] .today-task-link:not(:disabled):hover {
+  color: var(--task-accent) !important;
+}
+
+/* ========================================
+   18-6. 플랜 미등록 안내
+======================================== */
+
+.today-task-card[data-plan] .today-task-empty-icon {
+  background: var(--task-soft) !important;
+  color: var(--task-accent) !important;
+}
+
+/* ========================================
+   18-7. 목표 달성 메시지
+======================================== */
+
+.today-task-card[data-plan] .today-task-achievement {
+  background: var(--task-soft);
+  border-color: var(--task-border);
+}
+
+.today-task-card[data-plan] .today-task-achievement-icon {
+  background: var(--task-icon-bg);
+  color: var(--task-accent);
+}
+
+.today-task-card[data-plan] .today-task-achievement b {
+  color: var(--task-dark);
+}
+
+.today-task-card[data-plan] .today-task-achievement p {
+  color: var(--task-dark);
+}
+
+/* ========================================
+   18-8. 로딩 및 포커스 효과
+======================================== */
+
+.today-task-card[data-plan] .today-task-spinner {
+  border-color: var(--task-border);
+  border-top-color: var(--task-primary);
+}
+
+.today-task-card[data-plan] button:focus-visible,
+.today-task-card[data-plan] input:focus-visible {
+  outline: 2px solid var(--task-accent) !important;
+  outline-offset: 3px;
+}

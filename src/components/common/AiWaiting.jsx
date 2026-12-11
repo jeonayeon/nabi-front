@@ -15,13 +15,26 @@ import './AiWaiting.css';
  * jeongsi  정시 테마 색
  * delayMs  이 시간 안에 끝나면 아무것도 안 보인다(저장본을 바로 받을 때 깜빡이지 않게)
  */
-export default function AiWaiting({ title, desc, steps = [], estSec = 15, progress, variant = 'overlay', jeongsi = false, delayMs = 0 }) {
-  const [sec, setSec] = useState(0);
+export default function AiWaiting({ title, desc, steps = [], estSec = 15, progress, variant = 'overlay', jeongsi = false, delayMs = 0, startedAt }) {
+  const [sec, setSec] = useState(() =>
+  startedAt
+    ? Math.max(0, (Date.now() - startedAt) / 1000)
+    : 0
+  );
+
   useEffect(() => {
-    const t0 = Date.now();
-    const id = setInterval(() => setSec((Date.now() - t0) / 1000), 250);
+    const t0 = startedAt ?? Date.now();
+
+    const updateElapsedTime = () => {
+      setSec(Math.max(0, (Date.now() - t0) / 1000));
+    };
+
+    updateElapsedTime();
+
+    const id = setInterval(updateElapsedTime, 250);
+
     return () => clearInterval(id);
-  }, []);
+  }, [startedAt]);
 
   if (sec * 1000 < delayMs) return null;
 
