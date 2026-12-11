@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { kaxios } from '../../../config';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
-
+import Pager from '../../../components/common/admin_paging/Pager';
+import usePagination from '../../../components/common/admin_paging/usePagination';
+ 
 
 
 /**
@@ -21,13 +23,10 @@ export default function AdminMemberList() {
   const [schoolLevel, setSchoolLevel] = useState('')
   const [membership, setMembership] = useState('')
   const [status, setStatus] = useState('')
-  const [page, setPage] = useState(1)
+  const { page, setPage, allPage, pageBtn, applyPageInfo, totalCount } = usePagination()
+  
 
   const [memberList, setMemberList] = useState(null)
-
-  const [allPage, setAllPage] = useState(0)  // 전체 페이지수
-  const [pageBtn, setPageBtn] = useState([])  // 현재 페이지?
-
 
   const navigate = useNavigate();
 
@@ -46,15 +45,7 @@ export default function AdminMemberList() {
       return res.data
     }).then(data=> {
       setMemberList(data.memberList)
-      return data.pageInfo
-    }).then(pageInfo=> {
-      setAllPage(pageInfo.allPage)
-
-      let pageBtns = []
-      for (let i=pageInfo.startPage; i<=pageInfo.endPage; i++) {
-        pageBtns.push(i)
-      } 
-      setPageBtn(pageBtns)
+      applyPageInfo(data.pageInfo)
     }).catch(err=> {
       console.log(err)
     })
@@ -106,7 +97,7 @@ export default function AdminMemberList() {
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: "14px" }}>
           <div className="cm-section-title" style={{ margin: "0" }}>회원 목록</div>
-          <span className="cm-badge">전체 8명</span>
+          <span className="cm-badge">전체 {totalCount}명</span>
         </div>
 
 
@@ -160,6 +151,7 @@ export default function AdminMemberList() {
               <th>플랜</th>
               <th>가입일</th>
               <th>상태</th>
+              <th>관리</th> 
             </tr>
             {
               memberList && memberList.map(member => {
@@ -177,9 +169,11 @@ export default function AdminMemberList() {
                     </td>
                     <td>{fmtDate(member.createdAt)}</td>
                     <td><span className={st.cls}>{st.label}</span></td>
-                    <td><a className="cm-small-link" href={`/admin/members/${member.memberId}`}>상세</a></td>
+                    <td>
+                      <span className="cm-small-link" onClick={() => navigate(`/admin/members/member?memberId=${member.memberId}`)}>상세</span>
+                    </td>
                   </tr>
-                )
+                ) 
               })
             }
           </tbody>
@@ -187,7 +181,7 @@ export default function AdminMemberList() {
 
 
         {/* 페이징 처리 */}
-        <nav aria-label="페이지" className="cm-pager ad-pager">
+        {/* <nav aria-label="페이지" className="cm-pager ad-pager">
           <a href="#" onClick={()=> { if(page>1) setPage(page-1) }}>&lt;</a>
           {
             pageBtn.map(p=> 
@@ -195,7 +189,9 @@ export default function AdminMemberList() {
             )
           }
           <a href="#" onClick={()=> { if(page<allPage) setPage(page+1) }}>&gt;</a>
-        </nav>
+        </nav> */}
+        <Pager page={page} setPage={setPage} allPage={allPage} pageBtn={pageBtn} />
+        
 
       </div>
     </>

@@ -247,6 +247,8 @@ export default function StudyResult() {
             <div className="cm-card">
               <b className="dt-h">체크는 자동으로 돼요</b>
               <div className="dt-p">해설을 보고 [오늘 학습 마치기]를 누르면 오늘의 할 일이 체크돼요. 지금 나가도 결과는 풀이 내역에 저장돼 있어요.</div>
+              {/* 처음 풀기를 낸 뒤에는 어느 화면에서든 학습을 마칠 수 있게 */}
+              <button className="cm-btn cm-btn-outline" style={{ width: "100%", marginTop: "10px" }} onClick={() => navigate(`/study/done/${studyId}`)}>오늘 학습 마치기</button>
             </div>
           </div>
         </div>

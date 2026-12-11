@@ -256,6 +256,8 @@ function StudyPracticeRetry({ studyId }) {
               <div className="cm-card">
                 <b className="dt-h">체크는 자동으로 돼요</b>
                 <div className="dt-p">해설을 보고 [오늘 학습 마치기]를 누르면 오늘의 할 일이 체크돼요. 지금 나가도 결과는 풀이 내역에 저장돼 있어요.</div>
+                {/* 처음 풀기를 낸 뒤에는 어느 화면에서든 학습을 마칠 수 있게 */}
+                <button className="cm-btn cm-btn-outline" style={{ width: "100%", marginTop: "10px" }} onClick={() => navigate(`/study/done/${studyId}`)}>오늘 학습 마치기</button>
               </div>
             </div>
           </div>
@@ -391,6 +393,12 @@ function StudyPracticeRetry({ studyId }) {
                 onClick={() => (answered < total ? setModal('SubmitConfirmModal') : submit())}>
                 {submitting ? '채점하고 있어요…' : '다시 제출하고 채점하기'}
               </button>
+              {/* 다시 풀기 중에도 학습을 마칠 수 있게. 내지 않은 답은 저장되지 않으니 확인한다 */}
+              <button className="cm-btn cm-btn-outline" style={{ width: "100%", marginTop: "8px" }} disabled={submitting}
+                onClick={() => {
+                  if (answered > 0 && !window.confirm('다시 푼 답은 제출하지 않으면 저장되지 않아요. 학습을 마칠까요?')) return;
+                  navigate(`/study/done/${studyId}`);
+                }}>오늘 학습 마치기</button>
             </div>
             <div className="cm-card st-ask">
               <div className="cm-flex-between">

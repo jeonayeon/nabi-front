@@ -6,7 +6,7 @@ import { kaxios } from '../../../config';
 
 
 
-/**
+/** 
  * 문의 상세 (답변)
  * URL: /admin/inquiries/detail
  */
