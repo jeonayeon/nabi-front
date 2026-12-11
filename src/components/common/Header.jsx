@@ -1,7 +1,7 @@
-import { baseUrl } from '../../config';
+import { baseUrl, kaxios } from '../../config';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useAtomValue } from 'jotai'
+import { useAtomValue, useSetAtom } from 'jotai'
 import { tokenAtom } from '../../atoms';
 import { memberAtom } from '../../atoms';
 
@@ -44,6 +44,23 @@ export default function Header({ guest = false }) {
   const isAdmin = pathname.startsWith('/admin')
 
   const member = useAtomValue(memberAtom)
+
+  // 토큰 갱신용 - kaxios가 토큰 만료 시 새 토큰을 저장할 때 씀
+  const setToken = useSetAtom(tokenAtom);
+
+  // 상담 기록 - 가장 최근 상담 방으로 이동, 상담이 없으면 상담 시작 화면으로
+  const goLatestConsult = () => {
+    kaxios(accessToken, setToken).get('/consult/list')
+      .then((res) => {
+        const latest = res.data?.[0]; // 목록은 최신순이라 0번이 가장 최근 상담
+        navigate(latest ? `/consult/${latest.consultId}` : '/consult/setup');
+      })
+      .catch((err) => {
+        console.log('상담 목록 불러오기 오류', err);
+        navigate('/consult/setup'); // 실패해도 상담 화면은 들어갈 수 있게
+      });
+  };
+
 
   return (
 
@@ -185,7 +202,7 @@ export default function Header({ guest = false }) {
                 <div className="cm-dropdown-inner">
                   <Link to="/consult/setup">입시 상담</Link>
                   {' '}
-                  <Link to="/consult/1">상담 기록</Link>
+                  <a onClick={goLatestConsult} style={{ cursor: "pointer" }}>상담 기록</a>
                   {' '}
                   <Link to="/consult/roadmap?type=susi">입시 로드맵</Link>
                   {' '}
