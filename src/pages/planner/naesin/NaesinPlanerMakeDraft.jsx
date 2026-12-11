@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AiWaiting from '../../../components/common/AiWaiting';
 import { useAtom } from 'jotai';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../../components/common/Modal';
@@ -169,6 +170,8 @@ export default function NaesinPlanerMakeDraft() {
         body: JSON.parse(naesinMake5.key),
         result: draft,
         endExamId: naesinMake1?.exam?.id ?? null,
+        planName: (naesinMake1?.planName ?? '').trim(),   // 비우면 서버가 기본 이름을 쓴다
+        appliedData: { roadmap: !!naesinMake1?.roadMap, jokbo: !!naesinMake1?.jokbo, goalGrade: naesinMake3?.goalGrade !== false },   // 1단계 반영 데이터 체크 (반영/미반영만 저장)
         aiRatioPct: naesinMake2?.ratio?.aiFailed ? null : Object.fromEntries(ratios.map(r => [r.subject, r.pct])),
       });
       navigate('/naesinPlaner/week');
@@ -263,7 +266,12 @@ export default function NaesinPlanerMakeDraft() {
               {flow.empty ? (
                 <div className="cm-muted">이 과목은 정리된 학습이 없어서 구간이 비어 있어요.</div>
               ) : (
-                <table>
+                <table style={{ width: "100%", tableLayout: "fixed" }}>
+                  <colgroup>
+                    <col style={{ width: "48px" }} />
+                    <col style={{ width: "200px" }} />
+                    <col />
+                  </colgroup>
                   <tbody>
                     <tr>
                       <th>구간</th>
@@ -313,6 +321,8 @@ export default function NaesinPlanerMakeDraft() {
         </div>
       </div>
       {modal === 'ReportModal' && <ReportModal onClose={() => setModal(null)} />}
+      {saving && <AiWaiting title="플랜을 저장하고 있어요" desc="저장하면서 할 일마다 이유와 단계를 적고 학습 제안을 준비해요"
+        steps={['플랜과 할 일 저장', '할 일마다 이유·단계 쓰기', '학습 제안 준비']} estSec={15} />}
     </>
   );
 }

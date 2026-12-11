@@ -1,0 +1,411 @@
+/* ========================================
+   1. 입시 목표 카드
+======================================== */
+
+.admission-goal-card {
+  min-width: 0;
+}
+
+.ag-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+
+/* ========================================
+   2. 목표 개수 및 수정일
+======================================== */
+
+.ag-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  flex-wrap: wrap;
+  gap: 6px;
+
+  margin: 10px 0 8px;
+
+  font-size: 12px;
+  color: var(--muted, #807870);
+}
+
+
+/* ========================================
+   3. 목표 대학 목록
+======================================== */
+
+.ag-goal-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ag-goal-item {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+  padding: 14px 4px;
+
+  min-width: 0;
+
+  border-bottom: 1px solid var(--line, #efece6);
+  border-radius: 8px;
+
+  animation: ag-appear 0.4s ease both;
+
+  transition: background 0.2s ease;
+}
+
+.ag-goal-item:hover {
+  background: #faf8f5;
+}
+
+.ag-goal-item:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.ag-goal-item:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.ag-goal-item:nth-child(4) {
+  animation-delay: 210ms;
+}
+
+@keyframes ag-appear {
+
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+}
+
+
+/* ========================================
+   4. 우선순위
+======================================== */
+
+.ag-rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 32px;
+  height: 36px;
+
+  border-radius: 10px;
+
+  background: var(--accent-soft, #fcece5);
+  color: #b9634e;
+
+  font-size: 14px;
+  font-weight: 750;
+}
+
+
+/* ========================================
+   5. 대학명 및 학과명
+======================================== */
+
+.ag-goal-info {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+  min-width: 0;
+
+  gap: 4px;
+}
+
+.ag-univ-name {
+  font-size: 14px;
+  font-weight: 700;
+
+  line-height: 1.5;
+  color: var(--ink, #302c29);
+
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.ag-major-name {
+  font-size: 12px;
+  line-height: 1.5;
+
+  color: var(--muted, #807870);
+
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+
+/* ========================================
+   6. 입시 판정
+======================================== */
+
+.ag-verdict {
+  flex-shrink: 0;
+
+  padding: 5px 9px;
+  border-radius: 20px;
+
+  font-size: 11px;
+  font-weight: 650;
+
+  white-space: nowrap;
+}
+
+/* 판정 전 */
+
+.ag-verdict-none {
+  background: #f2f1ed;
+  color: #89847b;
+}
+
+/* 안정 */
+
+.ag-verdict-safe {
+  background: #e7f1e8;
+  color: #398765;
+}
+
+/* 적정 */
+
+.ag-verdict-fit {
+  background: #e4edf7;
+  color: #4676a3;
+}
+
+/* 소신 */
+
+.ag-verdict-try {
+  background: #fff0d9;
+  color: #b7791f;
+}
+
+/* 상향 */
+
+.ag-verdict-high {
+  background: #fbe4e2;
+  color: #d64545;
+}
+
+
+/* ========================================
+   7. 전체 보기 및 안내 메시지
+======================================== */
+
+.ag-all-link {
+  display: block;
+
+  margin: 14px auto 0;
+
+  font-size: 12px;
+}
+
+.ag-message {
+  display: flex;
+  align-items: center;
+
+  gap: 9px;
+  margin-top: 14px;
+  padding: 12px;
+
+  background: #f8f6f2;
+  border-radius: 10px;
+
+  font-size: 12px;
+  line-height: 1.6;
+
+  color: var(--muted, #807870);
+
+  word-break: keep-all;
+}
+
+.ag-message > svg {
+  flex-shrink: 0;
+  color: #c46d56;
+}
+
+
+/* ========================================
+   8. 미등록 및 오류 상태
+======================================== */
+
+.ag-empty {
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  min-height: 175px;
+
+  gap: 11px;
+  padding: 20px 8px;
+
+  text-align: center;
+}
+
+.ag-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 48px;
+  height: 48px;
+
+  border-radius: 14px;
+
+  background: var(--accent-soft, #fcece5);
+  color: #c46d56;
+}
+
+.ag-empty > b {
+  font-size: 14px;
+}
+
+.ag-empty > p {
+  margin: 0;
+
+  font-size: 12px;
+  line-height: 1.65;
+
+  color: var(--muted, #807870);
+
+  word-break: keep-all;
+}
+
+
+/* ========================================
+   9. 스켈레톤 로딩
+======================================== */
+
+.ag-loading {
+  margin-top: 15px;
+}
+
+.ag-skeleton-row {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+  padding: 14px 0;
+
+  border-bottom: 1px solid #efece6;
+}
+
+.ag-skeleton-info {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+  gap: 8px;
+}
+
+.ag-skeleton {
+  border-radius: 6px;
+
+  background: linear-gradient(
+    90deg,
+    #eae7e0 25%,
+    #f6f4ef 50%,
+    #eae7e0 75%
+  );
+
+  background-size: 200% 100%;
+
+  animation: ag-skeleton-motion
+    1.3s linear infinite;
+}
+
+.ag-sk-rank {
+  width: 32px;
+  height: 36px;
+}
+
+.ag-sk-univ {
+  width: 85%;
+  height: 16px;
+}
+
+.ag-sk-major {
+  width: 65%;
+  height: 12px;
+}
+
+.ag-sk-verdict {
+  width: 45px;
+  height: 23px;
+}
+
+@keyframes ag-skeleton-motion {
+
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+
+}
+
+
+/* ========================================
+   10. 모바일 반응형
+======================================== */
+
+@media (max-width: 600px) {
+
+  .ag-goal-item {
+    gap: 8px;
+  }
+
+  .ag-rank {
+    width: 28px;
+    height: 32px;
+  }
+
+  .ag-univ-name {
+    font-size: 13px;
+  }
+
+  .ag-major-name {
+    font-size: 11px;
+  }
+
+  .ag-verdict {
+    padding: 4px 7px;
+  }
+
+}
+
+
+/* ========================================
+   11. 모션 감소 접근성
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .ag-goal-item,
+  .ag-skeleton {
+    animation: none;
+    transition: none;
+  }
+
+}

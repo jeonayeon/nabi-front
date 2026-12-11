@@ -1,6 +1,10 @@
-import { useState } from 'react';
-
+import { useState, useEffect } from 'react';
+import { useAtom } from 'jotai/react';
+import { tokenAtom } from '../../atoms';
+import { kaxios } from '../../config';
+import { useNavigate } from 'react-router-dom';
 import PremiumLock from '../../components/common/PremiumLock';
+
 /**
  * 입시 상담 시작
  * URL: /consult
@@ -9,32 +13,34 @@ import PremiumLock from '../../components/common/PremiumLock';
  */
 
 /* ---------- 더미 데이터 ---------- */
-const CHIP_LIST = [
-  { on: true, chip: "학생부교과" },
-  { on: true, chip: "학생부종합" },
-  { on: false, chip: "논술" },
+// 수시 전형 - 목표 진로와 같은 code로 저장
+const TRACKS = [
+  { code: 'GYOGWA', label: '학생부교과' },
+  { code: 'JONGHAP', label: '학생부종합' },
+  { code: 'NONSUL', label: '논술' },
 ];
-const CHECK_LIST = [
-  { checked: true, title: "2026 9월 학력평가", desc: "국어 3 · 수학 2 · 영어 2 · 통합사회 2 · 통합과학 3" },
-  { checked: true, title: "2026 6월 학력평가", desc: "국어 3 · 수학 3 · 영어 2 · 통합사회 2 · 통합과학 3" },
-  { checked: false, title: "2026 3월 학력평가", desc: "국어 3 · 수학 2 · 영어 2 · 통합사회 3 · 통합과학 3" },
+
+const FIELDS = [
+  { code: 'HUMANITIES', label: '인문 계열' },
+  { code: 'SOCIAL', label: '사회 계열' },
+  { code: 'NATURAL', label: '자연 계열' },
+  { code: 'ENGINEERING', label: '공학 계열' },
+  { code: 'MEDICAL', label: '의약 계열' },
+  { code: 'EDUCATION', label: '교육 계열' },
+  { code: 'ARTS', label: '예체능 계열' },
 ];
-const CHIP_LIST_2 = [
-  { on: false, chip: "인문 계열" },
-  { on: false, chip: "사회 계열" },
-  { on: true, chip: "자연 계열" },
-  { on: true, chip: "공학 계열" },
-  { on: false, chip: "의약 계열" },
-  { on: false, chip: "교육 계열" },
-  { on: false, chip: "예체능 계열" },
-];
-const CHECK_LIST_2 = [
-  { text: "○○대학교", hasDesc: false, text2: "△△학과", hasDesc2: false },
-  { text: "□□대학교", hasDesc: false, text2: "◇◇학과", hasDesc2: false },
-  { text: "△△대학교", hasDesc: false, text2: "컴퓨터공학과", hasDesc2: false },
-  { text: "◎◎대학교", hasDesc: false, text2: "", hasDesc2: true },
-  { text: "", hasDesc: true, text2: "데이터사이언스학과", hasDesc2: false },
-];
+
+// 서버 글자(JSON) → 배열, 비었거나 깨졌으면 빈 배열
+// 문자열로 된 JSON 데이터를 객체나 배열로 변환하고 값이 없으면 빈 배열로 반환하는 기능
+// "[\"JONGHAP\",\"GYOGWA\"]" 처럼 글자로 오기 때문에 parse로 배열로 바꿔야함
+const parse = (s) => {
+  try { // JSON.parse - JSON 문자열을 자바스크립트 데이터로 변환
+    // s ?? '[]' - s에 값이 없으면 빈 배열 문자열 사용, 변환 결과가 null 또는 undefined일때 오른쪽 값 사용하는 연산자
+    return JSON.parse(s ?? '[]') ?? []; 
+  } catch { return [];}
+}
+
+
 const LI_LIST = [
   { no: "1", title: "주제 고르기", desc: "수시 · 정시와 전형을 골라요." },
   { no: "2", title: "기준 성적 확인", desc: "등록된 내신 · 모의고사 · 학생부를 자동으로 가져와요." },
@@ -81,7 +87,81 @@ function GuideModal({ onClose }) {
 }
 
 /* 팝업: 목표 학교 · 학과 추가 이 상담에만 써요 · 학교만 · 학과만 · 둘  */
-function AddModal({ onClose }) {
+function AddModal({ onClose, onAdd }) {
+  const [token, setToken] = useAtom(tokenAtom);
+
+  // 학교
+  const [univKw, setUnivKw] = useState(''); // 학교 검색어
+  const [univRes, setUnivRes] = useState([]);      // 학교 검색 결과
+  const [univSel, setUnivSel] = useState(null);    // 고른 학교
+  const [univSearched, setUnivSearched] = useState(false);
+
+  // 학과
+  const [majorKw, setMajorKw] = useState('');
+  const [majorRes, setMajorRes] = useState([]);
+  const [majorSel, setMajorSel] = useState(null);
+  const [majorSearched, setMajorSearched] = useState(false);
+
+  const [err, setErr] = useState(''); // 안내 문구
+
+  // 학교 검색 - 학과 이미 적었으면 그 학과 있는 학교만
+  const searchUniv = () => {
+    if(!univKw.trim() && !majorSel) { setErr('학교 이름을 입력해 주세요'); return; }
+    setErr('');
+
+    kaxios(token, setToken).get('/mypage/goal/univ', {
+      params: { keyword: univKw.trim(), major: majorSel }
+    }).then((res) => { setUnivRes(res.data ?? []); setUnivSearched(true); })
+    .catch((err) => console.log('학교 검색 오류', err));
+  };
+
+  // 학과 검색 - 학교 이미 적었으면 그 학교에 있는 학과만
+  const searchMajor = () => {
+    if(!majorKw.trim() && !univSel) { setErr('학과 이름을 입력해 주세요'); return; }
+    setErr('');
+
+    kaxios(token, setToken).get('/mypage/goal/major', {
+      params: { keyword: majorKw.trim(), univ: univSel }
+    }).then((res) => { setMajorRes(res.data ?? []); setMajorSearched(true); })
+    .catch((err) => console.log('학과 검색 오류', err));
+  };
+
+
+  // 학교·학과 한 칸 - 검색칸은 항상 보이고, 고르면 칸에 이름이 들어가고 목록은 닫힘
+  const pickBox = ({ label, placeholder, kw, setKw, search, res, searched, sel, setSel, reset, limit }) => (
+    <div className="cm-field">
+      <span className="cm-label">{label}</span>
+      <div className="cm-row cm-nowrap">
+        <input className="cm-input" placeholder={placeholder} value={kw}
+          onChange={(e) => {
+            setKw(e.target.value);
+            if (sel) setSel(null); // 고른 뒤에 글자를 고치면 선택 풀림
+          }}
+          onKeyDown={(e) => e.key === 'Enter' && search()} />
+        <button className="cm-btn cm-primary" type="button" onClick={search}
+          style={{ flexShrink: 0, whiteSpace: "nowrap" }}>검색</button>
+      </div>
+      {/* 아직 안 골랐을 때만 결과 목록 */}
+      {!sel && res.length > 0 && (
+        <div className="cm-list" style={{ maxHeight: "220px", overflowY: "auto", marginTop: "8px" }}>
+          {res.map((name) => (
+            <div key={name} className="cm-li" style={{ padding: "10px 0px" }}>
+              <b className="cm-grow">{name}</b>
+              <button className="cm-btn cm-sm" type="button"
+                onClick={() => { setSel(name); setKw(name); reset(); }}>선택</button>
+            </div>
+          ))}
+        </div>
+      )}
+      {!sel && res.length === limit && (
+        <p className="cm-tiny cm-muted" style={{ marginTop: "8px" }}>결과가 많아서 {limit}개까지만 보여요 · 이름을 더 자세히 입력해 주세요</p>
+      )}
+      {!sel && searched && res.length === 0 && (
+        <p className="cm-tiny cm-muted" style={{ marginTop: "8px" }}>검색 결과가 없어요</p>
+      )}
+    </div>
+  );
+
   return (
     <>
     <div className="cm-modal-back">
@@ -89,39 +169,174 @@ function AddModal({ onClose }) {
         <div className="cm-modal-head">
           <div>
             <h2>목표 학교 · 학과 추가</h2>
-            <p className="cm-desc">이 상담에만 써요 · 학교만 · 학과만 · 둘 다 적어도 돼요</p>
+            <p className="cm-desc">이 상담에만 써요 · 학교만 · 학과만 · 둘 다 골라도 돼요</p>
           </div>
-          <button aria-label="닫기" className="cm-modal-x" type="button" onClick={onClose}>✕</button>
+          <button aria-label="닫기" className="cm-modal-x" type="button"
+            onClick={onClose}>✕</button>
         </div>
         <div className="cm-modal-body">
-          <div className="cm-tg-in cm-tg-head cm-tiny cm-muted">
-            <span>학교</span>
-            <span>학과</span>
-            <span></span>
+          <div className="cm-stack cm-s12">
+            {pickBox({
+              label: '학교', placeholder: '예: △△대학교', kw: univKw, setKw: setUnivKw,
+              search: searchUniv, res: univRes, searched: univSearched,
+              sel: univSel, setSel: setUnivSel, limit: majorSel ? 200 : 30,
+              reset: () => { setUnivRes([]); setUnivSearched(false); },
+            })}
+            {pickBox({
+              label: '학과', placeholder: univSel ? '비워 두고 검색하면 이 학교 학과가 다 나와요' : '예: 컴퓨터공학과',
+              kw: majorKw, setKw: setMajorKw, search: searchMajor,
+              res: majorRes, searched: majorSearched,
+              sel: majorSel, setSel: setMajorSel, limit: univSel ? 200 : 30,
+              reset: () => { setMajorRes([]); setMajorSearched(false); },
+            })}
+            {err && <p className="cm-tiny" style={{ color: '#c0493c' }}>{err}</p>}
           </div>
-          <div className="cm-stack cm-s8">
-            <div className="cm-tg-in">
-              <input className="cm-input cm-sm" placeholder="학교 (선택 · 예: △△대학교)" defaultValue="" />
-              <input className="cm-input cm-sm" placeholder="학과 (선택 · 예: 컴퓨터공학과)" defaultValue="" />
-              <button aria-label="줄 삭제" className="cm-btn cm-xs cm-ghost" disabled type="button" onClick={onClose}>✕</button>
-            </div>
-          </div>
-          <button className="cm-btn cm-sm" style={{ marginTop: "10px", borderStyle: "dashed" }} type="button">+ 한 줄 더</button>
         </div>
         <div className="cm-modal-foot">
           <button className="cm-btn" type="button" onClick={onClose}>취소</button>
-          <button className="cm-btn cm-primary" disabled type="button">0개 추가하기</button>
+          <button className="cm-btn cm-primary" type="button"
+            disabled={!univSel && !majorSel}
+            onClick={() => onAdd([{univ: univSel, major: majorSel}])}>추가하기</button>
         </div>
       </section>
     </div>
     </>
   );
-}
+}  
+
 
 const IS_PREMIUM = true; // 더미 — 헤더 정보 API의 membership으로 바꾸세요
 
 export default function ConsultSetup() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
+  const [token, setToken] = useAtom(tokenAtom);
+  const navigate = useNavigate();
+
+  // 서버에서 받은 것 - 화면에 보여주는 용도
+  const [setup, setSetup] = useState(null); // /consult/setup 응답 통째로 
+  const [loaded, setLoaded] = useState(false); // 불러오기 끝났는지
+
+  // 이 상담에서 고르는 것 - 마이페이지에 저장 안함
+  const [type, setType] = useState('SUSI'); // 수시 정시 - SUSI, JEONGSI
+  const [tracks, setTracks] = useState([]); // 고른 전형 code
+
+  // 목표 학교 있이 / 없이
+  const [useGoal, setUseGoal] = useState(true);
+  // 희망 계열 code
+  const [fields, setFields] = useState([]); // 고른 계열 code
+  // [{univ, major, on}] on = 체크
+  const [univList, setUnivList] = useState([]); // 고른 대학, 학과 [{univ, major}]
+
+  // 모의고사 목록 - 체크한 항목 id
+  const [mockIds, setMockIds] = useState([]);
+
+  // 먼저 물어볼 것
+  const [question, setQuestion] = useState('');
+  // 상담 시작 중인지 - 중복 방지
+  const [starting, setStarting] = useState(false);
+  // 버튼 옆 안내 문구
+  const [msg, setMsg] = useState('');
+
+
+  // 처음 들어올 때 - 상담 설정 목록 불러오기
+  useEffect(() => {
+    if(!token) return; // 토큰 준비 전이면 기다림(401 방지)
+    kaxios(token, setToken).get("/consult/setup")
+      .then((res) => {
+        console.log('상담 설정', res.data);
+        setSetup(res.data);
+
+        // 목표, 진로에서 고른 전형으로 시작 - 정시는 제거
+        const goalTracks = parse(res.data?.goal?.tracks);
+        // 서버에서 받아온 목표 계열 데이터 가져옴 → 미리 정해준 계열 목록에 해당하는 값만 골라 화면에 저장
+        // some() - 배열 안에 조건 만족하는 데이터 하나라도 있는지 확인하는 기능
+        // TRACKS에 없는 건 거르고 있는 것만 가져오겠다
+        setTracks(goalTracks.filter((c) => TRACKS.some((t) => t.code === c)));
+        setFields(parse(res.data?.goal?.fields));
+
+        const goalUniv = parse(res.data?.goal?.univ);
+        setUnivList(goalUniv.map((u) => ({...u, on: true})));
+        setUseGoal(goalUniv.length > 0);
+      }).catch((err) => {
+        console.log('상담 설정 불러오기 오류', err)
+      }).finally(() => setLoaded(true));
+  }, [token])
+
+    
+  // 칩 토글 - 현재 선택된 항목들의 배열, 선택된 항목을 변경하는 함수, 지금 클릭한 항목의 코드
+  const toggle = (list, setList, code) => {
+    // includes() - 배열 안에 특정 값 있는지 확인, 즉 지금 클릭한 항목이 이미 선택되어 있는지 확인
+    setList(list.includes(code) ? list.filter((x) => x !== code)
+      : [...list, code]);
+  };
+
+  // 내신 목록 - setup 없으면 빈 배열
+  const naesin = setup?.naesin ?? [];
+  // { schoolGrade: 1, semester: 2 } → "고1 2학기"
+  const term = (n) => `고${n.schoolGrade} ${n.semester}학기`;
+  // 맨 뒤(가장 오래됨) ~ 맨 앞(최근)
+  const naesinRange = naesin.length > 0
+    ? `${term(naesin[naesin.length - 1])} ~ ${term(naesin[0])}`
+    : '';
+
+  // 모의고사 목록 - 최근 시험부터
+  const mocks = setup?.mock ?? [];
+  // 영역 등급 → "국어2 수학1 영어2" (제2외국어는 과목명으로)
+  const areaText = (area) =>
+    // area에 값 없으면 빈 배열, map()이 배열에 사용할 수 있어서
+    (area ?? []).map((a)=>
+      // 왼쪽 값 없거나 빈 값처럼 취급되면 오른쪽 값 사용 / elective - 선택과목명
+      // join() - 배열에 있는 여러 값을 하나의 문자열로 합치는 기능
+      `${a.elective || a.area} ${a.grade ?? '-'}`).join(' · ');
+
+  // 학생부 항목 가져오기 - 탭별 개수, 올린 파일 (없으면 빈 값)
+  const counts = setup?.recordCounts ?? {};
+  const recordFile = setup?.recordFile ?? null;
+
+  // 팝업에서 추가 - 이 상담 목록에만
+  const addUniv = (rows) => {
+    const same = (a,b) => (a.univ ?? '') === (b.univ ?? '') && (a.major ?? '') === (b.major ?? ''); 
+    const news = rows
+      .filter((r) => !univList.some((u) => same(u, r)))
+      .map((r) => ({...r, on: true}));
+    setUnivList([...univList, ...news]);
+    setModal(null);
+  };
+
+  // 상담 시작 - 고른 것 보내고 만들어진 상담 번호로 이동
+  const start = () => {
+    if(starting) return; // 이미 보내는 중이면 무시
+
+    // 빈 값 확인
+    if(type == 'SUSI' && tracks.length === 0) { setMsg('전형을 하나 이상 골라 주세요'); return; }
+    if(type === 'JEONGSI' && mockIds.length === 0) { setMsg('모의고사를 하나 이상 골라 주세요'); return; }
+
+    // 체크된 목표 학교만 {univ, major}로
+    const pickedUniv = univList.filter((u) => u.on).map((u) => ({
+      univ: u.univ, major: u.major
+    }));
+    if(useGoal && pickedUniv.length === 0) { setMsg('목표 학교 · 학과를 하나 이상 체크하거나 [없이 상담]을 골라 주세요'); return; }
+    if (!useGoal && fields.length === 0) { setMsg('없이 상담은 희망 계열을 하나 이상 골라 주세요'); return; }
+    setMsg('');
+    setStarting(true);
+
+    kaxios(token, setToken).post('/consult/start', {
+      type,
+      tracks: type === 'SUSI' ? tracks: ['JEONGSI'], // 정시는 전형 칩 없음, 고정
+      mockIds,
+      useGoal,
+      fields,
+      univ: useGoal ? pickedUniv : [],
+      question: question.trim()
+    }).then((res) => {
+      navigate(`/consult/${res.data}`); // res.data = consultId
+    }).catch((err) => {
+      console.log('상담 시작 오류', err);
+      setMsg('상담을 시작하지 못했어요 · 잠시 후 다시 시도해 주세요');
+      setStarting(false);
+    });
+  };
+
   return (
     <PremiumLock locked={!IS_PREMIUM} title="입시 컨설팅">
         <div className="cm-root cs-area cm-screen">
@@ -150,74 +365,95 @@ export default function ConsultSetup() {
                   상담 주제
                 </h2>
                 <div className="cm-grid2">
-                  <button className="cs-pick cm-on" type="button">
+                  <button className={`cs-pick${type === 'SUSI' ? ' cm-on' : ''}`}
+                    type="button" onClick={() => setType('SUSI')}>
                     <b>대입 수시</b>
                     <span>학생부교과 · 학생부종합 · 논술</span>
                   </button>
-                  <button className="cs-pick" type="button">
+                  <button className={`cs-pick${type === 'JEONGSI' ? ' cm-on' : ''}`}
+                   type="button" onClick={() => setType('JEONGSI')}>
                     <b>대입 정시</b>
-                    <span>수능 · 모의고사 성적 기준</span>
+                    <span>모의고사 성적 기준</span>
                   </button>
                 </div>
-                <div className="cm-row" style={{ marginTop: "12px" }}>
-                  <b className="cm-small">전형</b>
-                  <div className="cm-chips">
-                    {CHIP_LIST.map((it, i) => (
-                      <button key={i} className={`cm-chip cm-sm${it.on ? ' cm-on' : ''}`} type="button">{it.chip}</button>
-                    ))}
+                {/* 전형 선택은 수시일때만 보임 */}
+                {type === 'SUSI' && (
+                  <div className="cm-row" style={{ marginTop: "12px" }}>
+                    <b className="cm-small">전형</b>
+                    <div className="cm-chips">
+                      {TRACKS.map((it) => (
+                        <button key={it.code} className={`cm-chip cm-sm${tracks.includes(it.code) ? ' cm-on' : ''}`}
+                          type="button" onClick={() => toggle(tracks, setTracks, it.code)}>{it.label}</button>
+                      ))}
+                    </div>
+                    <span className="cm-tiny cm-muted">여러 개 고를 수 있어요 · 처음엔 목표 · 진로의 관심 전형이 골라져 있어요 · 여기서 바꿔도 마이페이지는 그대로예요</span>
                   </div>
-                  <span className="cm-tiny cm-muted">여러 개 고를 수 있어요 · 처음엔 목표 · 진로의 관심 전형이 골라져 있어요 · 여기서 바꿔도 마이페이지는 그대로예요</span>
-                </div>
+                )}
               </section>
+
               <section className="cm-stack cm-s12">
                 <h2 className="cs-step-title">
                   <span className="cs-no">2</span>
                   기준 성적
                 </h2>
-                <div className="cm-between">
-                  <b>내신</b>
-                  <a className="cm-btn cm-xs">+ 내신 추가</a>
-                </div>
-                <div className="cm-card cm-strong cm-tight cm-between">
-                  <div>
-                    <b>내신 전체 · 등록된 성적을 자동으로 가져와요</b>
-                    <p className="cm-small">
-                      <b>확정</b>
-                      {' '}고1 1학기까지 평균 1.9등급 (5등급제) · 7과목
-                    </p>
-                    <p className="cm-small">
-                      <b>진행 중</b>
-                      {' '}고1 2학기 중간고사 4과목 → 이번 학기 예상 1.7~2.2등급{' '}
-                      <span className="cm-badge cm-b-dash">추정</span>
-                    </p>
-                  </div>
-                  <button className="cm-ulink" type="button">과목별 보기</button>
-                </div>
-                <p className="cm-tiny cm-muted" style={{ marginTop: "-6px" }}>대학마다 반영 과목 · 학년 비율이 달라 대학별로 따로 계산해요</p>
+                {type === 'SUSI' && (
+                  <>
+                    <div className="cm-between">
+                      <b>내신</b>
+                      <a className="cm-btn cm-xs" onClick={() => navigate('/mypage/grade/reg')}>+ 내신 추가</a>
+                    </div>
+                    <div className="cm-card cm-shadow cm-tight cm-between">
+                      <div>
+                        <b>내신 전체 · 등록된 성적을 자동으로 가져와요</b>
+                        <p className="cm-small cm-muted">
+                          {!loaded ? '...'
+                            : naesin.length === 0 ? '등록된 내신이 없어요'
+                            : <>{' '}{naesinRange} 평균 {Number(setup.naesinAvg).toFixed(2)}등급</>}
+                        </p>
+                      </div>
+                      <a className="cm-ulink" onClick={() => navigate('/mypage/grade')}>항목 보기</a>
+                    </div>
+                    <p className="cm-tiny cm-muted" style={{ marginTop: "-6px" }}>대학마다 반영 과목 · 학년 비율이 달라 대학별로 따로 계산해요</p>                   
+                  </>
+                )}
+
                 <div className="cm-between">
                   <b>모의고사</b>
-                  <a className="cm-btn cm-xs">+ 모의고사 추가</a>
+                  <a className="cm-btn cm-xs"
+                    onClick={() => navigate('/mypage/grade/reg?type=MOCK')}>+ 모의고사 추가</a>
                 </div>
-                <div className="cs-checklist">
-                  {CHECK_LIST.map((it, i) => (
-                    <label key={i} className="cs-ci cm-check">
-                      <input defaultChecked={it.checked} type="checkbox" />
-                      <b style={{ width: "150px" }}>{it.title}</b>
-                      <span className="cm-small cm-muted">{it.desc}</span>
-                    </label>
-                  ))}
-                </div>
+                {loaded && mocks.length === 0 ? (
+                  <div className="cm-empty-box">등록된 모의고사가 없어요</div>
+                ) : (
+                  <div className="cs-checklist">
+                    {mocks.map((m) => (
+                      <label key={m.mock.mockId} className="cs-ci cm-check">
+                        <input checked={mockIds.includes(m.mock.mockId)} type="checkbox"
+                          onChange={() => toggle(mockIds, setMockIds, m.mock.mockId)} />
+                        <b style={{ width: "150px" }}>{m.mock.examName}</b>
+                        <span className="cm-small cm-muted">{areaText(m.area)}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+
                 <p className="cm-tiny cm-muted" style={{ marginTop: "-6px" }}>여러 회차를 고르면 평균과 흐름을 같이 봐요</p>
                 <div className="cm-between">
-                  <b>학생부 항목 · 세특 중심으로 읽어요</b>
-                  <a className="cm-btn cm-xs">학생부 파일 바꾸기</a>
+                  <b>학생부 항목</b>
+                  <a className="cm-btn cm-xs" onClick={() => navigate('/mypage/record')}>학생부 파일 바꾸기</a>
                 </div>
                 <div className="cm-card cm-shadow cm-tight cm-between">
                   <div>
-                    <b>교과 세특 2개 · 창체 3개 · 행동특성 0개</b>
-                    <p className="cm-small cm-muted">고1 · 학생부 PDF 2026년 8월 발급 (고1 1학기까지)</p>
+                    <b>교과 세특 {counts.SUBJECT ?? 0}개 · 창체 {counts.CREATIVE ?? 0}개 · 행동특성 {counts.BEHAVIOR ?? 0}개</b>
+                    <p className="cm-small cm-muted">
+                      {recordFile
+                        ? `${recordFile.fileName} · ${String(recordFile.createdAt).slice(0, 10).replaceAll('-','.')} 올림`
+                        : '올린 학생부 파일이 없어요'
+                      }
+                    </p>
                   </div>
-                  <a className="cm-ulink">항목 보기</a>
+                  <a className="cm-ulink"
+                    onClick={() => navigate('/mypage/record')}>항목 보기</a>
                 </div>
               </section>
               <section className="cm-stack cm-s12">
@@ -227,46 +463,57 @@ export default function ConsultSetup() {
                     목표 학교{' '}
                     <span className="cm-small cm-muted">(선택)</span>
                   </h2>
-                  <button className="cm-btn cm-xs" type="button" onClick={() => setModal('AddModal')}>+ 학교 · 학과 추가</button>
+                  {useGoal && (
+                    <button className="cm-btn cm-xs" type="button"
+                      onClick={() => setModal('AddModal')}>+ 학교 · 학과 추가</button>
+                  )}
                 </div>
                 <div className="cm-grid2">
-                  <button className="cs-pick cm-on" type="button">
+                  <button className={`cs-pick${useGoal ? ' cm-on' : ''}`} type="button"
+                    onClick={() => setUseGoal(true)}>
                     <b>목표 학교 · 학과</b>
-                    <span>고른 전형으로 목표 학교 · 골라서 상담</span>
+                    <span>고른 전형으로 목표 학교 골라서 상담</span>
                   </button>
-                  <button className="cs-pick" type="button">
+                  <button className={`cs-pick${!useGoal ? ' cm-on' : ''}`} type="button"
+                    onClick={() => setUseGoal(false)}>
                     <b>없이 상담</b>
                     <span>성적으로 갈 수 있는 곳부터 찾아요</span>
                   </button>
                 </div>
                 <p className="cm-tiny cm-muted" style={{ margin: "-4px 0px 0px" }}>처음엔 마이페이지 › 목표 · 진로에 넣은 걸 불러와요 · 여기서 바꾸거나 추가한 건 이 상담에만 써요</p>
-                <div className="cm-row cm-small">
-                  <b>희망 계열</b>
-                  <div className="cm-chips">
-                    {CHIP_LIST_2.map((it, i) => (
-                      <button key={i} className={`cm-chip cm-sm${it.on ? ' cm-on' : ''}`} type="button">{it.chip}</button>
-                    ))}
-                  </div>
-                </div>
-                <div className="cs-checklist">
-                  {CHECK_LIST_2.map((it, i) => (
-                    <label key={i} className="cs-ci cm-check">
-                      <input defaultChecked type="checkbox" />
-                      <b style={{ width: "150px" }}>
-                        {it.text}
-                        {it.hasDesc && (
-                          <span className="cm-muted">—</span>
-                        )}
-                      </b>
-                      <span style={{ width: "150px" }}>
-                        {it.text2}
-                        {it.hasDesc2 && (
-                          <span className="cm-muted">—</span>
-                        )}
-                      </span>
-                    </label>
-                  ))}
-                </div>
+                    <div className="cm-row cm-small">
+                      <b>희망 계열</b>
+                      <div className="cm-chips">
+                        {FIELDS.map((it) => (
+                          <button key={it.code} className={`cm-chip cm-sm${fields.includes(it.code) ? ' cm-on' : ''}`}
+                            type="button" onClick={() => toggle(fields, setFields, it.code)}>{it.label}</button>
+                        ))}
+                      </div>
+                    </div>                
+                { useGoal && (
+                  <>
+                    {loaded && univList.length === 0 ? (
+                      <div className="cm-empty-box">목표 학교가 없어요 · [+ 학교 · 학과 추가]로 이 상담에만 넣을 수 있어요</div>
+                    ) : (
+                      <div className="cs-checklist">
+                        {univList.map((it, i) => (
+                          <label key={`${it.univ}-${it.major}-${i}`} className="cs-ci cm-check">
+                            <input checked={it.on} type="checkbox"
+                              onChange={() => setUnivList(univList.map((u, idx) =>
+                              (idx === i ? {...u, on: !u.on} : u)))} />
+                            <b style={{ width: "150px" }}>
+                              {it.univ || <span className="cm-muted">—</span>}
+                            </b>
+                            <span style={{ width: "150px" }}>
+                              {it.major || <span className="cm-muted">—</span>}
+                            </span>
+                          </label>
+                        ))}                          
+                      </div>   
+                    )}
+                  </>
+                )}
+
               </section>
               <section className="cm-stack cm-s12">
                 <h2 className="cs-step-title">
@@ -274,17 +521,22 @@ export default function ConsultSetup() {
                   먼저 물어볼 것{' '}
                   <span className="cm-small cm-muted">(선택)</span>
                 </h2>
-                <textarea className="cm-input" placeholder="예: 지금 성적으로 수시 어디까지 가능해? 컴퓨터 쪽으로" />
+                <textarea className="cm-input" placeholder="예: 지금 성적으로 수시 어디까지 가능해?"
+                  value={question} onChange={(e) => setQuestion(e.target.value)}/>
                 <div className="cm-row">
-                  <button className="cm-btn cm-primary cm-lg" type="button">상담 시작</button>
-                  <span className="cm-small cm-muted">상담 내용은 입시 상담 왼쪽 목록에 저장돼요</span>
+                  <button className="cm-btn cm-primary cm-lg" type="button"
+                    disabled={starting} onClick={start}>{starting ? '준비 중…' : '상담 시작'}</button>
+                  {msg
+                    ? <span className="cm-small" style={{ color: '#c0493c' }}>{msg}</span>
+                    : <span className="cm-small cm-muted">상담 내용은 입시 상담 왼쪽 목록에 저장돼요</span>
+                  }   
                 </div>
               </section>
             </div>
           </div>
         </div>
         {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
-        {modal === 'AddModal' && <AddModal onClose={() => setModal(null)} />}
+        {modal === 'AddModal' && <AddModal onClose={() => setModal(null)} onAdd={addUniv}/>}
     </PremiumLock>
   );
 }

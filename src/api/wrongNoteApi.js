@@ -1,4 +1,3 @@
-
 import axiosInstance from './axiosInstance';
 
 // ========================================
@@ -31,6 +30,35 @@ export const getWrongNoteDetail = async (
     {
       signal,
     }
+  );
+
+  return response.data;
+};
+
+// ========================================
+// 3. 오답노트 재풀이 및 채점
+// ========================================
+export const retryWrongNote = async (
+  wrongNoteId,
+  studentAnswer,
+  studentSolution,
+  expectedRetryCount
+) => {
+
+  const response = await axiosInstance.post(
+
+    `/wrong-notes/${wrongNoteId}/retry`,
+
+    {
+      studentAnswer,
+      studentSolution: studentSolution || null,
+      expectedRetryCount
+    },
+
+    {
+      timeout: 220000
+    }
+
   );
 
   return response.data;

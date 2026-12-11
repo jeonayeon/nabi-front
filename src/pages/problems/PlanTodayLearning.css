@@ -1,0 +1,358 @@
+/* ========================================
+   1. 전체 레이아웃
+======================================== */
+
+.ptl-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ptl-card {
+  min-width: 0;
+  animation: ptl-appear 0.4s ease both;
+}
+
+@keyframes ptl-appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* ========================================
+   2. 진행 중인 플랜
+======================================== */
+
+.ptl-plan-name {
+  margin: 12px 0 16px;
+  font-size: 18px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+
+/* ========================================
+   3. 학습 요약
+======================================== */
+
+.ptl-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.ptl-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  min-width: 0;
+  background: var(--info-bg, #f7f6f2);
+  border-radius: 12px;
+}
+
+.ptl-stat > span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ptl-stat > strong {
+  font-size: 25px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.ptl-stat small {
+  margin-left: 3px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+
+/* ========================================
+   4. 학습 진행률
+======================================== */
+
+.ptl-progress-label {
+  margin-bottom: 10px;
+}
+
+.ptl-progress-label > b {
+  color: var(--accent-text, #c46d56);
+  font-variant-numeric: tabular-nums;
+}
+
+.ptl-progress-fill {
+  transition: width 0.65s cubic-bezier(
+    0.22, 1, 0.36, 1
+  );
+}
+
+
+/* ========================================
+   5. 학습 과제 목록
+======================================== */
+
+.ptl-task-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--line);
+  transition: background 0.2s ease;
+}
+
+.ptl-task-item:hover {
+  background: var(--info-bg, #f8f7f3);
+}
+
+.ptl-task-item:last-child {
+  border-bottom: none;
+}
+
+.ptl-task-main {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ptl-task-main > input {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.ptl-task-content {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ptl-task-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ptl-task-title {
+  min-width: 0;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.ptl-task-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  gap: 14px;
+}
+
+.ptl-task-item.is-completed .ptl-task-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.ptl-done {
+  color: #398765;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+
+/* ========================================
+   6. 목표 달성 효과
+======================================== */
+
+.ptl-achievement {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 16px;
+  background: #eaf5ed;
+  color: #398765;
+  border-radius: 12px;
+  animation: ptl-appear 0.5s ease both;
+}
+
+.ptl-achievement-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  background: #d7ebdf;
+  border-radius: 50%;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.ptl-achievement p {
+  margin: 5px 0 0;
+  font-size: 13px;
+}
+
+
+/* ========================================
+   7. 빈 상태 및 로딩
+======================================== */
+
+.ptl-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 220px;
+  padding: 24px;
+  text-align: center;
+}
+
+.ptl-empty-small {
+  min-height: 105px;
+  padding: 20px 8px;
+}
+
+.ptl-empty > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.ptl-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  background: var(--accent-soft, #fcece5);
+  color: var(--accent-text, #c46d56);
+  border-radius: 14px;
+  font-size: 24px;
+}
+
+.ptl-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #e5e2db;
+  border-top-color: var(--accent-text, #c46d56);
+  border-radius: 50%;
+  animation: ptl-spin 0.75s linear infinite;
+}
+
+@keyframes ptl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+/* ========================================
+   8. 안내 및 오류
+======================================== */
+
+.ptl-guide {
+  padding: 16px;
+  background: var(--info-bg, #f7f6f2);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.ptl-error {
+  padding: 14px;
+  border-radius: 10px;
+  background: #fbe4e2;
+  color: #b64242;
+  font-size: 13px;
+}
+
+.ptl-lock-preview {
+  min-height: 130px;
+}
+
+
+/* ========================================
+   9. 반응형
+======================================== */
+
+@media (max-width: 700px) {
+
+  .ptl-summary {
+    gap: 8px;
+  }
+
+  .ptl-stat {
+    padding: 12px;
+  }
+
+  .ptl-stat > span {
+    font-size: 11px;
+  }
+
+  .ptl-stat > strong {
+    font-size: 18px;
+  }
+
+  .ptl-task-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .ptl-task-actions {
+    gap: 8px;
+  }
+
+}
+
+@media (max-width: 380px) {
+
+  .ptl-task-item {
+    flex-wrap: wrap;
+  }
+
+  .ptl-task-actions {
+    margin-left: auto;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .ptl-card,
+  .ptl-spinner,
+  .ptl-achievement {
+    animation: none;
+  }
+
+  .ptl-progress-fill,
+  .ptl-task-item {
+    transition: none;
+  }
+
+}

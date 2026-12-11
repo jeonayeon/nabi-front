@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import AiWaiting from '../../../components/common/AiWaiting';
 import { useNavigate } from 'react-router-dom';
 import { useAtom } from 'jotai';
 import Modal from '../../../components/common/Modal';
@@ -356,7 +357,9 @@ export default function NaesinPlanerMakeTime() {
                 </span>
               </div>
               <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", marginBottom: "12px" }}>
-                <input defaultChecked type="checkbox" />
+                {/* 체크 상태만 저장해 확정 때 appliedData.goalGrade로 보낸다. 비율 계산에는 아직 쓰지 않는다 (TODO: 반영 방법 정해지면) */}
+                <input type="checkbox" checked={cur.goalGrade !== false}
+                  onChange={e => setNaesinMake3(prev => ({ ...synced(prev), goalGrade: e.target.checked }))} />
                 <span>목표 등급 반영</span>
               </label>
               {rows.map(({ code, pct }) => {
@@ -398,16 +401,9 @@ export default function NaesinPlanerMakeTime() {
       </div>
       {modal === 'ReportModal' && <ReportModal onClose={() => setModal(null)} />}
       {planLoading && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(255,255,255,0.88)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="cm-card" style={{ width: "360px", textAlign: "center" }}>
-            <b>과목별 플랜을 만드는 중이에요</b>
-            <div className="cm-muted" style={{ margin: "6px 0 14px" }}>과목마다 구간과 할 일을 나누고 있어요 · 10~20초 걸려요</div>
-            <div className="cm-bar-bg">
-              <div className="cm-bar-fill" style={{ width: `${rows.length ? (planDone / rows.length) * 100 : 0}%`, transition: "width .3s" }}></div>
-            </div>
-            <div className="cm-muted" style={{ marginTop: "8px" }}>{planDone}/{rows.length} 과목 완료</div>
-          </div>
-        </div>
+        <AiWaiting title="과목별 플랜을 만들고 있어요" desc={`과목마다 구간과 할 일을 나누고 있어요 · ${planDone}/${rows.length} 과목 완료`}
+          steps={['기간을 구간으로 나누기', '구간별 목표 정하기', '할 일 배치하기']} estSec={20}
+          progress={rows.length ? planDone / rows.length : undefined} />
       )}
     </>
   );

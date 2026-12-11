@@ -1,5 +1,5 @@
-import { useState, useId, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useId, useEffect, useRef } from 'react';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
 import axiosInstance from '../../api/axiosInstance';
 
@@ -38,6 +38,9 @@ const MAX_FILE_COUNT = 5;
 
 // 파일당 최대 용량 (10MB)
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+// 직접 입력 최대 글자 수
+const MAX_TEXT_LENGTH = 20000;
 
 // 허용 이미지 형식
 const IMAGE_TYPES = [
@@ -96,6 +99,8 @@ export default function ProblemUpload({ kind = 'naesin' }) {
   // URL에서 학습 ID 가져오기
   const { studyDayId } = useParams();
 
+  const location = useLocation();
+
   // 파일 선택 input 참조
   const fileInputId = useId();
 
@@ -103,7 +108,21 @@ export default function ProblemUpload({ kind = 'naesin' }) {
   const [modal, setModal] = useState(null);
 
   // 선택한 과목
-  const [subjectCode, setSubjectCode] = useState("MATH");
+  const [subjectCode, setSubjectCode] = useState(() => {
+
+  const requestedSubject = location.state?.subjectCode;
+
+    if (
+      kind !== 'general' &&
+      String(location.state?.studyId) === String(studyDayId) &&
+      ['KOR', 'ENG', 'MATH'].includes(requestedSubject)
+    ) {
+      return requestedSubject;
+    }
+
+    return 'MATH';
+
+  });
 
   // 선택한 파일 목록
   const [files, setFiles] = useState([]);
@@ -120,6 +139,9 @@ export default function ProblemUpload({ kind = 'naesin' }) {
   // 업로드 진행 상태
   const [isUploading, setIsUploading] = useState(false);
 
+  // 중복 업로드 요청 방지
+  const uploadLockRef = useRef(false);
+
   // 드래그 상태
   const [isDragging, setIsDragging] = useState(false);
 
@@ -130,6 +152,12 @@ export default function ProblemUpload({ kind = 'naesin' }) {
   const studyId =
     kind === "general" ? null : studyDayId;
 
+  // 직접 입력 글자 수
+  const textLength = Array.from(problemText).length;
+
+  // 직접 입력 최대 글자 수 초과 여부
+  const isTextLimitExceeded = textLength > MAX_TEXT_LENGTH;
+
   // 입력 유형 자동 판별
   const inputType =
     files.length > 0
@@ -139,7 +167,6 @@ export default function ProblemUpload({ kind = 'naesin' }) {
       : problemText.trim()
         ? "TEXT"
         : "";
-
 
   // ========================================
   // 1. 이미지 미리보기 생성
@@ -383,12 +410,23 @@ export default function ProblemUpload({ kind = 'naesin' }) {
   // 8. 직접 입력 변경
   // ========================================
   const handleTextChange = (e) => {
-
-    setProblemText(e.target.value);
+    // 업로드 진행 중 입력값 변경 방지
+    if (uploadLockRef.current || files.length > 0) {
+      return;
+    }
+    const nextText = e.target.value;
+    // 입력 내용 원본 유지
+    setProblemText(nextText);
+    // 최대 글자 수 검증
+    if (Array.from(nextText).length > MAX_TEXT_LENGTH) {
+      setErrorMessage(
+        "직접 입력은 최대 20,000자까지 가능합니다."
+      );
+      return;
+    }
+    // 정상 입력 시 오류 메시지 초기화
     setErrorMessage("");
-
   };
-
 
   // ========================================
   // 9. 파일 크기 표시
@@ -411,23 +449,34 @@ export default function ProblemUpload({ kind = 'naesin' }) {
   // ========================================
   const canUpload =
     !isUploading &&
+    !isTextLimitExceeded &&
     Boolean(subjectCode) &&
     Boolean(learningType) &&
+    Boolean(inputType) &&
     (kind === "general" || Boolean(studyId)) &&
     (
-      files.length > 0 ||
-      Boolean(problemText.trim())
+      (
+        files.length > 0 &&
+        !problemText.trim()
+      ) ||
+      (
+        files.length === 0 &&
+        Boolean(problemText.trim())
+      )
     );
-
 
   // ========================================
   // 11. 문제 업로드 API 요청
   // ========================================
   const handleUpload = async () => {
 
-    if (!canUpload) {
+    // 업로드 가능 여부 및 중복 요청 검증
+    if (!canUpload || uploadLockRef.current) {
       return;
     }
+
+    // 중복 요청 즉시 차단
+    uploadLockRef.current = true;
 
     setErrorMessage("");
     setIsUploading(true);
@@ -451,10 +500,8 @@ export default function ProblemUpload({ kind = 'naesin' }) {
       // 3. 입력 유형별 데이터 구성
       if (inputType === "TEXT") {
 
-        formData.append(
-          "problemText",
-          problemText.trim()
-        );
+        // 직접 입력한 문제 및 학생 답안 원본 유지
+        formData.append("problemText", problemText);
 
       } else {
 
@@ -466,52 +513,98 @@ export default function ProblemUpload({ kind = 'naesin' }) {
 
       }
 
-      // 4. 요청 데이터 확인
-      console.log("문제 업로드 요청 데이터");
-
-      for (const [key, value] of formData.entries()) {
-
-        console.log(key, value);
-
-      }
-
-      // 5. 백엔드 API 요청
+      // 4. 백엔드 API 요청
       const response = await axiosInstance.post(
         "/problems/upload",
         formData
       );
 
-      // 6. 응답 데이터 확인
-      if (
-        response.status !== 201 ||
-        !response.data?.submissionId
-      ) {
-        throw new Error("올바른 업로드 응답을 받지 못했습니다.");
+      // 5. 업로드 응답 데이터
+      const uploadResult = response.data;
+
+      // 5-1. HTTP 응답 상태 검증
+      if (response.status !== 201) {
+
+        throw new Error(
+          "올바른 업로드 응답을 받지 못했습니다."
+        );
+
       }
 
-      console.log("문제 업로드 성공");
-      console.log("HTTP 상태:", response.status);
-      console.log("응답 데이터:", response.data);
+      // 5-2. 문제 제출 ID 검증
+      if (
+        !Number.isSafeInteger(uploadResult?.submissionId) ||
+        uploadResult.submissionId <= 0
+      ) {
 
-      console.log("제출 ID:", response.data.submissionId);
-      console.log("인식 작업 ID:", response.data.jobId);
-      console.log("인식 상태:", response.data.status);
-      console.log("저장 파일 수:", response.data.fileCount);
+        throw new Error(
+          "문제 제출 정보를 확인할 수 없습니다."
+        );
 
-      // 인식 결과 확인 페이지 이동
+      }
+
+      // 5-3. AI 인식 작업 ID 검증
+      if (
+        !Number.isSafeInteger(uploadResult?.jobId) ||
+        uploadResult.jobId <= 0
+      ) {
+
+        throw new Error(
+          "AI 인식 작업 정보를 확인할 수 없습니다."
+        );
+
+      }
+
+      // 5-4. 인식 작업 상태 검증
+      if (
+        !["PENDING", "PROCESSING", "SUCCESS", "FAILED"].includes(
+          uploadResult.status
+        )
+      ) {
+
+        throw new Error(
+          "AI 인식 작업 상태가 올바르지 않습니다."
+        );
+
+      }
+
+      // 5-5. 저장된 파일 개수 검증
+      const expectedFileCount =
+        inputType === "TEXT" ? 0 : files.length;
+
+      if (uploadResult.fileCount !== expectedFileCount) {
+
+        throw new Error(
+          "업로드한 파일 정보를 확인할 수 없습니다."
+        );
+
+      }
+
+      // 6. 인식 결과 확인 페이지 이동
       navigate(
-        `/problems/${kind}/recognition/${response.data.submissionId}`
-      );  
+        `/problems/${kind}/recognition/${uploadResult.submissionId}`
+      );
 
     } catch (error) {
-
-      console.error("문제 업로드 실패:", error);
 
       const status = error.response?.status;
       const serverMessage = error.response?.data?.message;
 
+      // 민감한 요청 데이터 및 인증 정보 출력 방지
+      console.error("문제 업로드 실패", {
+        status,
+        code: error.code
+      });
+
+      // 프론트엔드 응답 검증 오류
+      if (!error.isAxiosError) {
+
+        setErrorMessage(
+          error.message || "업로드 결과를 확인할 수 없습니다."
+        );
+
       // 서버 응답 상태별 오류 처리
-      if (status === 400) {
+      } else if (status === 400) {
 
         setErrorMessage(
           serverMessage || "입력한 정보를 다시 확인해 주세요."
@@ -541,6 +634,12 @@ export default function ProblemUpload({ kind = 'naesin' }) {
           serverMessage || "파일 용량 제한을 초과했습니다."
         );
 
+      } else if (status === 422) {
+
+        setErrorMessage(
+          serverMessage || "문제 입력 내용을 다시 확인해 주세요."
+        );
+
       } else if (status >= 500) {
 
         setErrorMessage(
@@ -552,16 +651,13 @@ export default function ProblemUpload({ kind = 'naesin' }) {
         setErrorMessage(
           "문제 업로드에 실패했습니다. 서버 연결 및 로그인 상태를 확인해 주세요."
         );
-
       }
-
     } finally {
-
+      // 중복 요청 방지 잠금 해제
+      uploadLockRef.current = false;
       // 성공·실패와 관계없이 로딩 상태 해제
       setIsUploading(false);
-
     }
-
   };
 
   return (
@@ -903,17 +999,68 @@ export default function ProblemUpload({ kind = 'naesin' }) {
           placeholder={
             files.length > 0
               ? "첨부 파일을 삭제하면 직접 입력할 수 있습니다."
-              : "문제 지문을 그대로 붙여넣거나 입력하세요"
+              : "문제와 학생 답안, 풀이 과정을 함께 입력해 주세요.\n\n예시)\n1. 분수 8/12를 기약분수로 나타내시오.\n학생 답안: 1/3"
           }
-          rows="4"
+          rows={7}
           value={problemText}
           onChange={handleTextChange}
           disabled={isUploading || files.length > 0}
+          aria-label="문제 및 학생 답안 직접 입력"
+          aria-invalid={isTextLimitExceeded}
           style={{
             resize: "vertical",
-            opacity: isUploading || files.length > 0 ? 0.6 : 1
+            opacity: isUploading || files.length > 0 ? 0.6 : 1,
+            ...(isTextLimitExceeded
+              ? { borderColor: "#D64545" }
+              : {})
           }}
         />
+
+        {/* 직접 입력 안내 및 글자 수 */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "8px",
+            marginTop: "8px"
+          }}
+        >
+          <span
+            className="cm-muted"
+            style={{ fontSize: "12px" }}
+          >
+            여러 문항을 한 번에 입력할 수 있어요.
+          </span>
+
+          <span
+            className="cm-muted"
+            style={{
+              fontSize: "12px",
+              fontWeight: isTextLimitExceeded ? 600 : 400,
+              color: isTextLimitExceeded ? "#D64545" : undefined
+            }}
+          >
+            {textLength.toLocaleString()} /{" "}
+            {MAX_TEXT_LENGTH.toLocaleString()}자
+          </span>
+        </div>
+
+        {/* 직접 입력 작성 방법 안내 */}
+        {files.length === 0 && (
+          <div
+            className="cm-muted"
+            style={{
+              fontSize: "12px",
+              lineHeight: 1.6,
+              marginTop: "8px"
+            }}
+          >
+            문제 번호, 학생 답안, 풀이 과정을 구분해서
+            입력하면 AI가 문항별로 인식해요.
+          </div>
+        )}
 
 
         {/* 오류 메시지 */}

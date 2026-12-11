@@ -1,97 +1,703 @@
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { useState } from 'react';
+import {
+  getTodayDate,
+  getTodayTasks,
+  updateTodayTaskChecked,
+} from '../../api/todayApi';
+
 /**
  * TOD-03 · 내신·정시 플랜 / 오늘 할 일
- * URL: /today
- * 정의서: 용택_오늘의 학습 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
+ * 기존 플래너 API 기반 실제 학습 과제 연동
  */
 
-/* ---------- 더미 데이터 ---------- */
-const RITEM_LIST = [
-  {
-    cursor: null,
-    to: null,
-    checked: true,
-    badge: "국어",
-    textDecoration: "line-through",
-    color: "var(--muted)",
-    text: "문학 표현상 특징 인강",
-    desc: "60분",
-    hasBtnOutline: false,
+// ========================================
+// 1. 과목 코드 변환
+// ========================================
+
+const SUBJECT_LABELS = {
+  KOR: '국어',
+  ENG: '영어',
+  MATH: '수학',
+};
+
+// ========================================
+// 2. 플랜 유형별 화면 설정
+// ========================================
+
+const PLAN_CONFIG = {
+  naesin: {
+    label: '내신',
+    plannerPath: '/naesinPlaner/week',
+    problemPath: '/problems/naesin/today',
   },
-  {
-    cursor: "pointer",
-    to: "/problems/naesin/today",
-    checked: false,
-    badge: "국어",
-    textDecoration: null,
-    color: null,
-    text: "문학 표현상 특징 개념 + 점검",
-    desc: "40분",
-    hasBtnOutline: true,
+  jeongsi: {
+    label: '정시',
+    plannerPath: '/jeongsiPlaner/week',
+    problemPath: '/problems/jeongsi/today',
   },
-  {
-    cursor: "pointer",
-    to: "/problems/naesin/today",
-    checked: false,
-    badge: "수학",
-    textDecoration: null,
-    color: null,
-    text: "이차함수 그래프 개념 + 점검",
-    desc: "40분",
-    hasBtnOutline: true,
-  },
-  {
-    cursor: null,
-    to: null,
-    checked: false,
-    badge: "영어",
-    textDecoration: null,
-    color: null,
-    text: "영단어 50개 암기",
-    desc: "20분",
-    hasBtnOutline: false,
-  },
-];
+};
 
 export default function TodayTask() {
-  const [planTab, setPlanTab] = useState('naesin'); // 내신 / 정시 — 목록은 탭에 맞게 API로 받아 바꾸면 돼요
+
   const navigate = useNavigate();
+
+  // ========================================
+  // 3. 상태 관리
+  // ========================================
+
+  const [planTab, setPlanTab] = useState('naesin');
+
+  const [studyList, setStudyList] = useState([]);
+
+  const [hasActivePlan, setHasActivePlan] =
+    useState(null);
+
+  const [loading, setLoading] = useState(true);
+
+  const [error, setError] = useState('');
+
+  const [saveError, setSaveError] = useState('');
+
+  const [savingId, setSavingId] = useState(null);
+
+  const [reloadCount, setReloadCount] = useState(0);
+
+  const saveLock = useRef(false);
+
+  const mountedRef = useRef(false);
+
+  const today = getTodayDate();
+
+  const config = PLAN_CONFIG[planTab];
+
+  useEffect(() => {
+
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+    };
+
+  }, []);
+
+  // ========================================
+  // 4. 오늘의 학습 과제 조회
+  // ========================================
+
+  useEffect(() => {
+
+    const controller = new AbortController();
+
+    let cancelled = false;
+
+    setLoading(true);
+    setError('');
+    setStudyList([]);
+    setHasActivePlan(null);
+
+    const fetchTodayTasks = async () => {
+
+      try {
+
+        const result = await getTodayTasks(
+          planTab,
+          today,
+          controller.signal
+        );
+
+        if (cancelled) return;
+
+        setHasActivePlan(result.hasActivePlan);
+        setStudyList(result.studyList);
+
+      } catch (err) {
+
+        if (
+          cancelled ||
+          controller.signal.aborted
+        ) {
+          return;
+        }
+
+        console.error('오늘의 학습 조회 실패', {
+          status: err.response?.status,
+          code: err.code,
+        });
+
+        setError(
+          err.response?.status === 401
+            ? '로그인이 필요해요.'
+            : '오늘의 학습 정보를 불러오지 못했어요.'
+        );
+
+      } finally {
+
+        if (!cancelled) {
+          setLoading(false);
+        }
+
+      }
+
+    };
+
+    fetchTodayTasks();
+
+    return () => {
+
+      cancelled = true;
+      controller.abort();
+
+    };
+
+  }, [planTab, today, reloadCount]);
+
+  // ========================================
+  // 5. 학습 진행률 계산
+  // ========================================
+
+  const totalCount = studyList.length;
+
+  const completedCount = studyList.filter(
+    item => item.checked === true
+  ).length;
+
+  const progress = totalCount > 0
+    ? Math.round(completedCount / totalCount * 100)
+    : 0;
+
+  const allCompleted =
+    totalCount > 0 &&
+    completedCount === totalCount;
+
+  // ========================================
+  // 6. 내신·정시 탭 변경
+  // ========================================
+
+  const handleTabChange = (nextTab) => {
+
+    if (
+      saveLock.current ||
+      nextTab === planTab
+    ) {
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    setSaveError('');
+    setStudyList([]);
+    setHasActivePlan(null);
+
+    setPlanTab(nextTab);
+  };
+
+  // ========================================
+  // 7. 학습 완료 및 완료 취소
+  // ========================================
+
+  const handleCheckedChange = async (
+    studyId,
+    checked
+  ) => {
+
+    if (saveLock.current || loading || error) {
+      return;
+    }
+
+    saveLock.current = true;
+
+    setSavingId(studyId);
+    setSaveError('');
+
+    try {
+
+      await updateTodayTaskChecked(
+        planTab,
+        studyId,
+        checked
+      );
+
+      if (!mountedRef.current) return;
+
+      // 서버 저장 성공 후 화면 상태 변경
+      setStudyList(prev =>
+
+        prev.map(item =>
+
+          item.studyId === studyId
+            ? { ...item, checked }
+            : item
+
+        )
+
+      );
+
+    } catch (err) {
+
+      if (!mountedRef.current) return;
+
+      console.error('학습 완료 상태 저장 실패', {
+        status: err.response?.status,
+        code: err.code,
+      });
+
+      setSaveError(
+        '학습 상태를 저장하지 못했어요. 최신 정보를 다시 확인합니다.'
+      );
+
+      // 서버 저장 여부가 불확실할 수 있으므로 재조회
+      setLoading(true);
+      setReloadCount(prev => prev + 1);
+
+    } finally {
+
+      saveLock.current = false;
+
+      if (mountedRef.current) {
+        setSavingId(null);
+      }
+
+    }
+
+  };
+
+  // ========================================
+  // 8. 다시 불러오기
+  // ========================================
+
+  const handleReload = () => {
+
+    if (saveLock.current) return;
+
+    setLoading(true);
+    setError('');
+    setSaveError('');
+    setReloadCount(prev => prev + 1);
+
+  };
+
+  // ========================================
+  // 9. 플래너 페이지 이동
+  // ========================================
+
+  const handleGoPlanner = () => {
+
+    navigate(config.plannerPath);
+
+  };
+
+  // ========================================
+  // 10. 학습 시작
+  // ========================================
+
+  const handleStartStudy = (item) => {
+
+    navigate(config.problemPath, {
+      state: {
+        studyId: item.studyId,
+        subjectCode: item.subject,
+        title: item.title,
+        planTab,
+      },
+    });
+
+  };
+
+  // 문제풀이 관련 과제의 시작 버튼 표시
+  const isProblemTask = (item) => {
+
+    const category = String(
+      item.category || ''
+    ).toUpperCase();
+
+    return (
+      category.includes('PROBLEM') ||
+      category.includes('PRACTICE') ||
+      category.includes('문제') ||
+      category.includes('기출')
+    );
+
+  };
+
+  // ========================================
+  // 11. 화면 렌더링
+  // ========================================
+
   return (
-    <>
-      <div className="cm-card">
-        <div className="cm-pill-toggle" style={{ marginBottom: "14px" }}>
-          <div className={`cm-opt${planTab === 'naesin' ? ' cm-on' : ''}`} onClick={() => setPlanTab('naesin')}>내신 플랜</div>
-          <div className={`cm-opt${planTab === 'jeongsi' ? ' cm-on' : ''}`} onClick={() => setPlanTab('jeongsi')}>정시 플랜</div>
-        </div>
-        <div className="cm-flex-between">
-          <b>내신 플랜 · 오늘의 할 일</b>
-          <span className="cm-muted">
-            1 / 4 완료 ·{' '}
-            <span className="cm-small-link" onClick={() => navigate('/naesinPlaner/week')}>플래너에서 보기 →</span>
-          </span>
-        </div>
-        <div className="cm-bar-bg" style={{ margin: "10px 0 14px" }}>
-          <div className="cm-bar-fill" style={{ width: "25%" }}></div>
-        </div>
-        {RITEM_LIST.map((it, i) => (
-          <div key={i} className="cm-ritem" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--line)", padding: "12px 2px" }}>
-            <span style={{ display: "flex", alignItems: "center", gap: "10px", cursor: it.cursor }} onClick={() => it.to && navigate(it.to)}>
-              <input defaultChecked={it.checked} type="checkbox" />
-              <span className="cm-badge">{it.badge}</span>
-              <span style={{ textDecoration: it.textDecoration, color: it.color }}>{it.text}</span>
-            </span>
-            <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <span className="cm-muted">{it.desc}</span>
-              {it.hasBtnOutline && (
-                <button className="cm-btn cm-sm cm-btn-outline" onClick={() => navigate('/problems/naesin/today')}>시작</button>
-              )}
-            </span>
-          </div>
-        ))}
+
+    <div className="cm-card today-task-card">
+
+      {/* 내신·정시 탭 */}
+
+      <div
+        className="cm-pill-toggle"
+        style={{ marginBottom: '14px' }}
+      >
+
+        <button
+          type="button"
+          className={
+            planTab === 'naesin'
+              ? 'cm-opt cm-on'
+              : 'cm-opt'
+          }
+          disabled={savingId !== null}
+          aria-pressed={planTab === 'naesin'}
+          onClick={() => handleTabChange('naesin')}
+        >
+          내신 플랜
+        </button>
+
+        <button
+          type="button"
+          className={
+            planTab === 'jeongsi'
+              ? 'cm-opt cm-on'
+              : 'cm-opt'
+          }
+          disabled={savingId !== null}
+          aria-pressed={planTab === 'jeongsi'}
+          onClick={() => handleTabChange('jeongsi')}
+        >
+          정시 플랜
+        </button>
+
       </div>
-    </>
+
+      {/* 학습 제목 및 플래너 이동 */}
+
+      <div className="cm-flex-between today-task-header">
+
+        <b>
+          {config.label} 플랜 · 오늘의 할 일
+        </b>
+
+        <span className="cm-muted today-task-header-info">
+
+          {!loading && !error && (
+            <span>
+              {completedCount} / {totalCount} 완료
+              {' · '}
+            </span>
+          )}
+
+          <button
+            type="button"
+            className="cm-small-link today-task-link"
+            onClick={handleGoPlanner}
+            disabled={savingId !== null}
+          >
+            플래너에서 보기 →
+          </button>
+
+        </span>
+
+      </div>
+
+      {/* 조회 중 */}
+
+      {loading && (
+
+        <div className="today-task-loading">
+
+          <span className="today-task-spinner" />
+
+          <span>
+            오늘의 학습 과제를 불러오는 중이에요.
+          </span>
+
+        </div>
+
+      )}
+
+      {/* 조회 오류 */}
+
+      {!loading && error && (
+
+        <div className="today-task-empty" role="alert">
+
+          <b>학습 정보를 불러오지 못했어요.</b>
+
+          <p>{error}</p>
+
+          <button
+            type="button"
+            className="cm-btn cm-btn-outline"
+            onClick={handleReload}
+          >
+            다시 불러오기
+          </button>
+
+        </div>
+
+      )}
+
+      {/* 정상 조회 */}
+
+      {!loading && !error && (
+
+        <>
+
+          {/* 학습 진행률 */}
+
+          <div className="today-task-progress">
+
+            <div
+              className="cm-bar-bg"
+              role="progressbar"
+              aria-label="오늘의 학습 진행률"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+            >
+
+              <div
+                className="cm-bar-fill today-task-fill"
+                style={{ width: `${progress}%` }}
+              />
+
+            </div>
+
+            <b>{progress}%</b>
+
+          </div>
+
+          {/* 플랜 미등록 상태 */}
+
+          {hasActivePlan === false && (
+
+            <div className="today-task-empty">
+
+              <span className="today-task-empty-icon">
+
+                <svg
+                  width="26"
+                  height="26"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="3"
+                    y="5"
+                    width="18"
+                    height="16"
+                    rx="3"
+                  />
+                  <path d="M8 3v4M16 3v4M3 10h18" />
+                  <path d="M12 13v5M9.5 15.5h5" />
+                </svg>
+
+              </span>
+
+              <b>
+                아직 진행 중인 {config.label} 플랜이 없어요.
+              </b>
+
+              <p>
+                나에게 맞는 학습 계획을 만들고
+                오늘의 학습을 시작해 보세요.
+              </p>
+
+              <button
+                type="button"
+                className="cm-btn cm-primary"
+                onClick={handleGoPlanner}
+              >
+                {config.label} 플랜 만들기
+              </button>
+
+            </div>
+
+          )}
+
+          {/* 플랜은 있지만 오늘 학습 과제 없음 */}
+
+          {hasActivePlan === true &&
+            totalCount === 0 && (
+
+            <div className="today-task-empty">
+
+              <span className="today-task-empty-icon">
+                ✓
+              </span>
+
+              <b>오늘 예정된 학습 과제가 없어요.</b>
+
+              <p>
+                플래너에서 다음 학습 일정을 확인해 보세요.
+              </p>
+
+              <button
+                type="button"
+                className="cm-btn cm-btn-outline"
+                onClick={handleGoPlanner}
+              >
+                플래너 확인하기
+              </button>
+
+            </div>
+
+          )}
+
+          {/* 학습 과제 목록 */}
+
+          {studyList.map(item => {
+
+            const completed = item.checked === true;
+
+            const saving = savingId === item.studyId;
+
+            return (
+
+              <div
+                key={item.studyId}
+                className={
+                  completed
+                    ? 'cm-ritem today-task-item is-completed'
+                    : 'cm-ritem today-task-item'
+                }
+              >
+
+                <div className="today-task-main">
+
+                  <input
+                    type="checkbox"
+                    checked={completed}
+                    disabled={savingId !== null}
+                    aria-label={`${item.title} 완료`}
+                    onChange={event =>
+                      handleCheckedChange(
+                        item.studyId,
+                        event.target.checked
+                      )
+                    }
+                  />
+
+                  <span className="cm-badge">
+
+                    {SUBJECT_LABELS[item.subject]
+                      || item.subject
+                      || '학습'}
+
+                  </span>
+
+                  <span className="today-task-title">
+
+                    {item.title}
+
+                  </span>
+
+                </div>
+
+                <div className="today-task-actions">
+
+                  {saving ? (
+
+                    <span className="cm-muted">
+                      저장 중...
+                    </span>
+
+                  ) : (
+
+                    <span className="cm-muted">
+                      {item.estMinutes}분
+                    </span>
+
+                  )}
+
+                  {!completed &&
+                    isProblemTask(item) && (
+
+                    <button
+                      type="button"
+                      className="cm-btn cm-sm cm-btn-outline"
+                      disabled={savingId !== null}
+                      onClick={() =>
+                        handleStartStudy(item)
+                      }
+                    >
+                      시작
+                    </button>
+
+                  )}
+
+                </div>
+
+              </div>
+
+            );
+
+          })}
+
+          {/* 완료 상태 저장 오류 */}
+
+          {saveError && (
+
+            <div
+              className="today-task-save-error"
+              role="alert"
+            >
+              {saveError}
+            </div>
+
+          )}
+
+          {/* 모든 학습 완료 */}
+
+          {allCompleted && (
+
+            <div className="today-task-achievement">
+
+              <span className="today-task-achievement-icon">
+
+                <svg
+                  width="25"
+                  height="25"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M8 3h8v6a4 4 0 0 1-8 0z" />
+                  <path d="M8 5H4v2a4 4 0 0 0 4 4" />
+                  <path d="M16 5h4v2a4 4 0 0 1-4 4" />
+                  <path d="M12 13v6M8 21h8M10 19h4" />
+                </svg>
+
+              </span>
+
+              <div>
+
+                <b>
+                  오늘의 학습 목표를 모두 달성했어요!
+                </b>
+
+                <p>
+                  오늘도 한 걸음 성장했어요. 정말 잘했어요!
+                </p>
+
+              </div>
+
+            </div>
+
+          )}
+
+        </>
+
+      )}
+
+    </div>
+
   );
+
 }

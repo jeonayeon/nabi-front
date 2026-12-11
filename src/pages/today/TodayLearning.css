@@ -1,0 +1,1017 @@
+/* ========================================
+   1. 오늘의 학습 전체 레이아웃
+======================================== */
+
+.today-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.today-dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 20px;
+}
+
+.today-dashboard-left,
+.today-dashboard-right {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* ========================================
+   2. 주간 학습 카드 영역 확장
+======================================== */
+
+.today-weekly-area {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.today-weekly-area > .cm-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ========================================
+   3. 레벨테스트 배너
+======================================== */
+
+.cm-card.lt-featured-banner {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  box-sizing: border-box;
+
+  padding: 24px;
+  margin: 0;
+
+  background: #fcede7;
+  border: 1px solid #edcfc3;
+  border-radius: 20px;
+}
+
+/* 배너 아이콘 */
+
+.lt-featured-banner .lt-featured-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+
+  border-radius: 16px;
+  background: #f4d8cc;
+  color: #c46d56;
+}
+
+/* 배너 텍스트 */
+
+.lt-featured-content {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+
+  flex: 1;
+  min-width: 0;
+}
+
+.lt-featured-label {
+  color: #ba6954;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lt-featured-title {
+  color: #342c29;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.lt-featured-description {
+  color: #816e65;
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.lt-featured-meta {
+  margin-top: 2px;
+  color: #80685d;
+  font-size: 12px;
+}
+
+/* 배너 버튼 */
+
+.lt-featured-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* ========================================
+   4. 태블릿 반응형
+======================================== */
+
+@media (max-width: 1024px) {
+  .today-dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .today-weekly-area {
+    flex: initial;
+  }
+}
+
+/* ========================================
+   5. 모바일 반응형
+======================================== */
+
+@media (max-width: 600px) {
+  .today-dashboard,
+  .today-dashboard-grid,
+  .today-dashboard-left,
+  .today-dashboard-right {
+    gap: 14px;
+  }
+
+  .cm-card.lt-featured-banner {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    padding: 18px;
+    gap: 12px;
+  }
+
+  .lt-featured-banner .lt-featured-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+
+  .lt-featured-title {
+    font-size: 16px;
+  }
+
+  .lt-featured-description {
+    font-size: 13px;
+  }
+
+  .lt-featured-button {
+    width: 100%;
+  }
+}
+
+/* ========================================
+6. WeeklyLearning 카드
+======================================== */
+
+.today-weekly-area > .today-weekly-card {
+display: flex;
+flex-direction: column;
+flex: 1;
+min-width: 0;
+gap: 18px;
+}
+
+/* 헤더 */
+
+.tw-header,
+.tw-header-actions,
+.tw-chart-header,
+.tw-legend,
+.tw-legend > span,
+.tw-best-day {
+display: flex;
+align-items: center;
+}
+
+.tw-header,
+.tw-chart-header {
+justify-content: space-between;
+flex-wrap: wrap;
+gap: 12px;
+}
+
+.tw-header > b {
+font-size: 17px;
+}
+
+.tw-header-actions {
+gap: 14px;
+}
+
+.tw-replay-button {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 5px;
+padding: 6px 10px;
+border: 1px solid #e9e2dc;
+border-radius: 20px;
+background: #fff;
+font-size: 12px;
+color: #89766d;
+cursor: pointer;
+white-space: nowrap;
+transition: background 0.2s, color 0.2s;
+}
+
+.tw-replay-button:hover {
+background: #fcece5;
+color: #bf6954;
+}
+
+.tw-replay-button:hover svg {
+animation: tw-rotate 0.5s ease;
+}
+
+@keyframes tw-rotate {
+from { transform: rotate(0); }
+to { transform: rotate(-360deg); }
+}
+
+.tw-history-link,
+.today-task-link {
+padding: 0;
+border: none;
+background: transparent;
+cursor: pointer;
+white-space: nowrap;
+}
+
+/* ========================================
+7. 학습 통계 카드
+======================================== */
+
+.tw-stats {
+display: grid;
+grid-template-columns: repeat(3, minmax(0, 1fr));
+gap: 12px;
+}
+
+.tw-stat {
+display: flex;
+flex-direction: column;
+gap: 7px;
+padding: 16px;
+background: #f7f6f2;
+border-radius: 14px;
+}
+
+.tw-stat-growth {
+background: #fcece5;
+}
+
+.tw-stat-label {
+font-size: 12px;
+color: #807870;
+word-break: keep-all;
+}
+
+.tw-stat-value {
+display: flex;
+align-items: baseline;
+flex-wrap: wrap;
+gap: 4px;
+font-size: 28px;
+font-weight: 800;
+line-height: 1.2;
+color: var(--ink, #302c29);
+font-variant-numeric: tabular-nums;
+}
+
+.tw-stat-value > span {
+font-size: 12px;
+font-weight: 500;
+color: #807870;
+}
+
+.tw-stat-growth .tw-stat-value {
+color: #c66b54;
+}
+
+/* 범례 */
+
+.tw-best-day {
+gap: 7px;
+font-size: 13px;
+color: var(--muted, #807870);
+}
+
+.tw-best-day > b {
+color: var(--ink, #302c29);
+}
+
+.tw-legend {
+gap: 15px;
+}
+
+.tw-legend > span {
+gap: 6px;
+font-size: 12px;
+color: var(--muted, #807870);
+}
+
+.tw-legend i {
+width: 10px;
+height: 10px;
+border-radius: 3px;
+}
+
+.tw-legend-current {
+background: #e58168;
+}
+
+.tw-legend-previous {
+background: #e0ddd5;
+}
+
+/* ========================================
+8. 차트 전체 영역
+======================================== */
+
+.tw-chart-container {
+position: relative;
+display: flex;
+flex: 1;
+min-height: 245px;
+padding: 24px 0 0 32px;
+box-sizing: border-box;
+}
+
+.tw-chart-axis {
+position: absolute;
+top: 24px;
+bottom: 44px;
+left: 32px;
+right: 0;
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+pointer-events: none;
+}
+
+.tw-axis-line {
+position: relative;
+height: 0;
+border-top: 1px dashed #eae7e1;
+}
+
+.tw-axis-line:last-child {
+border-top: 1px solid #dedad3;
+}
+
+.tw-axis-line > span {
+position: absolute;
+right: calc(100% + 10px);
+top: -8px;
+font-size: 12px;
+color: #969088;
+font-variant-numeric: tabular-nums;
+}
+
+.tw-chart-columns {
+position: relative;
+display: grid;
+grid-template-columns: repeat(7, minmax(0, 1fr));
+flex: 1;
+gap: 5px;
+min-width: 0;
+}
+
+.tw-day-column {
+display: flex;
+flex-direction: column;
+min-width: 0;
+padding: 0;
+border: none;
+background: transparent;
+font: inherit;
+color: inherit;
+cursor: pointer;
+}
+
+.tw-day-column:focus-visible {
+outline: 2px solid #c66b54;
+outline-offset: 3px;
+border-radius: 10px;
+}
+
+.tw-day-bars {
+position: relative;
+display: flex;
+align-items: flex-end;
+justify-content: center;
+flex: 1;
+width: 100%;
+min-height: 0;
+gap: 6px;
+padding: 0 5px;
+box-sizing: border-box;
+border-radius: 12px 12px 0 0;
+transition: background 0.2s ease;
+}
+
+.tw-is-active .tw-day-bars {
+background: rgba(229, 129, 104, 0.09);
+}
+
+/* ========================================
+9. 막대그래프 및 애니메이션
+======================================== */
+
+.tw-bar {
+position: relative;
+width: 35%;
+max-width: 32px;
+border-radius: 6px 6px 0 0;
+transform-origin: bottom center;
+transform: scaleY(0);
+}
+
+.tw-bar-previous {
+background: #e0ddd5;
+}
+
+.tw-bar-current {
+background: linear-gradient(
+    180deg,
+    #efad98,
+    #e58168
+);
+}
+
+.tw-is-today .tw-bar-current {
+background: linear-gradient(
+    180deg,
+    #e58a70,
+    #c85f48
+);
+}
+
+.tw-is-active .tw-bar-current {
+box-shadow: 0 0 16px rgba(229, 129, 104, 0.25);
+}
+
+.tw-chart-started .tw-bar {
+animation: tw-bar-rise 0.85s
+    cubic-bezier(0.22, 1, 0.36, 1) both;
+animation-delay: var(--bar-delay, 0ms);
+}
+
+@keyframes tw-bar-rise {
+from { transform: scaleY(0); }
+to { transform: scaleY(1); }
+}
+
+.tw-bar-value {
+position: absolute;
+bottom: calc(100% + 8px);
+left: 50%;
+transform: translateX(-50%);
+font-size: 13px;
+font-weight: 700;
+color: var(--ink, #302c29);
+font-variant-numeric: tabular-nums;
+opacity: 0;
+}
+
+.tw-chart-started .tw-bar-value {
+animation: tw-value-appear 0.35s ease both;
+animation-delay:
+    calc(650ms + var(--bar-delay, 0ms));
+}
+
+@keyframes tw-value-appear {
+from { opacity: 0; }
+to { opacity: 1; }
+}
+
+/* 요일 표시 */
+
+.tw-day-label {
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 4px;
+width: 100%;
+height: 44px;
+flex-shrink: 0;
+font-size: 13px;
+color: #777169;
+white-space: nowrap;
+}
+
+.tw-is-today .tw-day-label {
+font-weight: 800;
+color: #be654f;
+}
+
+.tw-day-label > span {
+padding: 2px 5px;
+background: #fcece5;
+border-radius: 6px;
+font-size: 10px;
+}
+
+/* ========================================
+10. 선택한 요일 상세 정보
+======================================== */
+
+.tw-day-detail {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 10px;
+min-height: 65px;
+padding: 14px 16px;
+background: #f8f6f2;
+border-radius: 13px;
+box-sizing: border-box;
+}
+
+.tw-detail-title {
+font-size: 14px;
+color: var(--ink, #302c29);
+}
+
+.tw-detail-title > span {
+color: #bf6954;
+}
+
+.tw-detail-description {
+margin-top: 5px;
+font-size: 12px;
+color: #807870;
+}
+
+.tw-detail-difference {
+flex-shrink: 0;
+font-size: 16px;
+font-weight: 700;
+color: #807870;
+}
+
+.tw-detail-difference.tw-positive {
+color: #c66b54;
+}
+
+/* 동기부여 메시지 */
+
+.tw-motivation {
+display: flex;
+align-items: center;
+gap: 12px;
+padding-top: 15px;
+border-top: 1px solid #eeebe5;
+}
+
+.tw-motivation-icon {
+display: flex;
+align-items: center;
+justify-content: center;
+width: 40px;
+height: 40px;
+flex-shrink: 0;
+border-radius: 12px;
+background: #fcece5;
+color: #d47a60;
+}
+
+.tw-motivation b {
+font-size: 14px;
+color: var(--ink, #302c29);
+}
+
+.tw-motivation p {
+margin: 4px 0 0;
+font-size: 12px;
+line-height: 1.6;
+color: #807870;
+}
+
+/* ========================================
+11. TodayTask 학습 과제
+======================================== */
+
+.today-task-card {
+min-width: 0;
+}
+
+.today-task-card .cm-opt {
+font-family: inherit;
+cursor: pointer;
+border: 1px solid transparent;
+background: transparent;
+box-shadow: none;
+}
+
+.today-task-card .cm-opt.cm-on {
+border-color: #e58168;
+background: #fff;
+color: #c46d56;
+}
+
+.today-task-card button:disabled,
+.today-task-card input:disabled {
+cursor: wait;
+opacity: 0.6;
+}
+
+.today-task-header {
+flex-wrap: wrap;
+gap: 8px;
+}
+
+.today-task-header-info {
+display: flex;
+align-items: center;
+flex-wrap: wrap;
+gap: 4px;
+}
+
+/* ========================================
+12. 학습 진행률
+======================================== */
+
+.today-task-progress {
+display: flex;
+align-items: center;
+gap: 12px;
+margin: 12px 0 16px;
+}
+
+.today-task-progress .cm-bar-bg {
+flex: 1;
+overflow: hidden;
+border-radius: 10px;
+}
+
+.today-task-progress > b {
+min-width: 36px;
+text-align: right;
+color: #c46d56;
+font-size: 13px;
+font-variant-numeric: tabular-nums;
+}
+
+.today-task-fill {
+transition:
+    width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 개별 학습 과제 */
+
+.today-task-item {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 12px;
+padding: 14px 3px;
+border-bottom: 1px solid var(--line);
+transition: background 0.2s ease;
+}
+
+.today-task-item:hover {
+background: rgba(229, 129, 104, 0.04);
+}
+
+.today-task-item:last-child {
+border-bottom: none;
+}
+
+.today-task-main {
+display: flex;
+align-items: center;
+gap: 10px;
+flex: 1;
+min-width: 0;
+}
+
+.today-task-main input {
+flex-shrink: 0;
+cursor: pointer;
+accent-color: #e58168;
+}
+
+.today-task-main .cm-badge {
+flex-shrink: 0;
+}
+
+.today-task-title {
+font-size: 14px;
+line-height: 1.5;
+word-break: keep-all;
+overflow-wrap: anywhere;
+transition: color 0.2s ease;
+}
+
+.today-task-item.is-completed .today-task-title {
+color: var(--muted);
+text-decoration: line-through;
+}
+
+.today-task-actions {
+display: flex;
+align-items: center;
+gap: 10px;
+flex-shrink: 0;
+white-space: nowrap;
+}
+
+/* ========================================
+13. 로딩 상태
+======================================== */
+
+.today-task-loading {
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 10px;
+min-height: 180px;
+font-size: 13px;
+color: var(--muted);
+}
+
+.today-task-spinner {
+width: 19px;
+height: 19px;
+border: 2px solid #f4dfd7;
+border-top-color: #e58168;
+border-radius: 50%;
+animation: today-task-spin 0.7s linear infinite;
+}
+
+@keyframes today-task-spin {
+to { transform: rotate(360deg); }
+}
+
+/* ========================================
+14. 학습 과제 빈 상태
+======================================== */
+
+.today-task-empty {
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 12px;
+min-height: 210px;
+padding: 20px 12px;
+text-align: center;
+}
+
+.today-task-empty-icon {
+display: flex;
+align-items: center;
+justify-content: center;
+width: 52px;
+height: 52px;
+background: #fcece5;
+border-radius: 15px;
+color: #c46d56;
+font-size: 24px;
+}
+
+.today-task-empty > b {
+font-size: 15px;
+color: var(--ink);
+}
+
+.today-task-empty > p {
+margin: 0;
+font-size: 13px;
+line-height: 1.6;
+color: var(--muted);
+word-break: keep-all;
+}
+
+/* ========================================
+15. 목표 달성 효과
+======================================== */
+
+.today-task-achievement {
+display: flex;
+align-items: center;
+gap: 12px;
+margin-top: 16px;
+padding: 16px;
+background: #fcece5;
+border: 1px solid #efd2c5;
+border-radius: 14px;
+animation: today-task-achieve 0.55s
+    cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.today-task-achievement-icon {
+display: flex;
+align-items: center;
+justify-content: center;
+width: 44px;
+height: 44px;
+flex-shrink: 0;
+background: #f4d8cc;
+border-radius: 12px;
+color: #c46d56;
+}
+
+.today-task-achievement b {
+color: #a65947;
+font-size: 14px;
+}
+
+.today-task-achievement p {
+margin: 5px 0 0;
+color: #95796e;
+font-size: 12px;
+line-height: 1.5;
+}
+
+@keyframes today-task-achieve {
+from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+}
+
+to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+}
+
+.today-task-save-error {
+margin-top: 12px;
+padding: 12px;
+background: #fff1ef;
+border-radius: 10px;
+color: #b7473b;
+font-size: 13px;
+}
+
+/* ========================================
+16. 모바일 반응형
+======================================== */
+
+@media (max-width: 600px) {
+
+.today-weekly-area > .today-weekly-card {
+    gap: 14px;
+}
+
+.tw-header-actions {
+    gap: 9px;
+}
+
+.tw-stats {
+    gap: 7px;
+}
+
+.tw-stat {
+    padding: 12px 8px;
+}
+
+.tw-stat-label {
+    font-size: 11px;
+}
+
+.tw-stat-value {
+    font-size: 21px;
+}
+
+.tw-chart-container {
+    min-height: 230px;
+    padding-left: 26px;
+}
+
+.tw-chart-axis {
+    left: 26px;
+}
+
+.tw-chart-columns {
+    gap: 2px;
+}
+
+.tw-day-bars {
+    gap: 3px;
+    padding: 0 2px;
+}
+
+.tw-bar-value {
+    font-size: 11px;
+}
+
+.tw-day-label {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+}
+
+.tw-day-label > span {
+    font-size: 9px;
+}
+
+.tw-detail-description {
+    font-size: 11px;
+}
+
+.tw-detail-difference {
+    font-size: 14px;
+}
+
+.today-task-item {
+    gap: 8px;
+    padding: 12px 0;
+    flex-wrap: wrap;
+}
+
+.today-task-main {
+    gap: 7px;
+    flex-basis: 100%;
+}
+
+.today-task-actions {
+    margin-left: auto;
+    gap: 6px;
+}
+
+.today-task-title {
+    font-size: 13px;
+}
+
+.today-task-achievement {
+    padding: 12px;
+}
+
+}
+
+/* ========================================
+17. 모션 감소 접근성
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+.tw-bar,
+.tw-chart-started .tw-bar {
+    animation: none;
+    transform: none;
+}
+
+.tw-bar-value,
+.tw-chart-started .tw-bar-value {
+    animation: none;
+    opacity: 1;
+}
+
+.tw-replay-button:hover svg,
+.today-task-achievement,
+.today-task-spinner {
+    animation: none;
+}
+
+.tw-day-bars,
+.tw-replay-button,
+.today-task-fill,
+.today-task-item,
+.today-task-title {
+    transition: none;
+}
+
+}
+
+/* Chart sizing: keep a measurable plotting area even in a single-column layout. */
+.tw-chart-container {
+  flex: 1 0 auto;
+  min-height: 245px;
+  height: 245px;
+}
+.tw-chart-columns {
+  align-items: stretch;
+}
+.tw-day-column {
+  height: 100%;
+  min-height: 0;
+}
+.tw-day-bars {
+  flex: 1 1 0;
+}
+.tw-bar {
+  flex-shrink: 0;
+}
+@media (max-width: 600px) {
+  .tw-chart-container {
+    height: 230px;
+    min-height: 230px;
+  }
+}
