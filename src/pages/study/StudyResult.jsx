@@ -176,7 +176,7 @@ export default function StudyResult() {
               <div style={{ color: "var(--accent-text)", fontWeight: 650, fontSize: "13px" }}>정답률 {rate}%</div>
               <div className="st-ox">
                 {items.map((it) => (
-                  <div key={it.no} className={it.isCorrect ? 'cm-o' : 'cm-x'} style={{ cursor: "pointer" }} onClick={() => navigate(reviewUrl)}>
+                  <div key={it.no} className={it.isCorrect ? 'cm-o' : 'cm-x'} style={{ cursor: "pointer" }} onClick={() => navigate(`${reviewUrl}?no=${it.no}`)}>
                     <span>{it.no}번</span>
                     <b>{it.isCorrect ? '○' : '✕'}</b>
                   </div>
@@ -200,7 +200,7 @@ export default function StudyResult() {
               {items.map((it) => {
                 const r = RESULT[it.status] || RESULT.WRONG;
                 return (
-                  <div key={it.no} className="dt-step st-rowlink" onClick={() => navigate(reviewUrl)}>
+                  <div key={it.no} className="dt-step st-rowlink" onClick={() => navigate(`${reviewUrl}?no=${it.no}`)}>
                     <span className="cm-n">{it.no}</span>
                     <div style={{ flex: 1 }}>
                       <b className={`st-res ${r.cls}`}><span className="st-res-ic">{r.icon}</span>{r.text}</b>
