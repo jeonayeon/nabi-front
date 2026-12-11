@@ -183,9 +183,9 @@ export default function Header({ guest = false }) {
               </a>
               <div className="cm-dropdown">
                 <div className="cm-dropdown-inner">
-                  <Link to="/consult">입시 상담</Link>
+                  <Link to="/consult/setup">입시 상담</Link>
                   {' '}
-                  <Link to="/consult/15">상담 기록</Link>
+                  <Link to="/consult/1">상담 기록</Link>
                   {' '}
                   <Link to="/consult/roadmap?type=susi">입시 로드맵</Link>
                   {' '}

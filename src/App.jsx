@@ -230,7 +230,7 @@ export default function App() {
         <Route path="/study/done/:studyId" element={<StudyDone />} />
         <Route path="/membership" element={<Membership />} />
         <Route path="/checkout" element={<Checkout />} />
-        <Route path="/consult" element={<ConsultSetup />} />
+        <Route path="/consult/setup" element={<ConsultSetup />} />
         <Route path="/consult/:consultNum" element={<ConsultChat />} />
         <Route path="/consult/stats" element={<ConsultStats />} />
         <Route path="/consult/roadmap" element={<ConsultRoadMap />} />
