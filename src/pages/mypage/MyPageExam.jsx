@@ -265,7 +265,7 @@ function PopupModal({ onClose, subjectList  }) {
       <section aria-label="일정 관리" aria-modal="true" className="cm-modal cm-xl" role="dialog">
         <div className="cm-modal-head">
           <div>
-            <h2>시험 추가</h2>
+            <h2>시험 일정 추가</h2>
             <p className="cm-desc">앞으로 볼 시험의 기간과 과목별 날짜를 넣어요</p>
           </div>
           <button aria-label="닫기" className="cm-modal-x" type="button" onClick={onClose}>✕</button>
@@ -413,7 +413,7 @@ function PopupModal({ onClose, subjectList  }) {
                   border: '1.5px dashed var(--cm-line-d)', borderRadius: 14, background: 'none',
                   font: 'inherit', fontSize: 13.5, fontWeight: 700, color: 'var(--cm-pt-d)', cursor: 'pointer',
                 }}>
-                + 시험 추가
+                + 시험 일정 추가
               </button>
             </div>
           </div>
@@ -952,7 +952,7 @@ export default function MyPageExam() {
               </div>
               <p className="cm-ph-desc">지난 시험과 앞으로의 시험 일정을 관리해요</p>
             </div>
-            <button className="cm-btn cm-primary" type="button" onClick={() => setModal('PopupModal')}>시험 추가</button>
+            <button className="cm-btn cm-primary" type="button" onClick={() => setModal('PopupModal')}>시험 일정 추가</button>
           </div>
         </div>
         <section className="cm-card cm-strong ex2-year">

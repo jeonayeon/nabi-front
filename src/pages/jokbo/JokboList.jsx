@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useAtom } from 'jotai/react';
+import { tokenAtom } from '../../atoms';
+import { kaxios } from '../../config';
 
 /**
  * 족보 목록 (필터·검색·구매)
@@ -8,72 +11,92 @@ import { useState } from 'react';
  */
 
 /* ---------- 더미 데이터 ---------- */
-const CHIP_LIST = [
-  { on: false, chip: "전체" },
-  { on: false, chip: "국어" },
-  { on: true, chip: "수학" },
-  { on: false, chip: "영어" },
-];
-const CHIP_LIST_2 = [
-  { on: false, chip: "전체" },
-  { on: true, chip: "고1" },
-  { on: false, chip: "고2" },
-  { on: false, chip: "고3" },
-];
-const CHIP_LIST_3 = [
-  { on: false, chip: "전체" },
-  { on: false, chip: "1학기 중간" },
-  { on: false, chip: "1학기 기말" },
-  { on: true, chip: "2학기 중간" },
-  { on: true, chip: "2학기 기말" },
-];
-const CARD_LIST = [
-  {
-    bInk: "기말",
-    tag: "2024 · 2학기",
-    tag2: "고1 국어",
-    hasBMute: true,
-    hasBWarn: false,
-    title: "2024 2학기 기말고사 · 국어",
-    desc: "객관식 27 + 서술 2 · 시험지 8장",
-  },
-  {
-    bInk: "중간",
-    tag: "2025 · 2학기",
-    tag2: "고1 수학",
-    hasBMute: false,
-    hasBWarn: true,
-    title: "2025 2학기 중간고사 · 수학 (□□여고)",
-    desc: "객관식 23 + 서술 1 · 시험지 8장",
-  },
+// 시험 종류 code → 글자
+const EXAM_LABEL = { MIDTERM: '중간고사', FINAL: '기말고사' };  // 제목용
+
+// 필터 선택지 - '전체'는 화면에서 따로 그림 (값 null)
+const SUBJECT_LIST = ['국어', '수학', '영어'];   // 서버가 과목 이름 그대로 비교 (jokbo.subject)
+const GRADE_LIST = [1, 2, 3];
+
+// 시험 칩 하나 = 학기 + 시험 종류 묶음
+// key: 서버로 보내는 값 "학기-종류" (백엔드가 '-'로 쪼개서 씀)
+const EXAM_LIST = [
+  { label: '1학기 중간', key: '1-MIDTERM' },
+  { label: '1학기 기말', key: '1-FINAL' },
+  { label: '2학기 중간', key: '2-MIDTERM' },
+  { label: '2학기 기말', key: '2-FINAL' },
 ];
 
+// 연도 목록 - 올해부터 9년 (3×3)
+const THIS_YEAR = new Date().getFullYear();
+const YEAR_LIST = Array.from({ length: 9 }, (_, i) => THIS_YEAR - i);
+const MIN_YEAR = YEAR_LIST[YEAR_LIST.length - 1];
+
+
 /* 팝업: 🔒 2024 2학기 기말고사 · 수학 ○○고등학교 족보를 포인트로 구매해 */
-function BuyModal({ onClose }) {
+function BuyModal({ item, myPoint, onBought, onClose }) {
+
+  const [token, setToken] = useAtom(tokenAtom);
+  const [buying, setBuying] = useState(false); // 구매 중 - 두 번 누르기 막기
+  const [err, setErr] = useState('');          // 서버가 보낸 실패 이유
+
+  const lack = myPoint < item.price
+
+  const buy = () => {
+    if(buying || lack) return;
+    setBuying(true);
+    setErr('');
+
+    kaxios(token, setToken).post(`/jokbo/buy/${item.jokboId}`)
+      .then((res) => onBought(item.jokboId, res.data.remainPoint))
+      .catch((err) => {
+        console.log('족보 구매 오류', err);
+        // 서버가 body에 넣은 이유 ("이미 구매한 족보예요" 등), 없으면 기본 문구
+        setErr(typeof err.response?.data === 'string' ? err.response.data : '구매하지 못했어요 · 잠시 후 다시 시도해 주세요');
+      }).finally(() => setBuying(false));
+  };
+
+
   return (
     <>
     <div className="cm-modal-back">
       <section aria-modal="true" className="cm-modal cm-sm" role="dialog">
         <div className="cm-modal-body">
           <div className="cm-stack cm-s12" style={{ textAlign: "center", paddingTop: "8px" }}>
-            <div className="cm-done-ico" style={{ fontSize: "22px" }}>🔒</div>
+            {/* 자물쇠 아이콘 - 마이페이지 제목 아이콘과 같은 모양 (연한 네모 + 주황 선) */}
+            <span className="cm-ph-icon" style={{ margin: "0 auto" }}>
+              <svg aria-hidden="true" className="cm-icon" fill="none" height="22" width="22" viewBox="0 0 24 24"
+                stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8">
+                <rect className="cm-i-fill" x="5" y="11" width="14" height="10" rx="2" /> {/* 몸통 연한 채움 */}
+                <rect x="5" y="11" width="14" height="10" rx="2" />                       {/* 몸통 테두리 */}
+                <path d="M8 11V7a4 4 0 0 1 8 0v4M12 15v2" />                              {/* 고리 + 열쇠 구멍 */}
+              </svg>
+            </span>
+
             <div>
-              <h2 style={{ fontSize: "18px" }}>2024 2학기 기말고사 · 수학</h2>
-              <p className="cm-small cm-muted">○○고등학교 족보를 포인트로 구매해서 다운로드해요.</p>
+              <h2 style={{ fontSize: "18px" }}>
+                {item.year}년 · {item.grade}학년 {item.semester}학기 · {EXAM_LABEL[item.examType]} · {item.subject}</h2>
+              <p className="cm-small cm-muted">{item.schoolName} 족보를 포인트로 구매해서 다운로드해요.</p>
             </div>
             <div className="cm-kv-box">
               <span className="cm-muted">필요 포인트</span>
-              <b>40P</b>
+              <b>{item.price}P</b>
             </div>
             <div className="cm-kv-box">
               <span className="cm-muted">내 포인트</span>
-              <b>80P</b>
+              <b>{myPoint}P</b>
             </div>
+
+            {/* 포인트 부족 / 서버 실패 이유 */}
+            {lack && <p className="cm-small cm-red">포인트가 {item.price - myPoint}P 부족해요</p>}
+            {err && <p className="cm-small cm-red">{err}</p>}
           </div>
         </div>
         <div className="cm-modal-foot">
           <button className="cm-btn" type="button" onClick={onClose}>취소</button>
-          <button className="cm-btn cm-dark" type="button">40P로 구매</button>
+          <button className="cm-btn cm-dark" type="button"
+            disabled={buying || lack}
+            onClick={buy}>{buying ? '구매 중...' : `${item.price}P로 구매`}</button>
         </div>
       </section>
     </div>
@@ -82,117 +105,267 @@ function BuyModal({ onClose }) {
 }
 
 export default function JokboList() {
-  const [modal, setModal] = useState(null); // 열린 팝업 이름
+  // 구매 팝업을 연 족보 (null이면 닫힘)
+  const [buyItem, setBuyItem] = useState(null);
+  // 내 포인트 - 목록 받을 때 같이 옴
+  const [myPoint, setMyPoint] = useState(0);
+  // 구매 완료 안내
+  const [toast, setToast] = useState('');
+
+  const [token, setToken] = useAtom(tokenAtom);
+
+  // 서버에서 받은 거
+  const [list, setList] = useState([]);
+  const [pageInfo, setPageInfo] = useState(null);
+  const [page, setPage] = useState(1); // 지금 보는 페이지
+
+  // 필터 상태 - null 이면 전체
+  const [year, setYear] = useState(null);
+  const [mySchool, setMySchool] = useState(true); // 처음엔 내 학교 (false로 바꾸면 전체 학교부터)
+  const [keyword, setKeyword] = useState(''); // 검색창에 치는 중인 글자
+  const [schoolName, setSchoolName] = useState(''); // 엔터 쳐서 실제로 검색한 글자
+  
+  const [subjects, setSubjects] = useState([]);
+  const [grades, setGrades] = useState([]);
+  const [exams, setExams] = useState([]); // EXAM_LIST 중 하나
+
+  const [yearOpen, setYearOpen] = useState(false); // 연도 목록 펼침 여부
+  const yearRef = useRef(null); // 연도 영역 - 바깥 클릭 판단용
+
+  // 조건 바꿀 때 공통 - 값 바꾸고 1페이지
+  const pick = (setter, value) => {
+    setter(value);
+    setPage(1);
+  };
+
+  // 칩 켜기/끄기 - 이미 있으면 빼고, 없으면 넣기
+  const toggle = (setter, value) => {
+    setter((prev) => prev.includes(value)
+      ? prev.filter((v) => v !== value) // 켜져 있으면 끄기
+      : [...prev, value]); // 꺼져 있으면 켜기
+    setPage(1);
+  };
+  
+  // 학교 검색 - 엔터 치면 전체학교로 바꾸고 그 이름으로 검색
+  const search = () => {
+    setSchoolName(keyword.trim());
+    setMySchool(false);
+    setPage(1);
+  };
+
+  // 펼쳐져 있을 때 연도 영역 바깥을 누르면 닫기
+  useEffect(() => {
+    if(!yearOpen) return;
+    const close = (e) => {
+      if(yearRef.current && !yearRef.current.contains(e.target)) setYearOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [yearOpen]);
+
+  // 목록에서 연도 고르기 - 값 바꾸고 닫기
+  const pickYear = (y) => {
+    pick(setYear, y);
+    setYearOpen(false);
+  };
+
+  // 화면 열릴 때, 페이지·필터 바뀔 때 목록 다시 받기
+  useEffect(() => {
+    if(!token) return;
+
+    kaxios(token, setToken).get('/jokbo/list', {
+      params: {
+        page,
+        mySchool,
+        // 내 학교일 땐 이름 검색 안 보냄 (서버도 mySchool이 우선)
+        schoolName: !mySchool && schoolName ? schoolName : undefined,
+        year: year ?? undefined,
+        // 배열 → "국어,수학" 쉼표로 이어서 보냄 (Spring이 List로 자동 분리)
+        // 빈 배열이면 undefined → 주소에 안 붙음 = 전체
+        subject: subjects.length ? subjects.join(',') : undefined,
+        grade: grades.length ? grades.join(',') : undefined,
+        exam: exams.length ? exams.join(',') : undefined,        
+       }
+    }).then((res) => {
+      setList(res.data.list ?? []);
+      setPageInfo(res.data.pageInfo ?? null);
+      setMyPoint(res.data.myPoint ?? 0);
+    }).catch((err) => console.log('족보 목록 불러오기 오류', err));
+  },[token, page, mySchool, schoolName, year, subjects, grades, exams]);
+
+  useEffect(() => {
+    if(!toast) return;
+    const t = setTimeout(() => setToast(''), 2500);
+    return() => clearTimeout(t);
+  },[toast]);
+
+  // 구매 성공
+  const bought = (jokboId, remainPoint) => {
+    setMyPoint(remainPoint);
+    setList(list.map((it) => it.jokboId === jokboId ? {...it, bought: true} : it));
+    setBuyItem(null);
+    setToast('✓ 구매했어요 · [보유 중인 족보]에서 볼 수 있어요');
+  };
+
+
+  // 페이지 버튼 번호
+  const pageBtn = [];
+  if(pageInfo) {
+    for(let i = pageInfo.startPage; i <= pageInfo.endPage; i++)
+      pageBtn.push(i);
+  }
+
+
+
   return (
     <>
       <div className="cm-stack">
         <div className="cm-card cm-strong cm-tight jb-filter">
           <div className="jb-f-top">
+
             <span className="jb-f-k">연도</span>
-            <div className="jb-year">
-              <button aria-label="이전 연도" type="button">‹</button>
-              <button aria-expanded="false" className="jb-year-now" type="button">전체 연도</button>
-              <button aria-label="다음 연도" disabled type="button">›</button>
+            <div className="jb-year" ref={yearRef}>
+              <button aria-label="이전 연도" type="button"
+                disabled={year === MIN_YEAR}
+                onClick={()=>pick(setYear, year === null ? THIS_YEAR : year -1)}>‹</button>
+
+              {/* 가운데 - 누르면 목록 열리고 닫힘 */}
+              <button aria-expanded={yearOpen} className="jb-year-now" type="button"
+                onClick={()=>setYearOpen(!yearOpen)}>{year === null ? '전체 연도' : `${year}년`}</button>
+              <button aria-label="다음 연도"
+                disabled={year === null} type="button"
+                onClick={()=>pick(setYear, year === THIS_YEAR ? null : year + 1)}>›</button>
+
+            {/* 펼친 연도 */}
+              {yearOpen && (
+                <div className="jb-year-pop">
+                  {/* 전체 연도 */}
+                  <button className={`jb-year-all${year === null ? ' cm-on' : ''}`}
+                  type="button" onClick={() => pickYear(null)}>전체 연도</button>
+                  {/* 연도 3칸 격자 */}
+                  <div className="jb-year-grid">
+                    {YEAR_LIST.map((y) => (
+                      <button key={y} className={year === y ? 'cm-on' : ''} type="button"
+                        onClick={() => pickYear(y)}>{y}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
+
             <div aria-label="학교" className="jb-school-seg" role="group">
-              <button type="button">전체 학교</button>
-              <button className="cm-on" type="button">내 학교</button>
+              <button className={mySchool ? 'cm-on' : ''} type="button"
+                onClick={()=>{
+                  pick(setMySchool, true);
+                  setKeyword('');
+                setSchoolName('');
+              }}>내 학교</button>              
+              <button type="button" className={mySchool ? '' : 'cm-on'}
+                onClick={()=>pick(setMySchool, false)}>전체 학교</button>
             </div>
+
             <div className="cm-searchbox cm-grow">
               <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" width="16">
                 <circle cx="11" cy="11" r="7" />
                 <path d="m20 20-3.5-3.5" />
               </svg>
-              <input className="cm-input cm-sm" placeholder="다른 학교 이름으로 검색 (예: △△고)" />
+              <input className="cm-input cm-sm" placeholder="다른 학교 이름으로 검색 (예: △△고)"
+                value={keyword} onChange={(e)=>setKeyword(e.target.value)}
+                onKeyDown={(e)=>e.key === 'Enter' && search()}/>
             </div>
           </div>
+
           <div className="jb-f-two">
             <div className="jb-f-g">
               <span className="jb-f-k">과목</span>
               <div className="cm-chips">
-                {CHIP_LIST.map((it, i) => (
-                  <button key={i} className={`cm-chip cm-sm${it.on ? ' cm-on' : ''}`} type="button">{it.chip}</button>
+                <button className={`cm-chip cm-sm${subjects.length === 0 ? ' cm-on' : ''}`}
+                  type="button" onClick={()=>pick(setSubjects, [])}>전체</button>
+                {SUBJECT_LIST.map((s) => (
+                  <button key={s} className={`cm-chip cm-sm${subjects.includes(s) ? ' cm-on' : ''}`}
+                  type="button" onClick={()=>toggle(setSubjects, s)}>{s}</button>
                 ))}
               </div>
             </div>
+
             <div className="jb-f-g">
               <span className="jb-f-k">학년</span>
               <div className="cm-chips">
-                {CHIP_LIST_2.map((it, i) => (
-                  <button key={i} className={`cm-chip cm-sm${it.on ? ' cm-on' : ''}`} type="button">{it.chip}</button>
+                <button className={`cm-chip cm-sm${grades.length === 0 ? ' cm-on' : ''}`}
+                  type="button" onClick={()=>pick(setGrades, [])}>전체</button>
+                {GRADE_LIST.map((g) => (
+                  <button key={g} className={`cm-chip cm-sm${grades.includes(g) ? ' cm-on' : ''}`}
+                  type="button" onClick={()=>toggle(setGrades, g)}>고{g}</button>
                 ))}
               </div>
             </div>
           </div>
+
           <div className="jb-f-two">
             <div className="jb-f-g">
               <span className="jb-f-k">시험</span>
               <div className="cm-chips">
-                {CHIP_LIST_3.map((it, i) => (
-                  <button key={i} className={`cm-chip cm-sm${it.on ? ' cm-on' : ''}`} type="button">{it.chip}</button>
+                <button className={`cm-chip cm-sm${exams.length === 0 ? ' cm-on' : ''}`}
+                  type="button" onClick={()=>pick(setExams, [])}>전체</button>
+                {EXAM_LIST.map((e) => (
+                  <button key={e.key} className={`cm-chip cm-sm${exams.includes(e.key) ? ' cm-on' : ''}`}
+                    type="button" onClick={()=>toggle(setExams, e.key)}>{e.label}</button>
                 ))}
               </div>
             </div>
           </div>
         </div>
+
         <div className="cm-row">
-          <b>전체 족보</b>
-          <span className="cm-muted cm-small">· 12개</span>
+          <b>{mySchool ? '내 학교 족보' : '전체 족보'}</b>
+          <span className="cm-muted cm-small">· {pageInfo?.totalCount ?? 0}개</span>
         </div>
-        <article className="jb-card">
-          <div className="cm-grow">
-            <div className="cm-row" style={{ gap: "6px" }}>
-              <span className="cm-badge cm-b-ink">기말</span>
-              <span className="cm-tag">2024 · 2학기</span>
-              <span className="cm-tag">고1 수학</span>
-              <span className="cm-badge cm-b-mute">내 학교</span>
-            </div>
-            <h3>2024 2학기 기말고사 · 수학</h3>
-            <p className="cm-tiny cm-muted">객관식 20 + 서술 3 · 시험지 9장</p>
-          </div>
-          <button className="cm-btn jb-act" type="button" onClick={() => setModal('BuyModal')}>🔒 40P로 구매</button>
-        </article>
-        <article className="jb-card">
-          <div className="cm-grow">
-            <div className="cm-row" style={{ gap: "6px" }}>
-              <span className="cm-badge cm-b-ink">기말</span>
-              <span className="cm-tag">2023 · 2학기</span>
-              <span className="cm-tag">고1 수학</span>
-              <span className="cm-badge cm-b-mute">내 학교</span>
-            </div>
-            <h3>2023 2학기 기말고사 · 수학</h3>
-            <p className="cm-tiny cm-muted">객관식 21 + 서술 2 · 시험지 7장</p>
-          </div>
-          <span className="cm-btn jb-act jb-act-own">✓ 보유 중</span>
-        </article>
-        {CARD_LIST.map((it, i) => (
-          <article key={i} className="jb-card">
+
+        {/* 조건에 맞는 족보 없음 */}
+        {list.length === 0 && (
+          <div className="cm-empty-box">조건에 맞는 족보가 없어요</div>
+        )}
+
+        {/* 족보 카드 */}
+        {list.map((it) => (
+          <article key={it.jokboId} className="jb-card">
             <div className="cm-grow">
               <div className="cm-row" style={{ gap: "6px" }}>
-                <span className="cm-badge cm-b-ink">{it.bInk}</span>
-                <span className="cm-tag">{it.tag}</span>
-                <span className="cm-tag">{it.tag2}</span>
-                {it.hasBMute && (
-                  <span className="cm-badge cm-b-mute">내 학교</span>
-                )}
-                {it.hasBWarn && (
-                  <span className="cm-badge cm-b-warn">+ □□여자고등학교</span>
-                )}
+                {/* 내 학교 족보인지 */}
+                {it.mySchool 
+                  ? <span className="cm-badge cm-b-mute">내 학교</span>
+                  : <span className="cm-badge cm-b-mute">전체</span>}
+                <span className="cm-badge cm-b-warn"> {it.schoolName}</span>
               </div>
-              <h3>{it.title}</h3>
-              <p className="cm-tiny cm-muted">{it.desc}</p>
+
+              <h3>{it.year}년 · {it.grade}학년 {it.semester}학기 · {EXAM_LABEL[it.examType]} · {it.subject}</h3>
+              <p className="cm-tiny cm-muted">객관식 {it.choiceCount} + 서술 {it.essayCount} · 시험지 {it.pageCount}장</p>
             </div>
-            <button className="cm-btn jb-act" type="button" onClick={() => setModal('BuyModal')}>🔒 40P로 구매</button>
+            {/* 구매 여부 */}
+            {it.bought
+              ? <span className="cm-btn jb-act jb-act-own"
+                  style={{ pointerEvents: "none" }}>✓ 보유 중</span>
+              : <button className="cm-btn jb-act" type="button"
+                  onClick={() => setBuyItem(it)}>🔒 {it.price}P로 구매</button>
+            }            
           </article>
         ))}
-        <nav aria-label="페이지" className="cm-pager">
-          <button aria-label="이전" disabled type="button">‹</button>
-          <button aria-current="page" className="cm-on" type="button">1</button>
-          <button type="button">2</button>
-          <button aria-label="다음" type="button">›</button>
-        </nav>
+
+        {/* 페이지 버튼 */}
+        {list.length > 0 && (
+          <nav aria-label='페이지' className='cm-pager'>
+            <button disabled={page <= 1} onClick={() => setPage(page-1)}>‹</button>
+            {pageBtn.map(p=>(
+              <button key={p} className={page === p ? 'cm-on' : ''}
+                onClick={()=>setPage(p)}>{p}</button>
+            ))}
+            <button disabled={page >= (pageInfo?.allPage ?? 1)} onClick={()=>setPage(page+1)}>›</button>
+          </nav>          
+        )}
       </div>
-      {modal === 'BuyModal' && <BuyModal onClose={() => setModal(null)} />}
+      {buyItem && <BuyModal item={buyItem} myPoint={myPoint} onClose={() => setBuyItem(null)}
+        onBought={bought}/>}
+      {toast && <div className='my-toast'>{toast}</div>}  
     </>
   );
 }
