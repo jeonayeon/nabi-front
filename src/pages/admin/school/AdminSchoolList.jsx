@@ -13,7 +13,7 @@ import Pager from '../../../components/common/admin_paging/Pager';
  * URL: /admin/school/list
  */
 
-
+ 
 
 export default function AdminSchoolList() {
 
@@ -179,9 +179,9 @@ const handleSync = () => {
               <th>최종 갱신일</th>
             </tr>
             {schoolList.map(school => (
-              <tr key={school.schoolId} className="cm-click" onClick={() => navigate(`/admin/school/detail?schoolId=${school.schoolId}`)}>
+              <tr key={school.schoolId}>
                 <td>
-                  <b>{school.name}</b>
+                  <span className="cm-small-link" onClick={() => navigate(`/admin/school/detail?schoolId=${school.schoolId}`)}><b>{school.name}</b></span>
                 </td>
                 <td>{school.address}</td>
                 <td>{school.schoolLevel}·{school.schoolType}</td>

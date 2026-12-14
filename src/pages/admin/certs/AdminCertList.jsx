@@ -104,32 +104,6 @@ export default function AdminCertList() {
           <span className="cm-badge">전체 {certList.length}건</span>
         </div>
 
-     
-        {/* 검색과 필터 그냥 지울까..
-        <div className="cm-f-panel ad-fp">
-          <div className="cm-f-top">
-            <div className="cm-search-box">
-              <span className="cm-ic">
-                <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" width="16">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" />
-                </svg>
-              </span>
-              <input className="cm-input" placeholder="제출번호·학생명 검색" style={{ paddingLeft: "36px" }} />
-            </div>
-          </div>
-          <div className="cm-f-row">
-            {INPUT_LIST.map((it, i) => (
-              <select key={i} className="cm-input">
-                {it.options.map((x, xi) => (
-                  <option key={xi}>{x.text}</option>
-                ))}
-              </select>
-            ))}
-          </div>
-        </div> */}
-
-
 
         <table>
           <tbody>
@@ -145,7 +119,7 @@ export default function AdminCertList() {
             {certList.map(cert => (
               <tr key={cert.proofId}>
                 <td>
-                  <span className="cm-muted">{cert.proofId}</span>
+                  <span className="cm-muted">C-{cert.proofId}</span>
                   <div style={{ fontWeight: 600 }}>
                     <span className="cm-small-link" onClick={() => navigate(`/admin/certs/detail?proofId=${cert.proofId}`)}>{cert.memberName}</span>
                   </div>

@@ -121,8 +121,6 @@ import AdminReportList from './pages/admin/reports/AdminReportList';
 import AdminReportDetail from './pages/admin/reports/AdminReportDetail';
 import AdminAiUsage from './pages/admin/aiUsage/AdminAiUsage';
 import AdminAiErrors from './pages/admin/aiUsage/AdminAiErrors';
-import AdminAiGradingCases from './pages/admin/aiUsage/AdminAiGradingCases';
-import AdminAiStatus from './pages/admin/aiUsage/AdminAiStatus';
 import AdminMemberDetail from './pages/admin/members/AdminMemberDetail';
 import AdminRefundDetail from './pages/admin/billing/AdminRefundDetail';
 import AdminPointProducts from './pages/admin/points/AdminPointProducts';
@@ -133,9 +131,6 @@ import AdminJokboDetail from './pages/admin/jokbo/AdminJokboDetail';
 import AdminProblemDetail from './pages/admin/problemDb/AdminProblemDetail';
 import AdminNoticeDetail from './pages/admin/notice/AdminNoticeDetail';
 import AdminNoticeEdit from './pages/admin/notice/AdminNoticeEdit';
-import AdminNotificationList from './pages/admin/notifications/AdminNotificationList';
-import AdminNotificationWrite from './pages/admin/notifications/AdminNotificationWrite';
-import AdminNotificationDetail from './pages/admin/notifications/AdminNotificationDetail';
 import LoginSuccess from './pages/auth/LoginSuccess';
 import AtomLogger from './pages/planner/AtomLogger';
 import FindIdDone from './pages/auth/FindIdDone';
@@ -288,8 +283,6 @@ export default function App() {
           <Route path="reports/detail" element={<AdminReportDetail />} />
           <Route path="aiUsage/usage" element={<AdminAiUsage />} />
           <Route path="aiUsage/errors" element={<AdminAiErrors />} />
-          <Route path="aiUsage/gradingCases" element={<AdminAiGradingCases />} />
-          <Route path="aiUsage/status" element={<AdminAiStatus />} />
           <Route path="members/member" element={<AdminMemberDetail />} />
           <Route path="billing/refunds/detail" element={<AdminRefundDetail />} />
           <Route path="points/products" element={<AdminPointProducts />} />
@@ -300,9 +293,6 @@ export default function App() {
           <Route path="problemDb/problem" element={<AdminProblemDetail />} />
           <Route path="notice/detail" element={<AdminNoticeDetail />} />
           <Route path="notice/edit" element={<AdminNoticeEdit />} />
-          <Route path="notifications/list" element={<AdminNotificationList />} />
-          <Route path="notifications/write" element={<AdminNotificationWrite />} />
-          <Route path="notifications/detail" element={<AdminNotificationDetail />} />
         </Route>
     </Routes>
     </>

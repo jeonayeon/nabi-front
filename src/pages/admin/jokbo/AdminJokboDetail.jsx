@@ -148,7 +148,7 @@ const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good
             </tr>
             <tr>
               <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>페이지 수</td>
-              <td style={{ padding: '12px 28px' }}>{jokbo.pageCount}장</td>
+              <td style={{ padding: '12px 28px' }}>{JSON.parse(jokbo.fileName).length}장</td>
             </tr>
             <tr>
               <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>포함 여부</td>
@@ -201,14 +201,13 @@ const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good
 
         {/* 미리보기 */}
         <div className="cm-section-title" style={{ marginTop: '20px', fontSize: '13px' }}>시험지 미리보기</div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          {jokbo.fileName.split('","').map((name, i) => (
+        <div style={{ display: 'flex', gap: '8px', overflowX: 'auto' }}>
+          {JSON.parse(jokbo.fileName).map((name, i) => (
             <div key={i} className="cm-card" style={{ width: '160px', height: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f5f5f5', border: '1px solid #eee', flexShrink: 0, overflow: 'hidden', padding: 0 }}>
-              <img src={`/upload/jokbo/${name.trim()}`} alt={`${i+1}쪽`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+              <img src={`/dupload/${name}`} alt={`${i+1}쪽`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             </div>
           ))}
         </div>
-
 
         {/* 승인/반려 처리 (PENDING일 때만) */}
         {jokbo.status === 'PENDING' && (
