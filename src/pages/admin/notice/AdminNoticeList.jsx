@@ -8,13 +8,21 @@ import Pager from '../../../components/common/admin_paging/Pager';
 import { useAtom } from 'jotai';
 
 
+
 /**
  * 공지사항 목록
  * URL: /admin/notice/list
  */
 
 
-
+const categoryLabel = (val) => {
+  switch (val) {
+    case 'MAINTENANCE': return '서비스 점검';
+    case 'UPDATE': return '업데이트';
+    case 'GENERAL': return '일반';
+    default: return val || '-';
+  }
+};
 
 
 /* 팝업: ✕ 확인해 주세요 이 공지를 삭제할까요? 취소 삭제 */
@@ -49,7 +57,7 @@ export default function AdminNoticeList() {
   const navigate = useNavigate();
 
   const [modal, setModal] = useState(null); // 열린 팝업 이름
-  
+
 
   //
   const submit = () => {
@@ -68,17 +76,17 @@ export default function AdminNoticeList() {
   useEffect(()=> {
     submit()
   }, [page])
-  
 
-  const fmtDate = (str) => {
+
+const fmtDate = (str) => {
   if (!str) return '';
   const d = new Date(str);
   const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  };
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`;
+};
 
 
-  
+
   return (
     <>
       <div className="cm-pagehead">
@@ -105,33 +113,9 @@ export default function AdminNoticeList() {
           <div className="cm-section-title" style={{ margin: "0" }}>공지사항 목록</div>
           <div>
             <span className="cm-badge" style={{ marginRight: "8px" }}>전체 {totalCount}건</span>
-            <button className="cm-btn cm-primary" onClick={() => navigate('/admin/notice/write')}>+ 공지 등록</button>
+            <button className="cm-btn cm-primary cm-sm" onClick={() => navigate('/admin/notice/write')}>+ 공지 등록</button>
           </div>
         </div>
-
-
-        {/* <div className="cm-f-panel ad-fp">
-          <div className="cm-f-top">
-            <div className="cm-search-box">
-              <span className="cm-ic">
-                <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" width="16">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" />
-                </svg>
-              </span>
-              <input className="cm-input" placeholder="제목·내용 검색" style={{ paddingLeft: "36px" }} />
-            </div>
-          </div>
-          <div className="cm-f-row">
-            {INPUT_LIST.map((it, i) => (
-              <select key={i} className="cm-input">
-                {it.options.map((x, xi) => (
-                  <option key={xi}>{x.text}</option>
-                ))}
-              </select>
-            ))}
-          </div>
-        </div> */}
 
 
 
@@ -150,23 +134,19 @@ export default function AdminNoticeList() {
                 <td onClick={() => navigate(`/admin/notice/detail?boardId=${board.boardId}`)}>
                   <span className="cm-small-link"><b>{board.title}</b></span>
                 </td>
-                <td>{board.category}</td>
+                <td><span className="cm-badge">{categoryLabel(board.category)}</span></td>
                 <td>{fmtDate(board.createdAt)}</td>
                 <td>
-                  {board.isPublic === true && ( 
-                    <span className="cm-badge cm-badge-good">게시</span>
-                  )}
-                  {board.isPublic === false && (
-                    <span className="cm-badge">비게시</span>
-                  )}
+                  {board.isPublic === true
+                    ? <span className="cm-badge cm-badge-good">게시</span>
+                    : <span className="cm-badge">비게시</span>
+                  }
                 </td>
                 <td>
-                  {board.isPinned === true && (
-                    <span className="cm-badge cm-badge-soft">고정</span>
-                  )}
-                  {board.isPinned === false && (
-                    <span className="cm-badge">미고정</span>
-                  )}
+                  {board.isPinned === true
+                    ? <span className="cm-badge cm-badge-soft">고정</span>
+                    : <span className="cm-badge">미고정</span>
+                  }
                 </td>
               </tr>
             ))}
@@ -175,7 +155,7 @@ export default function AdminNoticeList() {
 
 
         <Pager page={page} setPage={setPage} allPage={allPage} pageBtn={pageBtn} />
-      
+
       </div>
 
 

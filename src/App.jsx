@@ -130,7 +130,6 @@ import AdminPointExchanges from './pages/admin/points/AdminPointExchanges';
 import AdminSchoolDetail from './pages/admin/school/AdminSchoolDetail';
 import AdminSchoolModify from './pages/admin/school/AdminSchoolModify';
 import AdminJokboDetail from './pages/admin/jokbo/AdminJokboDetail';
-import AdminJokboApprove from './pages/admin/jokbo/AdminJokboApprove';
 import AdminProblemDetail from './pages/admin/problemDb/AdminProblemDetail';
 import AdminNoticeDetail from './pages/admin/notice/AdminNoticeDetail';
 import AdminNoticeEdit from './pages/admin/notice/AdminNoticeEdit';
@@ -298,7 +297,6 @@ export default function App() {
           <Route path="school/detail" element={<AdminSchoolDetail />} />
           <Route path="school/detail/modify" element={<AdminSchoolModify />} />
           <Route path="jokbo/detail" element={<AdminJokboDetail />} />
-          <Route path="jokbo/approve" element={<AdminJokboApprove />} />
           <Route path="problemDb/problem" element={<AdminProblemDetail />} />
           <Route path="notice/detail" element={<AdminNoticeDetail />} />
           <Route path="notice/edit" element={<AdminNoticeEdit />} />

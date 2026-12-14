@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { kaxios } from '../../../config';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
+import Pager from '../../../components/common/admin_paging/Pager';
+import usePagination from '../../../components/common/admin_paging/usePagination';
 
 
 
@@ -26,19 +28,22 @@ export default function AdminSubscriberList() {
   const [token, setToken] = useAtom(tokenAtom)
 
   const [membershipList, setMembershipList] = useState([])
+
+  const { page, setPage, allPage, pageBtn, applyPageInfo } = usePagination()
   
   const navigate = useNavigate();
 
 
   // 1. 처음 화면 렌더링 되고 나서, 구독자 목록 조회
   const submit = () => {
-    kaxios(token, setToken).post("/admin/membershipList", null
-
-    ).then(res=> {
+    kaxios(token, setToken).post("/admin/membershipList", null, {
+      params: {page}
+    }).then(res=> {
       console.log(res)
       return res.data
     }).then(data=> {
       setMembershipList(data.membershipList)
+      applyPageInfo(data.pageInfo)
     }).catch(err=> {
       console.log(err)
     })
@@ -46,7 +51,18 @@ export default function AdminSubscriberList() {
 
   useEffect(()=> {
     submit()
-  }, [])
+  }, [page])
+
+
+  const fmtDate = (str) => {
+    if (!str) return '';
+    const d = new Date(str);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`;
+  };
+
+
+
 
 
 
@@ -88,30 +104,31 @@ export default function AdminSubscriberList() {
               <th>플랜</th>
               <th>시작일</th>
               <th>다음 결제일</th>
-              <th>최근 결제일</th>
               <th>결제 금액</th>
               <th>상태</th>
             </tr>
             {membershipList.map(membership => (
               <tr key={membership.membershipUserId}>
-                <td><b>{membership.name}</b></td>
+                <td><b>{membership.memberName}</b></td>
                 <td>프리미엄</td>
-                <td>{membership.startAt}</td>
-                <td>{membership.nextDate}</td>
-                <td></td>
-                <td></td>
+                <td>{fmtDate(membership.startAt)}</td>
+                <td>{fmtDate(membership.nextPayAt)}</td>
+                <td>{membership.membershipPrice}원</td>
                 <td>
-                  {/* {it.hasBadgeGood && (
+                  {membership.status === 'SUCCESS' && (
                     <span className="cm-badge cm-badge-good">정상</span>
                   )}
-                  {it.hasBadgeBad && (
+                  {membership.status === 'FAIL' && (
                     <span className="cm-badge cm-badge-bad">결제 실패</span>
-                  )} */}
+                  )}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+
+        <Pager page={page} setPage={setPage} allPage={allPage} pageBtn={pageBtn} />
+        
       </div>
     </>
   );

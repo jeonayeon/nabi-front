@@ -12,6 +12,14 @@ import { useState, useEffect } from 'react';
  */
 
 
+const categoryLabel = (val) => {
+  switch (val) {
+    case 'MAINTENANCE': return '서비스 점검';
+    case 'UPDATE': return '업데이트';
+    case 'GENERAL': return '일반';
+    default: return val || '-';
+  }
+};
 
 
 export default function AdminNoticeDetail() {
@@ -22,7 +30,7 @@ export default function AdminNoticeDetail() {
   const [board, setBoard] = useState(null)
 
   const [token, setToken] = useAtom(tokenAtom)
-  
+
   const navigate = useNavigate();
 
 
@@ -43,6 +51,20 @@ export default function AdminNoticeDetail() {
   }, [])
 
 
+  const handleDelete = () => {
+    if (!window.confirm("이 공지를 삭제할까요?")) return;
+    kaxios(token, setToken).post("/admin/boardDelete", null, {
+      params: {boardId}
+    }).then(() => {
+      alert("삭제되었습니다.");
+      navigate('/admin/notice/list');
+    }).catch(err => {
+      alert("삭제 실패");
+      console.log(err);
+    });
+  };
+
+
   // 날짜 예쁘게
   const fmtDate = (str) => {
   if (!str) return '';
@@ -50,8 +72,8 @@ export default function AdminNoticeDetail() {
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   };
-  
-  if (!board) return null;   // 데이터 오기 전엔 빈 화면 
+
+  if (!board) return null;   // 데이터 오기 전엔 빈 화면
 
 
 
@@ -89,28 +111,44 @@ export default function AdminNoticeDetail() {
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>분류</td>
-              <td><span className="cm-badge">{board.category}</span></td>
+              <td><span className="cm-badge">{categoryLabel(board.category)}</span></td>
+            </tr>
+            <tr>
+              <td style={{ width: '140px', color: 'var(--muted)' }}>공개 상태</td>
+              <td>
+                {board.isPublic === true
+                  ? <span className="cm-badge cm-badge-good">게시</span>
+                  : <span className="cm-badge">비게시</span>
+                }
+              </td>
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>상단 고정</td>
-              <td>{board.isPinned === true ? "O" : "X"}</td>
+              <td>
+                {board.isPinned === true
+                  ? <span className="cm-badge cm-badge-soft">고정</span>
+                  : <span className="cm-badge">미고정</span>
+                }
+              </td>
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>등록일</td>
               <td>{fmtDate(board.createdAt)}</td>
             </tr>
-            <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>조회수</td>
-              <td>조회수...</td>
-            </tr>
+            {board.startDate && (
+              <tr>
+                <td style={{ width: '140px', color: 'var(--muted)' }}>게시 기간</td>
+                <td>{board.startDate}{board.endDate ? ` ~ ${board.endDate}` : ' ~'}</td>
+              </tr>
+            )}
           </tbody>
         </table>
         <div className="cm-card" style={{ background: 'var(--info-bg)', border: 'none', marginTop: '14px', whiteSpace: 'pre-line' }}>
           {board.content}
         </div>
         <div className="cm-flex-between" style={{ marginTop: '16px' }}>
-          <button className="cm-btn cm-sm">삭제</button>
-          <button className="cm-btn cm-primary" onClick={() => navigate('/admin/notice/edit')}>수정</button>
+          <button className="cm-btn cm-sm" onClick={handleDelete}>삭제</button>
+          <button className="cm-btn cm-primary cm-sm" onClick={() => navigate(`/admin/notice/edit?boardId=${boardId}`)}>수정</button>
         </div>
       </div>
     </>

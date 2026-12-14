@@ -9,7 +9,7 @@ import Pager from '../../../components/common/admin_paging/Pager';
 
 
 /**
- * 합격 인증 관리 · 정의서에 없는 URL(프로토타입에 있음)
+ * 합격 인증 관리 
  * URL: /admin/certs/list
  */
 
@@ -21,10 +21,10 @@ export default function AdminCertList() {
 
   const [token, setToken] = useAtom(tokenAtom)
 
-  const { page, setPage, allPage, pageBtn, applyPageInfo } = usePagination()
+  const { page, setPage, allPage, pageBtn, applyPageInfo, totalCount } = usePagination()
   
   const navigate = useNavigate();
-
+ 
 
   // 1.
   const submit = () => {
@@ -42,7 +42,7 @@ export default function AdminCertList() {
 
   useEffect(()=> {
     submit()
-  }, [])
+  }, [page])
 
 
 
@@ -80,7 +80,7 @@ export default function AdminCertList() {
         <div className="cm-stat-box">
           <div className="cm-muted">전체 제출</div>
           <div className="cm-number">
-            <span className="cm-hilite">{certList.length}건</span>
+            <span className="cm-hilite">{totalCount}건</span>
           </div>
         </div>
         <div className="cm-stat-box">

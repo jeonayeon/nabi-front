@@ -4,10 +4,14 @@ import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
 import { useState, useEffect } from 'react';
 
+
+
 /**
  * 회원 상세 (정지·해제)
  * URL: /admin/members/member
  */
+
+
 
 /* ---------- 더미 데이터 ---------- */
 const USAGE_LIST = [
@@ -22,6 +26,7 @@ export default function AdminMemberDetail() {
   const memberId = searchParams.get('memberId')
 
   const [member, setMember] = useState(null)
+  const [reason, setReason] = useState('')
 
   const [token, setToken] = useAtom(tokenAtom)
 
@@ -48,13 +53,56 @@ export default function AdminMemberDetail() {
 
   // 날짜 예쁘게
   const fmtDate = (str) => {
-  if (!str) return '';
-  const d = new Date(str);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    if (!str) return '';
+    const d = new Date(str);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   };
-  
+
+  // 플랜 라벨
+  const planLabel = (membership) => {
+    if (membership === 'PREMIUM' || membership === 'Premium') return { label: '프리미엄', cls: 'cm-badge cm-badge-dark' }
+    return { label: '무료', cls: 'cm-badge' }
+  }
+
+  // 상태 라벨
+  const statusLabel = (status) => {
+    if (status === 'ACTIVE') return { label: '활성', cls: 'cm-badge cm-badge-good' }
+    return { label: '정지', cls: 'cm-badge cm-badge-bad' }
+  }
+
   if (!member) return null;   // 데이터 오기 전엔 빈 화면
+
+  const plan = planLabel(member.membership)
+  const st = statusLabel(member.status)
+
+  // 이용 정지
+  const suspend = () => {
+    kaxios(token, setToken).post("/admin/memberSuspend", null, {
+      params: {memberId, reason}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      setReason('')
+      submit()
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+  // 정지 해제
+  const unSuspend = () => {
+    kaxios(token, setToken).post("/admin/memberUnSuspend", null, {
+      params: {memberId}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      submit()
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
 
 
 
@@ -103,7 +151,7 @@ export default function AdminMemberDetail() {
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>플랜</td>
-              <td><span className="cm-badge cm-badge-dark">프리미엄</span></td>
+              <td><span className={plan.cls}>{plan.label}</span></td>
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>가입일</td>
@@ -115,14 +163,14 @@ export default function AdminMemberDetail() {
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>상태</td>
-              <td><span className="cm-badge cm-badge-good">{member.status}</span></td>
+              <td><span className={st.cls}>{st.label}</span></td>
             </tr>
           </tbody>
         </table>
 
 
         <div className="cm-section-title" style={{ marginTop: '20px' }}>이용 현황</div>
-        
+
         <table>
           <tbody>
             <tr><th>항목</th><th>이번 달</th><th>누적</th></tr>
@@ -138,11 +186,17 @@ export default function AdminMemberDetail() {
 
 
         <div className="cm-section-title" style={{ marginTop: '20px' }}>상태 변경</div>
-        <textarea className="cm-input" placeholder="정지 사유를 입력하세요 (회원에게 알림으로 가요)" rows="3" />
-        
+        {member.status === 'ACTIVE' && (
+          <textarea className="cm-input" placeholder="정지 사유를 입력하세요" rows="3"
+                    value={reason} onChange={(e) => setReason(e.target.value)} />
+        )}
+
         <div className="cm-flex-between" style={{ marginTop: '12px' }}>
-          <button className="cm-btn cm-sm">정지 해제</button>
-          <button className="cm-btn cm-primary">이용 정지</button>
+          {member.status === 'ACTIVE' ? (
+            <button className="cm-btn cm-primary" onClick={suspend}>이용 정지</button>
+          ) : (
+            <button className="cm-btn cm-primary" onClick={unSuspend}>정지 해제</button>
+          )}
         </div>
 
 

@@ -4,6 +4,8 @@ import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
 import { useState } from 'react';
 
+
+
 /**
  * 공지사항 작성
  * URL: /admin/notice/write
@@ -17,7 +19,7 @@ export default function AdminNoticeWrite() {
 
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
-  const [category, setCategory] = useState('')
+  const [category, setCategory] = useState('GENERAL')
   const [isPublic, setIsPublic] = useState(true)
   const [isPinned, setIsPinned] = useState(false)
   const [startDate, setStartDate] = useState('')
@@ -38,18 +40,21 @@ export default function AdminNoticeWrite() {
     formData.append("isPinned", isPinned)
     formData.append("startDate", startDate)
     formData.append("endDate", endDate)
+    formData.append("type", "NOTICE")
 
     kaxios(token, setToken).post("/admin/boardRegist", formData)
       .then(res=> {
-        navigate("/admin/boardList")
+        return res.data
+      }).then(data=> {
+        navigate(`/admin/notice/detail?boardId=${data}`)
       }).catch(err=> {
         console.log(err)
       })
   }
 
 
-  
-  
+
+
   return (
     <>
       <div className="cm-pagehead">
@@ -93,22 +98,22 @@ export default function AdminNoticeWrite() {
         <div className="cm-col cm-card">
           <div className="cm-section-title">게시 설정</div>
           <b>공지 유형</b>
-          <select className="cm-input" style={{ margin: "6px 0 14px" }} onChange={(e)=>setCategory(e.target.value)} >
+          <select className="cm-input" value={category} style={{ margin: "6px 0 14px" }} onChange={(e)=>setCategory(e.target.value)} >
               <option value="MAINTENANCE">서비스 점검</option>
               <option value="UPDATE">업데이트</option>
               <option value="GENERAL">일반</option>
           </select>
           {' '}
           <b>공개 설정</b>
-          <select className="cm-input" style={{ margin: "6px 0 14px" }} onChange={(e)=>setIsPublic(e.target.value === "true")} >
+          <select className="cm-input" value={isPublic} style={{ margin: "6px 0 14px" }} onChange={(e)=>setIsPublic(e.target.value === "true")} >
             <option value="true">게시</option>
             <option value="false">비게시</option>
           </select>
           {' '}
           <b>상단 고정</b>
-          <select className="cm-input" style={{ margin: "6px 0 14px" }} onChange={(e)=>setIsPinned(e.target.value === "true")} >
-            <option value="true">미고정</option>
-            <option value="false">고정</option>
+          <select className="cm-input" value={isPinned} style={{ margin: "6px 0 14px" }} onChange={(e)=>setIsPinned(e.target.value === "true")} >
+            <option value="false">미고정</option>
+            <option value="true">고정</option>
           </select>
 
           {' '}
@@ -126,7 +131,7 @@ export default function AdminNoticeWrite() {
       <div style={{ textAlign: "right", marginTop: "16px" }}>
         <button className="cm-btn cm-btn-outline" style={{ marginRight: "8px" }} onClick={() => navigate('/admin/notice/list')}>취소</button>
         {/* <button className="cm-btn cm-btn-outline" style={{ marginRight: "8px" }}>학생 화면 미리보기</button> */}
-        <button className="cm-btn cm-primary" onClick={() => navigate('/admin/notice/list')}>저장</button>
+        <button className="cm-btn cm-primary" onClick={submit}>저장</button>
       </div>
 
 
