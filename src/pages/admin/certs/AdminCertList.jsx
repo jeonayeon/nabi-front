@@ -9,7 +9,7 @@ import Pager from '../../../components/common/admin_paging/Pager';
 
 
 /**
- * 합격 인증 관리 · 정의서에 없는 URL(프로토타입에 있음)
+ * 합격 인증 관리 
  * URL: /admin/certs/list
  */
 
@@ -21,10 +21,10 @@ export default function AdminCertList() {
 
   const [token, setToken] = useAtom(tokenAtom)
 
-  const { page, setPage, allPage, pageBtn, applyPageInfo } = usePagination()
+  const { page, setPage, allPage, pageBtn, applyPageInfo, totalCount } = usePagination()
   
   const navigate = useNavigate();
-
+ 
 
   // 1.
   const submit = () => {
@@ -42,7 +42,7 @@ export default function AdminCertList() {
 
   useEffect(()=> {
     submit()
-  }, [])
+  }, [page])
 
 
 
@@ -80,7 +80,7 @@ export default function AdminCertList() {
         <div className="cm-stat-box">
           <div className="cm-muted">전체 제출</div>
           <div className="cm-number">
-            <span className="cm-hilite">{certList.length}건</span>
+            <span className="cm-hilite">{totalCount}건</span>
           </div>
         </div>
         <div className="cm-stat-box">
@@ -104,32 +104,6 @@ export default function AdminCertList() {
           <span className="cm-badge">전체 {certList.length}건</span>
         </div>
 
-     
-        {/* 검색과 필터 그냥 지울까..
-        <div className="cm-f-panel ad-fp">
-          <div className="cm-f-top">
-            <div className="cm-search-box">
-              <span className="cm-ic">
-                <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" width="16">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" />
-                </svg>
-              </span>
-              <input className="cm-input" placeholder="제출번호·학생명 검색" style={{ paddingLeft: "36px" }} />
-            </div>
-          </div>
-          <div className="cm-f-row">
-            {INPUT_LIST.map((it, i) => (
-              <select key={i} className="cm-input">
-                {it.options.map((x, xi) => (
-                  <option key={xi}>{x.text}</option>
-                ))}
-              </select>
-            ))}
-          </div>
-        </div> */}
-
-
 
         <table>
           <tbody>
@@ -145,7 +119,7 @@ export default function AdminCertList() {
             {certList.map(cert => (
               <tr key={cert.proofId}>
                 <td>
-                  <span className="cm-muted">{cert.proofId}</span>
+                  <span className="cm-muted">C-{cert.proofId}</span>
                   <div style={{ fontWeight: 600 }}>
                     <span className="cm-small-link" onClick={() => navigate(`/admin/certs/detail?proofId=${cert.proofId}`)}>{cert.memberName}</span>
                   </div>

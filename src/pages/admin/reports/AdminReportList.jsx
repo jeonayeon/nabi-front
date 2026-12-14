@@ -6,6 +6,8 @@ import { kaxios } from '../../../config';
 import usePagination from '../../../components/common/admin_paging/usePagination';
 import Pager from '../../../components/common/admin_paging/Pager';
 
+
+
 /**
  * 오류 신고 목록
  * URL: /admin/reports/list
@@ -19,7 +21,7 @@ export default function AdminReportList() {
 
   const [reportList, setReportList] = useState([])
 
-    const { page, setPage, allPage, pageBtn, applyPageInfo } = usePagination()
+  const { page, setPage, allPage, pageBtn, applyPageInfo, totalCount } = usePagination()
 
   const navigate = useNavigate()
 
@@ -31,7 +33,6 @@ export default function AdminReportList() {
     kaxios(token, setToken).post("/admin/reportList", null, {
       params: {page}
     }).then(res=> {
-      console.log(res)
       return res.data
     }).then(data=> {
       setReportList(data.reportList)
@@ -43,7 +44,7 @@ export default function AdminReportList() {
 
   useEffect(()=> {
     submit()
-  }, [])
+  }, [page])
 
 
   // 날짜 예쁘게
@@ -56,7 +57,7 @@ export default function AdminReportList() {
 
 
 
-  
+
   return (
     <>
       <div className="cm-pagehead">
@@ -99,7 +100,7 @@ export default function AdminReportList() {
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: "14px" }}>
           <div className="cm-section-title" style={{ margin: "0" }}>오류 신고 목록</div>
-          <span className="cm-badge">전체 {reportList.length}건</span>
+          <span className="cm-badge">전체 {totalCount}건</span>
         </div>
 
 
@@ -125,7 +126,7 @@ export default function AdminReportList() {
                 <td>{fmtDate(report.createdAt)}</td>
                 <td>
                   {report.status === 'WAIT' && (
-                    <span className="cm-badge">접수</span>
+                    <span className="cm-badge cm-badge-soft">접수</span>
                   )}
                   {report.status === 'DONE' && (
                     <span className="cm-badge cm-badge-good">처리 완료</span>

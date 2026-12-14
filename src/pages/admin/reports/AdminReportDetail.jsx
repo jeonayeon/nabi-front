@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react';
 
 
 
+
 /**
  * 오류 신고 상세 (답변)
  * URL: /admin/reports/detail
@@ -21,6 +22,7 @@ export default function AdminReportDetail() {
   const reportId = searchParams.get('reportId')
 
   const [report, setReport] = useState(null)
+  const [answer, setAnswer] = useState('')
 
   const [token, setToken] = useAtom(tokenAtom)
 
@@ -36,6 +38,7 @@ export default function AdminReportDetail() {
       return res.data
     }).then(data=> {
       setReport(data)  // list랑은 다르게 Map으로 감싸오는게 아니므로 data 그 자체가 DTO
+      if (data.answer) setAnswer(data.answer)
     }).catch(err=> {
       console.log(err)
     })
@@ -64,16 +67,31 @@ export default function AdminReportDetail() {
     { width: null, text: "접수일", text2: fmtDate(report.createdAt) },
     { width: null, text: "오류 유형", text2: report.targetType },
     { width: null, text: "내용", text2: report.detail },
-    { width: null, text: "처리 상태", text2: '', hasBadgeSoft: report.status === 'WAIT' },
+    { width: null, text: "처리 상태", text2: '', hasStatus: true },
     { width: null, text: "관련 문제", text2: '', hasProblemLink: !!report.targetId, targetId: report.targetId }
   ];
 
 
+  // 처리
+  const HandleAnswer = () => {
+    if (!answer.trim()) { alert("처리 내용을 입력하세요"); return; }
+    if (!window.confirm("처리 완료할까요?")) return;
+    kaxios(token, setToken).post("/admin/reportAnswer", null, {
+      params: {reportId, answer}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      alert("처리 완료");
+      submit();
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
 
 
 
 
-  
+
   return (
     <>
       <div className="cm-pagehead">
@@ -106,11 +124,14 @@ export default function AdminReportDetail() {
                 <td style={{ width: it.width, color: "var(--muted)" }}>{it.text}</td>
                 <td>
                   {it.text2}
-                  {it.hasBadgeSoft && (
+                  {it.hasStatus && report.status === 'WAIT' && (
                     <span className="cm-badge cm-badge-soft">접수</span>
                   )}
+                  {it.hasStatus && report.status === 'DONE' && (
+                    <span className="cm-badge cm-badge-good">처리 완료</span>
+                  )}
                   {it.hasProblemLink && (
-                     <span className="cm-small-link" onClick={() => navigate(`/admin/problemDb/detail?problemId=${it.targetId}`)}>
+                     <span className="cm-small-link" onClick={() => navigate(`/admin/problemDb/problem?questionId=${it.targetId}`)}>
                         Q-{it.targetId} 보기 →
                       </span>
                   )}
@@ -121,15 +142,29 @@ export default function AdminReportDetail() {
         </table>
 
 
-        <div className="cm-section-title" style={{ marginTop: "20px" }}>답변 및 처리</div>
-        <textarea className="cm-input" placeholder="처리 내용을 입력하세요" rows="3" />
-        <div className="cm-flex-between" style={{ marginTop: "12px" }}>
-          <select className="cm-input" style={{ maxWidth: "200px" }}>
-            <option>접수</option>
-            <option>처리 완료</option>
-          </select>
-          <button className="cm-btn cm-primary" onClick={() => navigate('/admin/reports/list')}>처리 완료</button>
-        </div>
+
+        {report.status === 'WAIT' && (
+          <>
+            <div className="cm-section-title" style={{ marginTop: "20px" }}>답변 및 처리</div>
+            <textarea className="cm-input" placeholder="처리 내용을 입력하세요" rows="3" value={answer} onChange={(e)=>setAnswer(e.target.value)} />
+
+            <div style={{ textAlign: "right", marginTop: "12px" }}>
+              <button className="cm-btn cm-primary" onClick={HandleAnswer}>처리 완료</button>
+            </div>
+          </>
+          )
+        }
+
+        {report.status === 'DONE' && (
+          <>
+            <div className="cm-section-title" style={{ marginTop: "20px" }}>답변 및 처리</div>
+            <textarea className="cm-input" value={answer} rows="3" readOnly />
+            <div className="cm-muted" style={{ marginTop: "6px", fontSize: "13px" }}>
+              {fmtDate(report.answeredAt)} 처리 완료
+            </div>
+          </>
+          )
+        }
 
 
       </div>

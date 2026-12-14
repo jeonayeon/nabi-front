@@ -13,21 +13,21 @@ import { kaxios } from '../../../config';
 
 
 
-
 export default function AdminCertDetail() {
 
   const [searchParams] = useSearchParams()
   const proofId = searchParams.get('proofId')
 
   const [cert, setCert] = useState(null)
+  const [rejectReason, setRejectReason] = useState("")
+  const [modal, setModal] = useState(null)   // { type: 'approve' | 'reject' }
 
   const [token, setToken] = useAtom(tokenAtom)
 
   const navigate = useNavigate();
-  
-  
 
-  // 
+
+  //
   const submit = () => {
     kaxios(token, setToken).post("/admin/certDetail", null, {
       params: {proofId}
@@ -45,7 +45,7 @@ export default function AdminCertDetail() {
   }, [])
 
 
-  
+
   // 날짜 예쁘게
   const fmtDate = (str) => {
   if (!str) return '';
@@ -53,11 +53,46 @@ export default function AdminCertDetail() {
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   };
-  
+
   if (!cert) return null;   // 데이터 오기 전엔 빈 화면
 
 
+  const approve = () => {
+    kaxios(token, setToken).post("/admin/certApprove", null, {
+      params: {proofId}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      setModal({ type: 'approve' })
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
 
+  const reject = () => {
+    kaxios(token, setToken).post("/admin/certReject", null, {
+      params: {proofId, rejectReason}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      setModal({ type: 'reject' })
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+  const closeModal = () => {
+    setModal(null)
+    submit()
+  }
+
+
+
+  /* ── 테이블 행 스타일 (구분선) ── */
+  const tdLabel = { width: "160px", color: "var(--muted)", padding: "10px 0", borderBottom: "1px solid #eee" };
+  const tdValue = { padding: "10px 0", borderBottom: "1px solid #eee", fontWeight: 500 };
+  const tdLabelLast = { ...tdLabel, borderBottom: "none" };
+  const tdValueLast = { ...tdValue, borderBottom: "none" };
 
 
 
@@ -83,80 +118,228 @@ export default function AdminCertDetail() {
 
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: "16px" }}>
-          <div className="cm-section-title" style={{ margin: "0" }}>합격 인증 상세</div>
+          <div className="cm-section-title" style={{ margin: "0" }}>
+            합격 인증 상세 · <span style={{ color: "#6c5ce7" }}>C-{cert.proofId}</span>
+          </div>
           <span className="cm-small-link" onClick={() => navigate('/admin/certs/list')}>목록으로</span>
         </div>
 
 
-
-      <table>
-        <tbody>
-          <tr>
-            <td style={{ width: "140px", color: "var(--muted)" }}>제출번호</td>
-            <td>{cert.proofId}</td>
-          </tr>
-          <tr>
-            <td style={{ color: "var(--muted)" }}>학생</td>
-            <td>{cert.memberName}</td>
-          </tr>
-          <tr>
-            <td style={{ color: "var(--muted)" }}>지원 전형</td>
-            <td>{cert.admType}</td>
-          </tr>
-          <tr>
-            <td style={{ color: "var(--muted)" }}>결과</td>
-            <td>{cert.result}</td>
-          </tr>
-          <tr>
-            <td style={{ color: "var(--muted)" }}>지원 학교·학과</td>
-            <td>{cert.univName} · {cert.majorName}</td>
-          </tr>
-          <tr>
-            <td style={{ color: "var(--muted)" }}>입시 연도</td>
-            <td>{cert.year}</td>
-          </tr>
-          <tr>
-            <td style={{ color: "var(--muted)" }}>제출 당시 내신 등급</td>
-            <td>{cert.susiGrade}</td>
-          </tr>
-          <tr>
-            <td style={{ color: "var(--muted)" }}>제출 당시 수능 등급</td>
-            <td>{cert.jeongsiGrade}</td>
-          </tr>
-          <tr>
-            <td style={{ color: "var(--muted)" }}>증빙 파일</td>
-            <td>
-              <span className="cm-small-link">{cert.captureFile} 보기 →</span>
-            </td>
-          </tr>
-          <tr>
-            <td style={{ color: "var(--muted)" }}>검증 상태</td>
-            <td>
+        {/* 처리 현황 — 3열: 검증상태 / 쿠폰지급 / 제출일 */}
+        <div className="cm-grid3" style={{ marginBottom: "20px" }}>
+          <div className="cm-stat-box">
+            <div className="cm-muted">검증 상태</div>
+            <div className="cm-number" style={{ fontSize: "16px" }}>
               {cert.verificationStatus === 'PENDING' && (
                 <span className="cm-badge cm-badge-soft">대기</span>
               )}
-              {cert.verificationStatus === 'APPROVE' && (
+              {cert.verificationStatus === 'APPROVED' && (
                 <span className="cm-badge cm-badge-good">승인</span>
               )}
               {cert.verificationStatus === 'REJECT' && (
                 <span className="cm-badge cm-badge-bad">반려</span>
               )}
-            </td>
-          </tr>
-          <tr>
-            <td style={{ color: "var(--muted)" }}>쿠폰 지급 상태</td>
-            <td>
+            </div>
+          </div>
+          <div className="cm-stat-box">
+            <div className="cm-muted">쿠폰 지급</div>
+            <div className="cm-number" style={{ fontSize: "16px" }}>
               {cert.couponStatus === 'WAIT' && (
                 <span className="cm-badge">미지급</span>
               )}
               {cert.couponStatus === 'DONE' && (
                 <span className="cm-badge cm-badge-good">지급완료</span>
               )}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </div>
+          </div>
+          <div className="cm-stat-box">
+            <div className="cm-muted">제출일</div>
+            <div className="cm-number" style={{ fontSize: "15px", fontWeight: 600 }}>
+              {fmtDate(cert.createdAt) || '-'}
+            </div>
+          </div>
+        </div>
+
+
+        {/* ── 좌우 분할: 정보 테이블 | 증빙 이미지 ── */}
+        <div style={{ display: "flex", gap: "24px", alignItems: "flex-start" }}>
+
+          {/* 왼쪽: 기본 정보 + 지원 결과 */}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="cm-section-title" style={{ marginTop: "0" }}>기본 정보</div>
+            <table style={{ width: "100%" }}>
+              <tbody>
+                <tr>
+                  <td style={tdLabel}>학생</td>
+                  <td style={tdValue}>{cert.memberName}</td>
+                </tr>
+                <tr>
+                  <td style={tdLabel}>지원 전형</td>
+                  <td style={tdValue}>{cert.admType}</td>
+                </tr>
+                <tr>
+                  <td style={tdLabelLast}>입시 연도</td>
+                  <td style={tdValueLast}>{cert.year}년</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div className="cm-section-title" style={{ marginTop: "20px" }}>지원 결과</div>
+            <table style={{ width: "100%" }}>
+              <tbody>
+                <tr>
+                  <td style={tdLabel}>결과</td>
+                  <td style={tdValue}>{cert.result}</td>
+                </tr>
+                <tr>
+                  <td style={tdLabel}>지원 학교·학과</td>
+                  <td style={tdValue}>{cert.univName} · {cert.majorName}</td>
+                </tr>
+                <tr>
+                  <td style={tdLabel}>제출 당시 내신 등급</td>
+                  <td style={tdValue}>{cert.susiGrade || '-'}</td>
+                </tr>
+                <tr>
+                  <td style={tdLabelLast}>제출 당시 수능 등급</td>
+                  <td style={tdValueLast}>{cert.jeongsiGrade || '-'}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* 오른쪽: 증빙 이미지 미리보기 */}
+          <div style={{ width: "280px", flexShrink: 0 }}>
+            <div className="cm-section-title" style={{ marginTop: "0" }}>증빙 자료</div>
+            {cert.captureFile ? (
+              <div style={{
+                border: "1px solid #eee", borderRadius: "10px",
+                overflow: "hidden", background: "#fafafa"
+              }}>
+                <img
+                  src={`/dupload/${cert.captureFile}`}
+                  alt="증빙 이미지"
+                  style={{ width: "100%", display: "block", cursor: "pointer" }}
+                  onClick={() => window.open(`/uploads/${cert.captureFile}`, '_blank')}
+                />
+                <div style={{
+                  padding: "8px 12px", fontSize: "12px", color: "#888",
+                  borderTop: "1px solid #eee", textAlign: "center"
+                }}>
+                  {cert.captureFile}
+                </div>
+              </div>
+            ) : (
+              <div style={{
+                border: "1px solid #eee", borderRadius: "10px",
+                padding: "40px 20px", textAlign: "center",
+                color: "#bbb", background: "#fafafa"
+              }}>
+                첨부 파일 없음
+              </div>
+            )}
+          </div>
+
+        </div>
+
+
+        {/* 검증 처리 (PENDING일 때만) */}
+        {cert.verificationStatus === 'PENDING' && (
+          <>
+            <div className="cm-section-title" style={{ marginTop: "24px" }}>검증 처리</div>
+            <textarea
+              className="cm-input"
+              rows={3}
+              placeholder="반려 시 사유를 입력하세요"
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              style={{ width: "100%", marginBottom: "12px", resize: "vertical" }}
+            />
+            <div style={{ display: "flex", gap: "8px" }}>
+              <button className="cm-btn" onClick={reject}>반려</button>
+              <button className="cm-btn cm-primary" onClick={approve}>승인</button>
+            </div>
+          </>
+        )}
+
+
+        {/* 반려 사유 (REJECT일 때) */}
+        {cert.verificationStatus === 'REJECT' && (
+          <>
+            <div className="cm-section-title" style={{ marginTop: "24px" }}>반려 사유</div>
+            <div style={{
+              background: "#fff5f5", border: "1px solid #ffcccc",
+              borderRadius: "8px", padding: "14px 16px",
+              fontSize: "14px", lineHeight: 1.6
+            }}>
+              {cert.rejectReason || '-'}
+            </div>
+          </>
+        )}
+
+
+        {/* 처리 이력 (PENDING 아닐 때) */}
+        {cert.verificationStatus !== 'PENDING' && (
+          <>
+            <div className="cm-section-title" style={{ marginTop: "24px" }}>처리 이력</div>
+            <table style={{ width: "100%" }}>
+              <tbody>
+                <tr>
+                  <td style={tdLabel}>처리자</td>
+                  <td style={tdValue}>{cert.reviewedBy || '-'}</td>
+                </tr>
+                <tr>
+                  <td style={tdLabelLast}>처리일</td>
+                  <td style={tdValueLast}>{fmtDate(cert.reviewedAt) || '-'}</td>
+                </tr>
+              </tbody>
+            </table>
+          </>
+        )}
+
+
       </div>
+
+
+      {/* ── 결과 모달 ── */}
+      {modal && (
+        <div style={{
+          position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
+          background: "rgba(0,0,0,0.35)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          zIndex: 9999
+        }} onClick={closeModal}>
+          <div style={{
+            background: "#fff", borderRadius: "14px", padding: "36px 32px 28px",
+            minWidth: "320px", textAlign: "center", boxShadow: "0 8px 32px rgba(0,0,0,0.18)"
+          }} onClick={(e) => e.stopPropagation()}>
+
+            {modal.type === 'approve' && (
+              <>
+                <div style={{ fontSize: "40px", marginBottom: "12px" }}>✅</div>
+                <div style={{ fontSize: "17px", fontWeight: 700, marginBottom: "6px" }}>승인 완료</div>
+                <div style={{ fontSize: "14px", color: "#666", marginBottom: "24px" }}>
+                  쿠폰 지급이 완료되었습니다.
+                </div>
+              </>
+            )}
+
+            {modal.type === 'reject' && (
+              <>
+                <div style={{ fontSize: "40px", marginBottom: "12px" }}>🚫</div>
+                <div style={{ fontSize: "17px", fontWeight: 700, marginBottom: "6px" }}>반려 완료</div>
+                <div style={{ fontSize: "14px", color: "#666", marginBottom: "24px" }}>
+                  반려 처리되었습니다.
+                </div>
+              </>
+            )}
+
+            <button className="cm-btn cm-primary" onClick={closeModal}
+              style={{ minWidth: "100px" }}>
+              확인
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }

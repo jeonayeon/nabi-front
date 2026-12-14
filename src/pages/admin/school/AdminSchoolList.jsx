@@ -1,30 +1,91 @@
 import { useNavigate } from 'react-router-dom';
+import usePagination from '../../../components/common/admin_paging/usePagination';
+import { useAtom } from 'jotai';
+import { tokenAtom } from '../../../atoms';
+import { kaxios } from '../../../config';
+import { useState, useEffect } from 'react';
+import Pager from '../../../components/common/admin_paging/Pager';
+
+
 
 /**
  * 학교 목록
  * URL: /admin/school/list
- * 정의서: 정회_관리자 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
-/* ---------- 더미 데이터 ---------- */
-const INPUT_LIST = [
-  { options: [{ text: "시·도 전체" }, { text: "서울" }, { text: "경기" }, { text: "인천" }, { text: "부산" }] },
-  { options: [{ text: "시·군·구 전체" }, { text: "종로구" }, { text: "성동구" }, { text: "강남구" }, { text: "금천구" }] },
-  { options: [{ text: "학교급 전체" }, { text: "중학교" }, { text: "고등학교" }] },
-  { options: [{ text: "학교 유형 전체" }, { text: "일반고" }, { text: "특목고" }, { text: "자율고" }, { text: "특성화고" }] },
-];
-const TR_LIST = [
-  { title: "가산중학교", text: "서울특별시 금천구", text2: "중학교 공립", text3: "2026.11.10" },
-  { title: "한국디지털미디어고등학교", text: "경기도 안산시", text2: "고등학교 특성화고", text3: "2026.11.09" },
-  { title: "서울고등학교", text: "서울특별시 서초구", text2: "고등학교 공립", text3: "2026.11.09" },
-  { title: "대치중학교", text: "서울특별시 강남구", text2: "중학교 공립", text3: "2026.11.07" },
-  { title: "경기과학고등학교", text: "경기도 성남시", text2: "고등학교 특수목적고", text3: "2026.11.06" },
-  { title: "안산중학교", text: "경기도 안산시", text2: "중학교 공립", text3: "2026.11.05" },
-];
+ 
 
 export default function AdminSchoolList() {
+
+  const [token, setToken] = useAtom(tokenAtom)
+
+  const [keyword, setKeyword] = useState('')
+  const [address, setAddress] = useState('')
+  const [schoolLevel, setSchoolLevel]= useState('')
+  const [schoolType, setSchoolType] = useState('')
+  const [schoolList, setSchoolList] = useState([])
+  const { page, setPage, allPage, pageBtn, applyPageInfo, totalCount } = usePagination()
+
   const navigate = useNavigate();
+
+
+
+  // 1.
+  const submit = () => {
+    kaxios(token, setToken).post("/admin/schoolList", null, {
+      params: {keyword, address, schoolLevel, schoolType, page}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      setSchoolList(data.schoolList)
+      applyPageInfo(data.pageInfo)
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+  useEffect(()=> {
+    submit()
+  }, [page, keyword, address, schoolLevel, schoolType])
+
+
+  const [syncing, setSyncing] = useState(false);
+  const [lastSync, setLastSync] = useState(localStorage.getItem('schoolSyncTime'));
+
+  const fmtSyncTime = (iso) => {
+    if (!iso) return null;
+    const d = new Date(iso);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+const handleSync = () => {
+    if (syncing) return;
+    setSyncing(true);
+    kaxios(token, setToken).post("/admin/syncSchools")
+        .then(res => {
+            const now = new Date().toISOString();
+            localStorage.setItem('schoolSyncTime', now);
+            setLastSync(now);
+            alert(res.data.count + "개 학교 데이터를 가져왔습니다.");
+            submit();
+        })
+        .catch(err => {
+            alert("갱신 실패");
+            console.log(err);
+        })
+        .finally(() => setSyncing(false));
+};
+
+
+  // 날짜 배열([년,월,일,...]) -> "2026.03.02" 문자열로    조금 다름...
+  const fmtDate = (str) => {
+    if (!str) return '-'
+    const d = new Date(str)
+    const pad = (n) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`
+  }
+
   return (
     <>
       <div className="cm-pagehead">
@@ -40,22 +101,30 @@ export default function AdminSchoolList() {
               학교·족보 관리
             </h1>
           </div>
-          <p>서비스에 등록된 학교를 조회·등록·수정하고, 공공데이터와 동기화합니다.</p>
+          <p>서비스에 등록된 학교를 조회하고, 공공데이터와 동기화합니다.</p>
         </div>
       </div>
+
+
       <div className="cm-tabbar">
         <div className="cm-tab cm-on" onClick={() => navigate('/admin/school/list')}>학교 목록</div>
         <div className="cm-tab" onClick={() => navigate('/admin/jokbo/list')}>족보 관리</div>
       </div>
+
+
       <div className="cm-card">
+
         <div className="cm-flex-between" style={{ marginBottom: "14px" }}>
           <div className="cm-section-title" style={{ margin: "0" }}>학교 목록</div>
           <div>
-            <span className="cm-muted" style={{ marginRight: "12px" }}>마지막 갱신 2026.11.10 06:00</span>
-            <button className="cm-btn cm-btn-outline" style={{ marginRight: "8px" }}>공공데이터 갱신</button>
-            <button className="cm-btn cm-primary" onClick={() => navigate('/admin/school/list/regist')}>학교 등록</button>
+            {lastSync && <span className="cm-muted" style={{ marginRight: "12px" }}>마지막 갱신 {fmtSyncTime(lastSync)}</span>}
+            <button className="cm-btn cm-primary cm-sm" onClick={handleSync} disabled={syncing}>
+                {syncing ? "갱신 중..." : "공공데이터 갱신"}
+            </button>
           </div>
         </div>
+
+
         <div className="cm-f-panel ad-fp">
           <div className="cm-f-top">
             <div className="cm-search-box">
@@ -65,19 +134,41 @@ export default function AdminSchoolList() {
                   <path d="m20 20-3.5-3.5" />
                 </svg>
               </span>
-              <input className="cm-input" placeholder="학교명 검색" style={{ paddingLeft: "36px" }} />
+              <input className="cm-input" placeholder="학교명 검색" style={{ paddingLeft: "36px" }} onChange={(e)=>setKeyword(e.target.value)} />
             </div>
           </div>
+
+
           <div className="cm-f-row">
-            {INPUT_LIST.map((it, i) => (
-              <select key={i} className="cm-input">
-                {it.options.map((x, xi) => (
-                  <option key={xi}>{x.text}</option>
-                ))}
+              {/* 필터 1. 지역 */}
+              <select className="cm-input" value={address} onChange={(e)=>setAddress(e.target.value)}>
+                <option value="">시·도 전체</option>
+                <option value="서울">서울</option>
+                <option value="경기">경기</option>
+                <option value="인천">인천</option>
+                <option value="대구">대구</option>
+                <option value="부산">부산</option>
               </select>
-            ))}
+
+              {/* 필터 2. 학교급 */}
+              <select className="cm-input" value={schoolLevel} onChange={(e)=>setSchoolLevel(e.target.value)}>
+                <option value="">학교급 전체</option>
+                <option value="MIDDLE">중학교</option>
+                <option value="HIGH">고등학교</option>
+              </select>
+
+              {/* 필터 3. 학교 유형 */}
+              <select className="cm-input" value={schoolType} onChange={(e)=>setSchoolType(e.target.value)}>
+                <option value="">학교 유형 전체</option>
+                <option value="일반고">일반고</option>
+                <option value="특목고">특목고</option>
+                <option value="자율고">자율고</option>
+                <option value="특성화고">특성화고</option>
+              </select>
           </div>
         </div>
+
+
         <table>
           <tbody>
             <tr>
@@ -87,29 +178,29 @@ export default function AdminSchoolList() {
               <th>운영 상태</th>
               <th>최종 갱신일</th>
             </tr>
-            {TR_LIST.map((it, i) => (
-              <tr key={i} className="cm-click" onClick={() => navigate('/admin/school/detail')}>
+            {schoolList.map(school => (
+              <tr key={school.schoolId}>
                 <td>
-                  <b>{it.title}</b>
+                  <span className="cm-small-link" onClick={() => navigate(`/admin/school/detail?schoolId=${school.schoolId}`)}><b>{school.name}</b></span>
                 </td>
-                <td>{it.text}</td>
-                <td>{it.text2}</td>
+                <td>{school.address}</td>
+                <td>{school.schoolLevel}·{school.schoolType}</td>
                 <td>
-                  <span className="cm-badge cm-badge-good">운영</span>
+                  {school.status === 'ACTIVE' ? (
+                    <span className="cm-badge cm-badge-good">운영중</span>
+                  ) : (
+                    <span className="cm-badge cm-badge-bad">폐교</span>
+                  )}
                 </td>
-                <td>{it.text3}</td>
+                <td>{fmtDate(school.updatedAt)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <nav aria-label="페이지" className="cm-pager ad-pager">
-          <button aria-label="이전" disabled type="button">‹</button>
-          <button className="cm-on" type="button">1</button>
-          <button type="button">2</button>
-          <button type="button">3</button>
-          <button type="button">4</button>
-          <button aria-label="다음" type="button">›</button>
-        </nav>
+
+
+        <Pager page={page} setPage={setPage} allPage={allPage} pageBtn={pageBtn} />
+
       </div>
     </>
   );
