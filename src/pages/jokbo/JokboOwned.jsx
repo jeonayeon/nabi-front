@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
+import JokboAnswerKey from './JokboAnswerKey';
+
 
 // 시험 종류 code 
 const EXAM_LABEL = { MIDTERM: '중간고사', FINAL: '기말고사'};
@@ -38,6 +40,9 @@ function PopupModal({ jokboId, onClose }) {
   const [err, setErr] = useState('');
   const [imgs, setImgs] = useState([]);   // 이번 묶음 이미지 주소들 (0번 = 묶음의 첫 쪽)
   const [big, setBig] = useState(null);   // 크게 보는 위치 (null이면 격자 화면)
+
+  // 지금 보는 것 - 'paper' 시험지 / 'answer' 답지
+  const [view, setView] = useState('paper');
 
   // 시험지 묶음
   // 지금 보는 묶음 (0 = 1~4쪽, 1 = 5~8쪽 ...)
@@ -180,55 +185,70 @@ function PopupModal({ jokboId, onClose }) {
         </div>
         <div className="cm-modal-body">
           <div className="cm-stack cm-s12">
-            {err && <span className='cm-red'>{err}</span>}
-            {big === null ? (
-              <>
-                {/* 사진 4개 묶음, 누르면 커짐 */}
-                  <div style={{ display: "grid", gridTemplateColumns: `repeat(${PER}, 1fr)`, gap: 10 }}>
-                  {!err && imgs.length === 0 && <span className="cm-muted">불러오는 중…</span>}
-                  {imgs.map((src, i) => (
-                    <div key={startNo + i} onClick={() => setBig(i)}
-                      style={{ cursor: "zoom-in", textAlign: "center" }}>
-                      <img src={src} alt={`${startNo + i}쪽`}
-                        style={{ width: "100%", height: 200, objectFit: "contain", display: "block",
-                          border: "1px solid var(--cm-line)", borderRadius: 6 }} />
-                      <div className="cm-tiny cm-muted" style={{ marginTop: 4 }}>{startNo + i}쪽</div>
-                    </div>
-                  ))}
-                </div>
+            {/* 시험지 / 답지 전환 - 필터 칩과 같은 모양 */}
+            <div className="cm-chips">
+              <button type="button" className={`cm-chip cm-sm${view === 'paper' ? ' cm-on' : ''}`}
+                onClick={() => setView('paper')}>시험지</button>
+              <button type="button" className={`cm-chip cm-sm${view === 'answer' ? ' cm-on' : ''}`}
+                onClick={() => setView('answer')}>답지</button>
+            </div>
 
-                {/* 묶음 넘기기 - 4장 넘을 때만 표시 */}
-                {allGroup > 1 && (
-                  <div className="jb-view-thumbs" style={{ justifyContent: "center", alignItems: "center" }}>
-                    <button type="button" disabled={group === 0}
-                      onClick={() => setGroup(group - 1)}>‹</button>
-                    <span className='cm-muted'>{startNo}~{Math.min(startNo + PER - 1, total)}/{total}쪽</span>
-                    <button type="button" disabled={group === allGroup - 1}
-                      onClick={() => setGroup(group + 1)}>›</button>
-                  </div>
-                )}
-              </>
+            {view === 'answer' ? (
+              /* 답지 - 정답표 (처음 누를 때 서버에서 받음) */
+              <JokboAnswerKey jokboId={jokboId} />
             ) : (
               <>
-                {/* 크게 보기 - 기존 jb-view 디자인 그대로 */}
-                <div className="jb-view">
-                  {/* 이전 쪽 - 1쪽이면 막힘 */}
-                  <button aria-label="이전 쪽" type="button"
-                    disabled={startNo + big <= 1}
-                    onClick={prevPage}>‹</button>
-                  <div className="jb-view-page">
-                    <img src={imgs[big]} alt={`시험지 ${startNo + big}쪽`}
-                      onClick={() => setBig(null)}
-                      style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", cursor: "zoom-out" }} />
-                  </div>
-                  {/* 다음 쪽 - 마지막 쪽이면 막힘 */}
-                  <button aria-label="다음 쪽" type="button"
-                    disabled={startNo + big >= total}
-                    onClick={nextPage}>›</button>
-                </div>
-                <div className="jb-view-thumbs" style={{ justifyContent: "center", alignItems: "center" }}>
-                  <span className="cm-muted">{startNo + big} / {total}쪽</span>
-                </div>                
+                {err && <span className='cm-red'>{err}</span>}
+                {big === null ? (
+                  <>
+                    {/* 사진 4개 묶음, 누르면 커짐 */}
+                    <div style={{ display: "grid", gridTemplateColumns: `repeat(${PER}, 1fr)`, gap: 10 }}>
+                      {!err && imgs.length === 0 && <span className="cm-muted">불러오는 중…</span>}
+                      {imgs.map((src, i) => (
+                        <div key={startNo + i} onClick={() => setBig(i)}
+                          style={{ cursor: "zoom-in", textAlign: "center" }}>
+                          <img src={src} alt={`${startNo + i}쪽`}
+                            style={{ width: "100%", height: 200, objectFit: "contain", display: "block",
+                              border: "1px solid var(--cm-line)", borderRadius: 6 }} />
+                          <div className="cm-tiny cm-muted" style={{ marginTop: 4 }}>{startNo + i}쪽</div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* 묶음 넘기기 - 4장 넘을 때만 표시 */}
+                    {allGroup > 1 && (
+                      <div className="jb-view-thumbs" style={{ justifyContent: "center", alignItems: "center" }}>
+                        <button type="button" disabled={group === 0}
+                          onClick={() => setGroup(group - 1)}>‹</button>
+                        <span className='cm-muted'>{startNo}~{Math.min(startNo + PER - 1, total)}/{total}쪽</span>
+                        <button type="button" disabled={group === allGroup - 1}
+                          onClick={() => setGroup(group + 1)}>›</button>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {/* 크게 보기 - 기존 jb-view 디자인 그대로 */}
+                    <div className="jb-view">
+                      {/* 이전 쪽 - 1쪽이면 막힘 */}
+                      <button aria-label="이전 쪽" type="button"
+                        disabled={startNo + big <= 1}
+                        onClick={prevPage}>‹</button>
+                      <div className="jb-view-page">
+                        <img src={imgs[big]} alt={`시험지 ${startNo + big}쪽`}
+                          onClick={() => setBig(null)}
+                          style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", cursor: "zoom-out" }} />
+                      </div>
+                      {/* 다음 쪽 - 마지막 쪽이면 막힘 */}
+                      <button aria-label="다음 쪽" type="button"
+                        disabled={startNo + big >= total}
+                        onClick={nextPage}>›</button>
+                    </div>
+                    <div className="jb-view-thumbs" style={{ justifyContent: "center", alignItems: "center" }}>
+                      <span className="cm-muted">{startNo + big} / {total}쪽</span>
+                    </div>
+                  </>
+                )}
               </>
             )}
           </div>
@@ -295,7 +315,8 @@ export default function JokboOwned() {
             onClick={() => setViewId(it.jokboId)}>
             <div className="cm-grow">
               <h3>{titleOf(it)}</h3>
-              <p className="cm-tiny cm-muted">{it.schoolName} · 시험지 {it.pageCount}장 · {dayText(it.purchaseAt)} 구매</p>
+              <p className="cm-tiny cm-muted">
+                {it.schoolName} · 시험지 {it.pageCount}장 · {it.hasAnswerKey ? '답지 있음' : '답지 없음'} · {dayText(it.purchaseAt)} 구매</p>
             </div>
           </article>
         ))}

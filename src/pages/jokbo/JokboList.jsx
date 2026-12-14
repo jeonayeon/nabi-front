@@ -339,7 +339,8 @@ export default function JokboList() {
               </div>
 
               <h3>{it.year}년 · {it.grade}학년 {it.semester}학기 · {EXAM_LABEL[it.examType]} · {it.subject}</h3>
-              <p className="cm-tiny cm-muted">객관식 {it.choiceCount} + 서술 {it.essayCount} · 시험지 {it.pageCount}장</p>
+              <p className="cm-tiny cm-muted">
+                객관식 {it.choiceCount} + 서술 {it.essayCount} · 시험지 {it.pageCount}장 · {it.hasAnswerKey ? '답지 있음' : '답지 없음'}</p>
             </div>
             {/* 구매 여부 */}
             {it.bought
