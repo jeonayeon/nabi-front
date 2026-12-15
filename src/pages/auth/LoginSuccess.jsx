@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom"
 
 
 
-export default function LoginSuccess() {
+export default function LoginSuccess({fcmToken}) {
 
     const [token, setToken] = useAtom(tokenAtom)
     const setMember = useSetAtom(memberAtom)
@@ -14,7 +14,9 @@ export default function LoginSuccess() {
     const navigate = useNavigate()
 
     useEffect(()=> {
-        kaxios(tokenAtom, setToken).post("/auth/social")
+        kaxios(tokenAtom, setToken).post("/member", null, {
+            params: {fcmToken}
+        })
         .then(res=> {
             setMember(res.data)  // body => 사용자 정보 저장
             navigate("/today")
