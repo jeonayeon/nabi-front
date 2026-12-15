@@ -426,11 +426,16 @@ function UploadModal({ onClose, onDone }) {
   // 문항 빼기 - 문항이 아닌 걸 잡았을 때
   const removeItem = (key) => setItems(items.filter((it) => it.key !== key));
 
-  // 문항 추가 - AI가 빠뜨린 문항 (위치는 관리자가 검토할 때 잘라요)
-  const addItem = () => setItems([...items, {
-    key: `n${Date.now()}`, itemId: null, no: '', type: 'CHOICE', page: it.page ?? null, region: it.region ?? null,
-    pick: null, answer: null, needsReview: false, reason: null,
-  }]);
+  // 문항 추가 - AI가 빠뜨린 문항, 추가하자마자 위치 잡기 창을 띄움
+  const addItem = () => {
+    // 새 문항을 변수에 먼저 만들어 둠 - 목록에도 넣고, 위치 잡기 창에도 같은 걸 넘기려고
+    const item = {
+      key: `n${Date.now()}`, itemId: null, no: '', type: 'CHOICE', page: null, region: null,
+      pick: null, answer: null, needsReview: false, reason: null,
+    };
+    setItems([...items, item]);
+    setPicking(item);
+  };
 
   // 최종 올리기 - withAnswer: 답 저장하고 / false: 답 없이 (문항 수정은 둘 다 반영)
   const submit = (withAnswer) => {
@@ -449,7 +454,8 @@ function UploadModal({ onClose, onDone }) {
         type: it.type,
         pick: withAnswer ? it.pick : null,
         answer: withAnswer ? it.answer : null,
-        badCrop: !!it.badCrop,                // 잘못 잘림 → 위치 지우고 관리자가 다시
+        page: it.page ?? null,                // 쪽 · 위치 - 직접 잡거나 다시 잡은 것까지 저장
+        region: it.region ?? null,
       })),
     };
     kaxios(token, setToken).post(`/jokbo/confirm/${jokboId}`, body)
@@ -743,7 +749,7 @@ function UploadModal({ onClose, onDone }) {
               </div>
               {err && <p className="cm-small cm-red">{err}</p>}
               <p className="cm-tiny cm-muted">
-                잘린 문제를 누르면 시험지 어디를 잘랐는지 보여요 · 주황색 줄은 AI가 확실하지 않은 문항이에요 · 올린 뒤에는 고칠 수 없어요
+                잘린 문제를 누르면 크게 볼 수 있어요 · 주황색 줄은 AI가 확실하지 않은 문항이에요 · 올린 뒤에는 고칠 수 없어요
               </p>
             </div>
           )}
