@@ -134,6 +134,12 @@ import AdminNoticeEdit from './pages/admin/notice/AdminNoticeEdit';
 import LoginSuccess from './pages/auth/LoginSuccess';
 import AtomLogger from './pages/planner/AtomLogger';
 import FindIdDone from './pages/auth/FindIdDone';
+import { useState, useEffect } from 'react'
+import { resisterServiceWorker, firebaseReqPermission } from '../src/firebaseconfig'
+import { fcmMessageAtom } from './atoms'
+import { useSetAtom } from 'jotai/react'
+
+
 
 /**
  * 라우트 — 정의서 「화면 목록 (front url)」 탭 기준
@@ -141,16 +147,34 @@ import FindIdDone from './pages/auth/FindIdDone';
  * - 관리자는 AdminLayout(왼쪽 메뉴), 마이페이지는 MyPage(왼쪽 메뉴) 안에 끼워 넣음
  * - 고정 경로(/consult/stats 등)는 react-router가 :consultNum보다 먼저 맞춰 줌
  */
+
+
+
 export default function App() {
+
+  const [fcmToken, setFcmToken] = useState(null);
+  const setFcmMessage = useSetAtom(fcmMessageAtom);
+
+  
+  // FCM 서비스워커 등록 → 권한 요청 → 토큰 받아서 Login/LoginSuccess에 props로 넘김
+  useEffect(()=> {
+    resisterServiceWorker();
+    navigator.serviceWorker.ready.then(()=> {
+      firebaseReqPermission(setFcmMessage, setFcmToken)
+    })
+  }, [])  
+
+
+
   return (
     <>
     <AtomLogger/>
     <Routes>
       <Route element={<AuthLayout />}>
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<Login fcmToken={fcmToken} />} />
         <Route path="/findId" element={<FindId />} />
         <Route path="/findId/done" element={<FindIdDone />} />
-        <Route path="/loginSuccess" element={<LoginSuccess />} />
+        <Route path="/loginSuccess" element={<LoginSuccess fcmToken={fcmToken} />} />
         <Route path="/findPassword" element={<FindPassword />} />
         <Route path="/findPassword/reset" element={<FindPasswordReset />} />
         <Route path="/findPassword/done" element={<FindPasswordDone />} />

@@ -13,7 +13,7 @@ import { baseUrl } from "../../config"
 
 
 
-export default function Login() {
+export default function Login({fcmToken}) {
 
   const [id, setId] = useState('')
   const [password, setPassword] = useState('')
@@ -39,6 +39,12 @@ export default function Login() {
           .then(res=> {
             // setToken(res.headers.authorization)  // header => accessToken 저장 // config.jsx의 kaxios에서 매번 이 작업을 자동으로 해주니까 불필요!
             setMember(res.data)  // body => 사용자 정보 저장
+
+            // 로그인 성공 시, FCM 토큰 등록
+            kaxios(res.headers.authorization, setToken)  // 여기선 아직 tokenAtom의 token이 없는 상태라서
+              .post("/member", null, {
+                params: {fcmToken}
+              })
             
             if (res.data.role === "ADMIN") {
               navigate("/admin/dashboard")

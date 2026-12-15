@@ -49,7 +49,6 @@ export default function AdminJokboDetail() {
   //
   const reject = () => {
     if (!rejectReason.trim()) return alert("반려 사유를 입력하세요.");
-    if (!window.confirm("반려 처리하시겠습니까?")) return;
     kaxios(token, setToken).post("/admin/jokboReject", null, {
       params: {jokboId, rejectReason}
     }).then(res=> {
@@ -63,7 +62,6 @@ export default function AdminJokboDetail() {
   }
 
   const approve = () => {
-    if (!window.confirm(`포인트 ${point}P를 적립하고 승인하시겠습니까?`)) return;
     kaxios(token, setToken).post("/admin/jokboApprove", null, {
       params: {jokboId, point}
     }).then(res=> {
