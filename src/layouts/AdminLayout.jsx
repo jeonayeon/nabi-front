@@ -22,7 +22,6 @@ const SECTION = {
   '/admin/school/list': ['/admin/school', '/admin/jokbo'],
   '/admin/problemDb/list': ['/admin/problemDb'],
   '/admin/notice/list': ['/admin/notice'],
-  '/admin/notifications/list': ['/admin/notifications'],
   '/admin/inquiries/list': ['/admin/inquiries'],
   '/admin/reports/list': ['/admin/reports'],
   '/admin/aiUsage/usage': ['/admin/aiUsage'],
@@ -67,7 +66,6 @@ export default function AdminLayout() {
       <Link to="/admin/school/list" className={linkCls('/admin/school/list')}>학교·족보 관리</Link>
       <Link to="/admin/problemDb/list" className={linkCls('/admin/problemDb/list')}>문제 DB 관리</Link>
       <Link to="/admin/notice/list" className={linkCls('/admin/notice/list')}>공지사항 관리</Link>
-      <Link to="/admin/notifications/list" className={linkCls('/admin/notifications/list')}>알림 관리</Link>
       <div className="cm-grp">고객 지원</div>
       <Link to="/admin/inquiries/list" className={linkCls('/admin/inquiries/list')}>문의 관리</Link>
       <Link to="/admin/reports/list" className={linkCls('/admin/reports/list')}>오류 신고 관리</Link>

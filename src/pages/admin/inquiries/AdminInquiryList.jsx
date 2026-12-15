@@ -21,7 +21,7 @@ export default function AdminInquiryList() {
 
   const [inquiryList, setInquiryList] = useState([])
 
-  const { page, setPage, allPage, pageBtn, applyPageInfo } = usePagination()
+  const { page, setPage, allPage, pageBtn, applyPageInfo, totalCount } = usePagination()
 
   const navigate = useNavigate()
 
@@ -43,7 +43,7 @@ export default function AdminInquiryList() {
 
   useEffect(()=> {
     submit()
-  }, [])
+  }, [page])
 
 
 
@@ -55,7 +55,7 @@ export default function AdminInquiryList() {
   };
 
 
-
+  const categoryLabel = (v) => ({ ACCOUNT: '계정', PAYMENT: '결제', SERVICE: '서비스', BUG: '오류', OTHER: '기타' }[v] || v || '-');
 
 
 
@@ -84,14 +84,14 @@ export default function AdminInquiryList() {
         <div className="cm-stat-box">
           <div className="cm-muted">접수</div>
           <div className="cm-number">
-            <span className="cm-hilite">{inquiryList.filter(i => i.status==='WAIT').length}건</span>
+            <span className="cm-hilite">{inquiryList.filter(i => i.status==='PENDING').length}건</span>
           </div>
         </div>
 
         <div className="cm-stat-box">
-          <div className="cm-muted">처리 완료</div>
+          <div className="cm-muted">답변 완료</div>
           <div className="cm-number">
-            <span className="cm-hilite">{inquiryList.filter(i => i.status==='DONE').length}건</span>
+            <span className="cm-hilite">{inquiryList.filter(i => i.status==='ANSWERED').length}건</span>
           </div>
         </div>
       </div>
@@ -101,7 +101,7 @@ export default function AdminInquiryList() {
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: "14px" }}>
           <div className="cm-section-title" style={{ margin: "0" }}>문의 목록</div>
-          <span className="cm-badge">전체 {inquiryList.length}건</span>
+          <span className="cm-badge">전체 {totalCount}건</span>
         </div>
 
 
@@ -110,6 +110,7 @@ export default function AdminInquiryList() {
           <tbody>
             <tr>
               <th>접수번호·제목</th>
+              <th>문의 유형</th>
               <th>작성자</th>
               <th>접수일</th>
               <th>처리 상태</th>
@@ -122,14 +123,15 @@ export default function AdminInquiryList() {
                     <span className="cm-small-link" onClick={() => navigate(`/admin/inquiries/detail?inquiryId=${inquiry.inquiryId}`)}>{inquiry.title}</span>
                   </div>
                 </td>
+                <td>{categoryLabel(inquiry.category)}</td>
                 <td>{inquiry.memberName}</td>
                 <td>{fmtDate(inquiry.createdAt)}</td>
                 <td>
-                  {inquiry.status == 'WAIT' && (
-                    <span className="cm-badge">접수</span>
+                  {inquiry.status === 'PENDING' && (
+                    <span className="cm-badge cm-badge-soft">접수</span>
                   )}
-                  {inquiry.status == 'DONE' && (
-                    <span className="cm-badge cm-badge-good">처리 완료</span>
+                  {inquiry.status === 'ANSWERED' && (
+                    <span className="cm-badge cm-badge-good">답변 완료</span>
                   )}
                 </td>
               </tr>

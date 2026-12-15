@@ -121,8 +121,6 @@ import AdminReportList from './pages/admin/reports/AdminReportList';
 import AdminReportDetail from './pages/admin/reports/AdminReportDetail';
 import AdminAiUsage from './pages/admin/aiUsage/AdminAiUsage';
 import AdminAiErrors from './pages/admin/aiUsage/AdminAiErrors';
-import AdminAiGradingCases from './pages/admin/aiUsage/AdminAiGradingCases';
-import AdminAiStatus from './pages/admin/aiUsage/AdminAiStatus';
 import AdminMemberDetail from './pages/admin/members/AdminMemberDetail';
 import AdminRefundDetail from './pages/admin/billing/AdminRefundDetail';
 import AdminPointProducts from './pages/admin/points/AdminPointProducts';
@@ -130,16 +128,18 @@ import AdminPointExchanges from './pages/admin/points/AdminPointExchanges';
 import AdminSchoolDetail from './pages/admin/school/AdminSchoolDetail';
 import AdminSchoolModify from './pages/admin/school/AdminSchoolModify';
 import AdminJokboDetail from './pages/admin/jokbo/AdminJokboDetail';
-import AdminJokboApprove from './pages/admin/jokbo/AdminJokboApprove';
 import AdminProblemDetail from './pages/admin/problemDb/AdminProblemDetail';
 import AdminNoticeDetail from './pages/admin/notice/AdminNoticeDetail';
 import AdminNoticeEdit from './pages/admin/notice/AdminNoticeEdit';
-import AdminNotificationList from './pages/admin/notifications/AdminNotificationList';
-import AdminNotificationWrite from './pages/admin/notifications/AdminNotificationWrite';
-import AdminNotificationDetail from './pages/admin/notifications/AdminNotificationDetail';
 import LoginSuccess from './pages/auth/LoginSuccess';
 import AtomLogger from './pages/planner/AtomLogger';
 import FindIdDone from './pages/auth/FindIdDone';
+import { useState, useEffect } from 'react'
+import { resisterServiceWorker, firebaseReqPermission } from '../src/firebaseconfig'
+import { fcmMessageAtom } from './atoms'
+import { useSetAtom } from 'jotai/react'
+
+
 
 /**
  * 라우트 — 정의서 「화면 목록 (front url)」 탭 기준
@@ -147,16 +147,34 @@ import FindIdDone from './pages/auth/FindIdDone';
  * - 관리자는 AdminLayout(왼쪽 메뉴), 마이페이지는 MyPage(왼쪽 메뉴) 안에 끼워 넣음
  * - 고정 경로(/consult/stats 등)는 react-router가 :consultNum보다 먼저 맞춰 줌
  */
+
+
+
 export default function App() {
+
+  const [fcmToken, setFcmToken] = useState(null);
+  const setFcmMessage = useSetAtom(fcmMessageAtom);
+
+  
+  // FCM 서비스워커 등록 → 권한 요청 → 토큰 받아서 Login/LoginSuccess에 props로 넘김
+  useEffect(()=> {
+    resisterServiceWorker();
+    navigator.serviceWorker.ready.then(()=> {
+      firebaseReqPermission(setFcmMessage, setFcmToken)
+    })
+  }, [])  
+
+
+
   return (
     <>
     <AtomLogger/>
     <Routes>
       <Route element={<AuthLayout />}>
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<Login fcmToken={fcmToken} />} />
         <Route path="/findId" element={<FindId />} />
         <Route path="/findId/done" element={<FindIdDone />} />
-        <Route path="/loginSuccess" element={<LoginSuccess />} />
+        <Route path="/loginSuccess" element={<LoginSuccess fcmToken={fcmToken} />} />
         <Route path="/findPassword" element={<FindPassword />} />
         <Route path="/findPassword/reset" element={<FindPasswordReset />} />
         <Route path="/findPassword/done" element={<FindPasswordDone />} />
@@ -289,8 +307,6 @@ export default function App() {
           <Route path="reports/detail" element={<AdminReportDetail />} />
           <Route path="aiUsage/usage" element={<AdminAiUsage />} />
           <Route path="aiUsage/errors" element={<AdminAiErrors />} />
-          <Route path="aiUsage/gradingCases" element={<AdminAiGradingCases />} />
-          <Route path="aiUsage/status" element={<AdminAiStatus />} />
           <Route path="members/member" element={<AdminMemberDetail />} />
           <Route path="billing/refunds/detail" element={<AdminRefundDetail />} />
           <Route path="points/products" element={<AdminPointProducts />} />
@@ -298,13 +314,9 @@ export default function App() {
           <Route path="school/detail" element={<AdminSchoolDetail />} />
           <Route path="school/detail/modify" element={<AdminSchoolModify />} />
           <Route path="jokbo/detail" element={<AdminJokboDetail />} />
-          <Route path="jokbo/approve" element={<AdminJokboApprove />} />
           <Route path="problemDb/problem" element={<AdminProblemDetail />} />
           <Route path="notice/detail" element={<AdminNoticeDetail />} />
           <Route path="notice/edit" element={<AdminNoticeEdit />} />
-          <Route path="notifications/list" element={<AdminNotificationList />} />
-          <Route path="notifications/write" element={<AdminNotificationWrite />} />
-          <Route path="notifications/detail" element={<AdminNotificationDetail />} />
         </Route>
     </Routes>
     </>

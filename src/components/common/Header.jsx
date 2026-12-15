@@ -1,8 +1,8 @@
 import { baseUrl, kaxios } from '../../config';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useAtomValue, useSetAtom } from 'jotai'
-import { tokenAtom } from '../../atoms';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai'
+import { fcmMessageAtom, tokenAtom } from '../../atoms';
 import { memberAtom } from '../../atoms';
 
 
@@ -24,7 +24,57 @@ const NAV_MATCH = {
   consult: ['/consult'],
 };
 
+/* ── category → 프론트 그룹 ── */
+const CATEGORY_GROUP = {
+  PLAN: 'study',
+  AI: 'study',
+  JOKBO: 'study',
+  CONSULT: 'study',
+  PAYMENT: 'payment',
+  REPORT: 'inquiry',
+  CERT: 'inquiry',
+  NOTICE: 'notice',
+  SYSTEM: 'notice',
+};
 
+/* ── 그룹별 아이콘 ── */
+function NotiIcon({ group }) {
+  const base = { fill: 'none', height: 18, width: 18, stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', strokeWidth: 1.8, viewBox: '0 0 24 24' };
+
+  if (group === 'study') {
+    return (
+      <svg aria-hidden="true" {...base}>
+        <circle className="cm-i-fill" cx="12" cy="12" r="8.5" />
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7.5V12l3 2" />
+      </svg>
+    );
+  }
+  if (group === 'payment') {
+    return (
+      <svg aria-hidden="true" {...base}>
+        <rect className="cm-i-fill" height="3" width="18" x="3" y="9" />
+        <rect height="14" rx="2" width="18" x="3" y="5" />
+        <path d="M3 9h18M3 12h18M7 16h4" />
+      </svg>
+    );
+  }
+  if (group === 'inquiry') {
+    return (
+      <svg aria-hidden="true" {...base}>
+        <rect className="cm-i-fill" height="13" rx="2" width="18" x="3" y="5.5" />
+        <rect height="13" rx="2" width="18" x="3" y="5.5" />
+        <path d="M3.5 7l8.5 6 8.5-6" />
+      </svg>
+    );
+  }
+  return (
+    <svg aria-hidden="true" {...base}>
+      <path className="cm-i-fill" d="M4 10v4h3l8 4V6l-8 4z" />
+      <path d="M4 10v4h3l8 4V6l-8 4zM7 14l1 5h3l-1-4M18 9a3 3 0 0 1 0 6" />
+    </svg>
+  );
+}
 
 
 
@@ -33,7 +83,7 @@ const NAV_MATCH = {
 export default function Header({ guest = false }) {
 
   const { pathname } = useLocation();
-  const [notifOpen, setNotifOpen] = useState(false);
+
   const navCls = (key) => 'cm-navitem' + (NAV_MATCH[key].some((p) => pathname.startsWith(p)) ? ' cm-on' : '');
   const navigate = useNavigate();
 
@@ -60,6 +110,76 @@ export default function Header({ guest = false }) {
         navigate('/consult/setup'); // 실패해도 상담 화면은 들어갈 수 있게
       });
   };
+
+
+
+  // 알림
+  const [fcmMessage, setFcmMessage] = useAtom(fcmMessageAtom)
+  const [fcmNoticeList, setFcmNoticeList] = useState([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [notifOpen, setNotifOpen] = useState(false);
+
+  //   1) 처음 화면 열릴 때, 읽지 않은 알림 목록 + 개수 가져오기
+  const getFcmNoticeList = () => {
+    kaxios(accessToken, setToken).post("/member/fcmNoticeList")
+        .then(res=> {
+          setFcmNoticeList(res.data)
+          setUnreadCount(res.data.length)
+        }).catch(err=> {
+          console.log(err)
+        })
+  }
+
+  useEffect(()=> {
+    if (isLogin) getFcmNoticeList()
+  }, [])
+
+  /* 5개까지만 보여주고 나머지는 더보기 */
+  const [showAll, setShowAll] = useState(false)
+  const showFive = showAll ? fcmNoticeList : fcmNoticeList.slice(0, 5)
+
+
+
+  //   2) 종 아이콘 클릭할 때, 모달 열고 읽지 않은 알림 목록 가져오기
+  const fcmNoticeClick = () => {
+    if (unreadCount === 0) return
+    if (!notifOpen) getFcmNoticeList()
+    setNotifOpen(!notifOpen)
+  }
+
+
+  //   3) 새 알림이 실시간으로 올 때
+  useEffect(()=> {
+    if (fcmMessage) {
+      setUnreadCount(unreadCount+1)
+      setFcmMessage(null)
+    }
+  }, [fcmMessage])
+
+
+  //   4) 알림 목록에서 확인하고 클릭할 때
+  const confirm = (fcmNotice) => {
+    kaxios(accessToken, setToken).post("/member/fcmNoticeConfirm", null, {
+      params: {notiId : fcmNotice.notiId}
+    }).then(res=> {
+      if (res.data === true) {
+        setFcmNoticeList(fcmNoticeList.filter(f=> f.notiId != fcmNotice.notiId))
+        setUnreadCount(prev => prev - 1)
+        if (fcmNotice.linkUrl) navigate(fcmNotice.linkUrl)
+      }
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+
+  const fmtDate = (str) => {
+  if (!str) return '';
+  const d = new Date(str);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
 
 
   return (
@@ -231,126 +351,62 @@ export default function Header({ guest = false }) {
 
 
         {/* 4. 알림 */}
-        {/* <div aria-label="알림" className="cm-bell" onClick={() => setNotifOpen((v) => !v)}>
+        <div aria-label="알림" className="cm-bell" onClick={fcmNoticeClick}>
           <svg aria-hidden="true" fill="none" height="17" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" viewBox="0 0 24 24" width="17">
             <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
             <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
           </svg>
-          {HEADER_INFO.unreadCnt > 0 && <div className="cm-dot" style={{ display: "flex" }}>{HEADER_INFO.unreadCnt}</div>}
+          {unreadCount > 0 && <div className="cm-dot" style={{ display: "flex" }}>{unreadCount}</div>}
           {notifOpen && (
-          <div className="cm-dropdown" onClick={(e) => e.stopPropagation()} style={{ display: "block", left: "50%", right: "auto", transform: "translateX(-50%)" }}>
-            <div className="cm-dropdown-inner" id="cm-notif-inner" style={{ width: "340px" }}>
-              <div className="nt-head">
-                <b>알림</b>
-                <span className="nt-unread">
-                  안 읽은 알림{' '}
-                  <b>{HEADER_INFO.unreadCnt}</b>
-                </span>
-                <button className="nt-allread">모두 읽음</button>
-              </div>
-              <div className="nt-list">
-                <button className="nt-li" type="button">
-                  <span className="cm-line-item">
-                    <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="18">
-                      <circle className="cm-i-fill" cx="12" cy="12" r="8.5" />
-                      <circle cx="12" cy="12" r="8.5" />
-                      <path d="M12 7.5V12l3 2" />
-                    </svg>
+            <div className="cm-dropdown" onClick={(e) => e.stopPropagation()} style={{ display: "block", left: "50%", right: "auto", transform: "translateX(-50%)" }}>
+              <div className="cm-dropdown-inner" id="cm-notif-inner" style={{ width: "340px" }}>
+                <div className="nt-head">
+                  <b>알림</b>
+                  <span className="nt-unread">
+                    안 읽은 알림{' '}
+                    <b>{unreadCount}</b>
                   </span>
-                  {' '}
-                  <span className="nt-body">
-                    <span className="nt-top">
-                      <b className="nt-title">오늘의 할 일 알림</b>
-                      <span className="nt-time">10분 전</span>
-                    </span>
-                    <span className="nt-sub">수학 '이차함수 그래프 개념+점검' 40분이 아직 남았어요</span>
-                  </span>
-                  {' '}
-                  <span className="nt-dot"></span>
-                </button>
-                <button className="nt-li" type="button">
-                  <span className="cm-line-item">
-                    <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="18">
-                      <rect className="cm-i-fill" height="5" rx="1" width="18" x="3" y="5" />
-                      <rect height="16" rx="2" width="18" x="3" y="5" />
-                      <path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2" />
-                    </svg>
-                  </span>
-                  {' '}
-                  <span className="nt-body">
-                    <span className="nt-top">
-                      <b className="nt-title">내신 플랜 주간 점검</b>
-                      <span className="nt-time">2일 전</span>
-                    </span>
-                    <span className="nt-sub">11/16(월) 점검을 아직 안 했어요. 지난주 결과로 이번 주 할 일을 맞춰 보세요</span>
-                  </span>
-                  {' '}
-                  <span className="nt-dot"></span>
-                </button>
-                <button className="nt-li" type="button">
-                  <span className="cm-line-item">
-                    <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="18">
-                      <rect className="cm-i-fill" height="5" rx="1" width="18" x="3" y="5" />
-                      <rect height="16" rx="2" width="18" x="3" y="5" />
-                      <path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2" />
-                    </svg>
-                  </span>
-                  {' '}
-                  <span className="nt-body">
-                    <span className="nt-top">
-                      <b className="nt-title">정시 플랜 주간 점검</b>
-                      <span className="nt-time">2일 전</span>
-                    </span>
-                    <span className="nt-sub">11/16(월) 점검을 아직 안 했어요. 지난주 결과로 이번 주 할 일을 맞춰 보세요</span>
-                  </span>
-                  {' '}
-                  <span className="nt-dot"></span>
-                </button>
-                <button className="nt-li" type="button">
-                  <span className="cm-line-item">
-                    <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="18">
-                      <path className="cm-i-fill" d="M4 5h16v11H9l-5 4z" />
-                      <path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5" />
-                    </svg>
-                  </span>
-                  {' '}
-                  <span className="nt-body">
-                    <span className="nt-top">
-                      <b className="nt-title">AI 입시 컨설팅 답변 도착</b>
-                      <span className="nt-time">3시간 전</span>
-                    </span>
-                    <span className="nt-sub">최근 모의고사 추이 질문에 대한 답변이 도착했어요</span>
-                  </span>
-                  {' '}
-                  <span className="nt-dot"></span>
-                </button>
-                <button className="nt-li cm-read" type="button">
-                  <span className="cm-line-item">
-                    <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="18">
-                      <rect className="cm-i-fill" height="5" rx="1" width="14" x="5" y="4" />
-                      <rect height="17" rx="2" width="14" x="5" y="4" />
-                      <path d="M9 2.5h6v3H9zM8.5 12.5h7M8.5 16h4.5" />
-                    </svg>
-                  </span>
-                  {' '}
-                  <span className="nt-body">
-                    <span className="nt-top">
-                      <b className="nt-title">족보 승인 완료</b>
-                      <span className="nt-time">어제</span>
-                    </span>
-                    <span className="nt-sub">업로드한 '2학기 중간고사 수학' 족보가 승인됐어요</span>
-                  </span>
-                  {' '}
-                  <span className="nt-dot"></span>
-                </button>
-              </div>
-              <div className="nt-foot">
-                <span className="cm-small-link" onClick={() => navigate('/mypage/notiList')}>전체 보기 →</span>
+                </div>
+                <div className="nt-list">
+                  {showFive.map(fcmNotice => {
+                    const group = CATEGORY_GROUP[fcmNotice.category] || 'notice';
+                    return (
+                      <button className="nt-li" type="button" key={fcmNotice.notiId} onClick={() => confirm(fcmNotice)}>
+                        <span className="cm-line-item">
+                          <NotiIcon group={group} />
+                        </span>
+                        {' '}
+                        <span className="nt-body">
+                          <span className="nt-top">
+                            <b className="nt-title">{fcmNotice.title}</b>
+                            <span className="nt-time">{fmtDate(fcmNotice.createdAt)}</span>
+                          </span>
+                          <span className="nt-sub">{fcmNotice.content}</span>
+                        </span>
+                        {' '}
+                        <span className="nt-dot" onClick={(e) => { e.stopPropagation(); confirm(fcmNotice); }}></span>
+                      </button>
+                    );
+                  })}
+
+                  {/* 더보기 버튼 */}
+                  {fcmNoticeList.length > 5 && (
+                    <button
+                      className="cm-btn cm-sm cm-ghost"
+                      style={{ width: '100%', marginTop: 8 }}
+                      type="button"
+                      onClick={() => setShowAll(prev => !prev)}
+                    >
+                      {showAll ? '접기 ▲' : `더보기 (${fcmNoticeList.length - 5}) ▼`}
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
           )}
-        </div> */}
+        </div>
+
+
 
 
         {/* 5. 프리미엄 여부
@@ -363,7 +419,7 @@ export default function Header({ guest = false }) {
         <div className="cm-mypage" style={{ cursor: "pointer" }} onClick={() => navigate('/mypage/profile')}>
           <img src={member?.profileImg ? `${baseUrl}/image/pupload?filename=${member?.profileImg}`
                                       : "/person.svg"}
-              className="cm-avatar" id="cm-head-avatar"                  
+              className="cm-avatar" id="cm-head-avatar"
               width="35px" style={{ borderRadius: "50%", objectFit: "cover" }} />
           {' '}
           <span>{member?.name}</span>

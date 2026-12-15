@@ -24,6 +24,11 @@ export const joinFormAtom = atom({
     profile: null
 })
 
+export const fcmMessageAtom = atom(null);
+
+export const fcmTokenAtom = atom(null);
+
+
 export const naesinMake1Atom = atomWithStorage(
     'naesinMake1',
     null,

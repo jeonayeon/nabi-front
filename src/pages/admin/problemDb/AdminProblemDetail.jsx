@@ -1,27 +1,99 @@
-import { useNavigate } from 'react-router-dom';
+import { useAtom } from 'jotai';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { tokenAtom } from '../../../atoms';
+import { kaxios } from '../../../config';
+import { useState, useEffect } from 'react';
+
+
 
 /**
  * 문제 상세 (승인·거절)
  * URL: /admin/problemDb/problem
- * 정의서: 정회_관리자 탭 (알림은 정회_알림 탭)
- * 프로토타입에 따로 그려진 화면이 없어서 다른 관리자 화면과 같은 모양으로 만든 기본 틀이에요.
  */
 
-/* ---------- 더미 데이터 ---------- */
-const TAB_LIST = [
-  { on: true, tab: "문제 검수", to: "/admin/problemDb/list" },
-  { on: false, tab: "레벨테스트 문제 등록", to: "/admin/problemDb/levelTest" },
-];
-const CHOICE_LIST = [
-  { text: 'live', answer: false },
-  { text: 'lived', answer: false },
-  { text: 'have lived', answer: true },
-  { text: 'am living', answer: false },
-  { text: 'will live', answer: false },
-];
 
 export default function AdminProblemDetail() {
+
+  const [searchParams] = useSearchParams()
+  const questionId = searchParams.get('questionId')
+
+  const [question, setQuestion] = useState(null)
+
+  const [rejectReason, setRejectReason] = useState('')
+
+  const [token, setToken] = useAtom(tokenAtom)
+
   const navigate = useNavigate();
+
+
+  //
+  const submit = () => {
+    kaxios(token, setToken).post("/admin/questionDetail", null, {
+      params: {questionId}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      setQuestion(data)
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+  useEffect(()=> {
+    submit()
+  }, [])
+
+
+
+  // 날짜 예쁘게
+  const fmtDate = (str) => {
+  if (!str) return '';
+  const d = new Date(str);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  // 영문 -> 한글 변환
+  const typeLabel = (v) => ({ MULTIPLE_CHOICE: '객관식', SHORT_ANSWER: '단답형', ESSAY: '서술형' }[v] || v);
+  const sourceLabel = (v) => ({ TEACHER: '교사 출제', AI: 'AI 생성', STUDENT: '학생 업로드' }[v] || v);
+  const statusLabel = (v) => ({ PENDING: '검수 대기', APPROVE: '승인', REJECT: '반려' }[v] || v);
+  const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVE: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
+
+  if (!question) return null;  // 데이터 오기 전엔 빈 화면
+
+
+  //
+  const reject = () => {
+    if (!rejectReason.trim()) { alert("반려 사유를 입력하세요"); return; }
+    if (!window.confirm("이 문제를 반려할까요?")) return;
+    kaxios(token, setToken).post("/admin/questionReject", null, {
+      params: {questionId, rejectReason}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      alert("반려 완료");
+      submit()
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+  const approve = () => {
+    if (!window.confirm("이 문제를 승인할까요?")) return;
+    kaxios(token, setToken).post("/admin/questionApprove", null, {
+      params: {questionId}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      alert("승인 완료");
+      submit()
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+
+
   return (
     <>
       <div className="cm-pagehead">
@@ -40,54 +112,158 @@ export default function AdminProblemDetail() {
           <p>AI가 만든 문제와 학생이 올린 문제를 검수하고 레벨테스트 문제를 등록합니다.</p>
         </div>
       </div>
-      <div className="cm-tabbar">
-        {TAB_LIST.map((it, i) => (
-          <div key={i} className={`cm-tab${it.on ? ' cm-on' : ''}`} onClick={() => it.to && navigate(it.to)}>{it.tab}</div>
-        ))}
-      </div>
+
+
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: '16px' }}>
           <div className="cm-section-title" style={{ margin: 0 }}>문제 상세</div>
           <span className="cm-small-link" onClick={() => navigate('/admin/problemDb/list')}>목록으로</span>
         </div>
-        <table>
+
+
+        <table style={{ width: '100%', borderSpacing: '0 2px' }}>
           <tbody>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>문제 ID</td>
-              <td>Q-1032</td>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>문제 ID</td>
+              <td style={{ padding: '12px 28px' }}>Q-{question.questionId}</td>
             </tr>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>과목 · 단원</td>
-              <td>영어 · 현재완료 시제</td>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>과목 · 단원</td>
+              <td style={{ padding: '12px 28px' }}>{question.subjectName} · {question.unitName}</td>
             </tr>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>유형</td>
-              <td>빈칸 추론 · 객관식</td>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>상태</td>
+              <td style={{ padding: '12px 28px' }}>
+                <span className={`cm-badge ${statusClass(question.reviewStatus)}`}>{statusLabel(question.reviewStatus)}</span>
+              </td>
             </tr>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>출처</td>
-              <td>AI 생성 (유사 문제)</td>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>유형</td>
+              <td style={{ padding: '12px 28px' }}>{typeLabel(question.questionType)}</td>
             </tr>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>난이도</td>
-              <td>중</td>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>출처</td>
+              <td style={{ padding: '12px 28px' }}>{sourceLabel(question.sourceType)}</td>
             </tr>
+            <tr>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>난이도</td>
+              <td style={{ padding: '12px 28px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  {[1,2,3,4,5].map(n => (
+                    <span key={n} style={{
+                      width: '28px', height: '5px', borderRadius: '3px',
+                      background: n <= question.difficulty ? '#222' : '#e0e0e0'
+                    }} />
+                  ))}
+                  <span style={{ marginLeft: '8px', fontSize: '13px', color: 'var(--muted)' }}>
+                    {question.difficulty}/5
+                  </span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>등록일</td>
+              <td style={{ padding: '12px 28px' }}>{fmtDate(question.createdAt)}</td>
+            </tr>
+            {question.reviewedAt && (
+              <tr>
+                <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>검수일</td>
+                <td style={{ padding: '12px 28px' }}>{fmtDate(question.reviewedAt)}</td>
+              </tr>
+            )}
           </tbody>
         </table>
+
+        {/* 반려 사유 */}
+        {question.reviewStatus === 'REJECT' && question.rejectReason && (
+          <div className="cm-card" style={{ background: '#fff0f0', border: '1px solid #ffcdd2', marginTop: '14px' }}>
+            <div className="cm-section-title" style={{ fontSize: '13px', margin: '0 0 6px 0', color: '#c62828' }}>반려 사유</div>
+            <div style={{ color: '#c62828' }}>{question.rejectReason}</div>
+          </div>
+        )}
+
+
+        {/* 지문 */}
+        {question.passage && (
+          <div className="cm-card" style={{ background: 'var(--info-bg)', border: 'none', marginTop: '14px' }}>
+            <div className="cm-section-title" style={{ fontSize: '13px', margin: '0 0 6px 0' }}>지문</div>
+            <div className="cm-muted" style={{ whiteSpace: 'pre-wrap' }}>{question.passage}</div>
+          </div>
+        )}
+
+
+        {/* 문제 */}
         <div className="cm-card" style={{ background: 'var(--info-bg)', border: 'none', marginTop: '14px' }}>
-          <b>다음 빈칸에 들어갈 말로 가장 알맞은 것은?</b>
-          <div className="cm-muted" style={{ marginTop: '6px' }}>I ____ in Seoul since 2020.</div>
-          <ol style={{ margin: '10px 0 0 18px' }}>
-            {CHOICE_LIST.map((it, i) => (
-              <li key={i} style={{ fontWeight: it.answer ? 700 : 400 }}>{it.text}{it.answer ? ' (정답)' : ''}</li>
+          <b>{question.title}</b>
+          <div className="cm-muted" style={{ marginTop: '6px', whiteSpace: 'pre-wrap' }}>
+            {question?.questionText}
+          </div>
+        </div>
+
+
+        {/* 선택지 */}
+        {question.choices && (
+          <div style={{ marginTop: '14px' }}>
+            <div className="cm-section-title" style={{ fontSize: '13px', marginBottom: '8px' }}>선택지</div>
+            {JSON.parse(question.choices).map((choice, i) => (
+              <div key={i} style={{
+                padding: '10px 14px',
+                marginBottom: '6px',
+                borderRadius: '6px',
+                border: choice === question.correctAnswer
+                  ? '1.5px solid #222'
+                  : '1px solid #e0e0e0',
+                fontWeight: choice === question.correctAnswer ? 600 : 400,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center'
+              }}>
+                <span>{'①②③④⑤'[i]} {choice}</span>
+                {choice === question.correctAnswer && (
+                  <span style={{ fontSize: '12px', fontWeight: 600 }}>정답</span>
+                )}
+              </div>
             ))}
-          </ol>
-        </div>
-        <textarea className="cm-input" placeholder="거절할 때 사유를 입력하세요" rows="3" style={{ marginTop: '14px' }} />
-        <div className="cm-flex-between" style={{ marginTop: '12px' }}>
-          <button className="cm-btn cm-sm">거절</button>
-          <button className="cm-btn cm-primary">승인</button>
-        </div>
+          </div>
+        )}
+
+
+        {/* 해설 */}
+        {question.explanation && (
+          <div className="cm-card" style={{ background: 'var(--info-bg)', border: 'none', marginTop: '14px' }}>
+            <div className="cm-section-title" style={{ fontSize: '13px', margin: '0 0 6px 0' }}>해설</div>
+            <div className="cm-muted" style={{ whiteSpace: 'pre-wrap' }}>{question.explanation}</div>
+          </div>
+        )}
+
+
+        {/* 힌트 */}
+        {(question.hint1 || question.hint2 || question.hint3) && (
+          <div className="cm-card" style={{ background: 'var(--info-bg)', border: 'none', marginTop: '14px' }}>
+            <div className="cm-section-title" style={{ fontSize: '13px', margin: '0 0 6px 0' }}>힌트</div>
+            <div className="cm-muted">
+              {question.hint1 && <div>1. {question.hint1}</div>}
+              {question.hint2 && <div>2. {question.hint2}</div>}
+              {question.hint3 && <div>3. {question.hint3}</div>}
+            </div>
+          </div>
+        )}
+
+
+        {/* 승인/반려 */}
+        {question.reviewStatus === 'PENDING' && (
+          <>
+            <textarea className="cm-input" placeholder="반려 사유를 입력하세요" rows="3" style={{ marginTop: '14px' }} onChange={(e)=>setRejectReason(e.target.value)} />
+
+            <div className="cm-flex-between" style={{ marginTop: '12px' }}>
+              <button className="cm-btn cm-sm" onClick={reject}>반려</button>
+              <button className="cm-btn cm-primary" onClick={approve}>승인</button>
+            </div>
+          </>
+          )
+        }
+
+
       </div>
     </>
   );

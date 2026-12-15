@@ -1,20 +1,97 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { kaxios } from '../../../config';
+import { useAtom } from 'jotai';
+import { tokenAtom } from '../../../atoms';
 
 /**
- * 족보 관리 상세
+ * 족보 상세 + 승인/반려 처리
  * URL: /admin/jokbo/detail
- * 정의서: 정회_관리자 탭 (알림은 정회_알림 탭)
- * 프로토타입에 따로 그려진 화면이 없어서 다른 관리자 화면과 같은 모양으로 만든 기본 틀이에요.
  */
 
-/* ---------- 더미 데이터 ---------- */
-const TAB_LIST = [
-  { on: false, tab: "학교 목록", to: "/admin/school/list" },
-  { on: true, tab: "족보 관리", to: "/admin/jokbo/list" },
-];
+
+
 
 export default function AdminJokboDetail() {
-  const navigate = useNavigate();
+
+  const [searchParams] = useSearchParams();
+  const jokboId = searchParams.get('jokboId');
+
+  const [token, setToken] = useAtom(tokenAtom)
+
+  const [jokbo, setJokbo] = useState(null)
+  const [rejectReason, setRejectReason] = useState('')
+  const [point, setPoint] = useState(50)
+
+  const navigate = useNavigate()
+
+
+
+
+  //
+  const submit = () => {
+    kaxios(token, setToken).post("/admin/jokboDetail", null, {
+      params: {jokboId}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      setJokbo(data)
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+  useEffect(()=> {
+    submit()
+  }, [])
+
+
+  //
+  const reject = () => {
+    if (!rejectReason.trim()) return alert("반려 사유를 입력하세요.");
+    kaxios(token, setToken).post("/admin/jokboReject", null, {
+      params: {jokboId, rejectReason}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      alert("반려 처리 완료");
+      submit()
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+  const approve = () => {
+    kaxios(token, setToken).post("/admin/jokboApprove", null, {
+      params: {jokboId, point}
+    }).then(res=> {
+      return res.data
+    }).then(data=> {
+      alert("승인 완료");
+      submit()
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+
+
+  // 날짜 예쁘게
+  const fmtDate = (str) => {
+  if (!str) return '';
+  const d = new Date(str);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  if (!jokbo) return null;   // 데이터 오기 전엔 빈 화면
+
+
+const statusLabel = (v) => ({ PENDING: '대기', APPROVED: '승인', REJECT: '반려' }[v] || v);
+const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
+
+
+
   return (
     <>
       <div className="cm-pagehead">
@@ -30,63 +107,123 @@ export default function AdminJokboDetail() {
               학교·족보 관리
             </h1>
           </div>
-          <p>학교 정보와 학생들이 올린 족보를 관리합니다.</p>
+          <p>서비스에 등록된 학교를 조회·등록·수정하고, 공공데이터와 동기화합니다.</p>
         </div>
       </div>
+
+
       <div className="cm-tabbar">
-        {TAB_LIST.map((it, i) => (
-          <div key={i} className={`cm-tab${it.on ? ' cm-on' : ''}`} onClick={() => it.to && navigate(it.to)}>{it.tab}</div>
-        ))}
+        <div className="cm-tab" onClick={() => navigate('/admin/school/list')}>학교 목록</div>
+        <div className="cm-tab cm-on" onClick={() => navigate('/admin/jokbo/list')}>족보 관리</div>
       </div>
+
+
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: '16px' }}>
           <div className="cm-section-title" style={{ margin: 0 }}>족보 상세</div>
           <span className="cm-small-link" onClick={() => navigate('/admin/jokbo/list')}>목록으로</span>
         </div>
-        <table>
+
+        <table style={{ width: '100%', borderSpacing: '0 2px' }}>
           <tbody>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>파일</td>
-              <td>2026_1학기_국어_중간.pdf</td>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>상태</td>
+              <td style={{ padding: '12px 28px' }}>
+                <span className={`cm-badge ${statusClass(jokbo.status)}`}>{statusLabel(jokbo.status)}</span>
+              </td>
             </tr>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>학교</td>
-              <td>○○고등학교</td>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>학교</td>
+              <td style={{ padding: '12px 28px' }}>{jokbo.schoolName}</td>
             </tr>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>시험</td>
-              <td>2026 1학기 중간고사 · 국어 · 고1</td>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>시험 정보</td>
+              <td style={{ padding: '12px 28px' }}>{jokbo.year}년 {jokbo.semester}학기 {jokbo.examType}고사 · {jokbo.subject} · {jokbo.grade}학년</td>
             </tr>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>올린 회원</td>
-              <td>김지우</td>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>파일명</td>
+              <td style={{ padding: '12px 28px' }}>{jokbo.fileName}</td>
             </tr>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>장수</td>
-              <td>6장</td>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>페이지 수</td>
+              <td style={{ padding: '12px 28px' }}>{JSON.parse(jokbo.fileName).length}장</td>
             </tr>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>올린 날</td>
-              <td>2026.11.18</td>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>포함 여부</td>
+              <td style={{ padding: '12px 28px' }}>
+                {jokbo.hasAnswer ? <span className="cm-badge cm-badge-good" style={{ marginRight: '6px' }}>정답 포함</span> : <span className="cm-badge" style={{ marginRight: '6px' }}>정답 없음</span>}
+                {jokbo.hasGrading ? <span className="cm-badge cm-badge-good">채점 기준 포함</span> : <span className="cm-badge">채점 기준 없음</span>}
+              </td>
+            </tr>
+            {/* <tr>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>가격</td>
+              <td style={{ padding: '12px 28px' }}>{jokbo.price}</td>
+            </tr> */}
+            <tr>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>올린 회원</td>
+              <td style={{ padding: '12px 28px' }}>{jokbo.uploaderName}</td>
             </tr>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>상태</td>
-              <td><span className="cm-badge cm-badge-soft">검토 중</span></td>
+              <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>업로드 일시</td>
+              <td style={{ padding: '12px 28px' }}>{fmtDate(jokbo.createdAt)}</td>
             </tr>
+            {jokbo.reviewedAt && (
+              <tr>
+                <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>검수 일시</td>
+                <td style={{ padding: '12px 28px' }}>{fmtDate(jokbo.reviewedAt)}</td>
+              </tr>
+            )}
+            {jokbo.status === 'APPROVED' && (
+              <>
+                <tr>
+                  <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>적립 포인트</td>
+                  <td style={{ padding: '12px 28px' }}>{jokbo.rewardPoint}P</td>
+                </tr>
+                <tr>
+                  <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>판매 가격</td>
+                  <td style={{ padding: '12px 28px' }}>{jokbo.price}P</td>
+                </tr>
+              </>
+            )}
           </tbody>
         </table>
-        <div className="cm-section-title" style={{ marginTop: '20px' }}>미리보기</div>
-        <div className="cm-row" style={{ gap: '8px' }}>
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="cm-card" style={{ width: '120px', height: '160px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--info-bg)', border: 'none' }}>
-              <span className="cm-muted">{n}쪽</span>
+
+
+        {/* 반려 사유 */}
+        {jokbo.status === 'REJECT' && jokbo.rejectReason && (
+          <div className="cm-card" style={{ background: '#fff0f0', border: '1px solid #ffcdd2', marginTop: '14px' }}>
+            <div className="cm-section-title" style={{ fontSize: '13px', margin: '0 0 6px 0', color: '#c62828' }}>반려 사유</div>
+            <div style={{ color: '#c62828' }}>{jokbo.rejectReason}</div>
+          </div>
+        )}
+
+        {/* 미리보기 */}
+        <div className="cm-section-title" style={{ marginTop: '20px', fontSize: '13px' }}>시험지 미리보기</div>
+        <div style={{ display: 'flex', gap: '8px', overflowX: 'auto' }}>
+          {JSON.parse(jokbo.fileName).map((name, i) => (
+            <div key={i} className="cm-card" style={{ width: '160px', height: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f5f5f5', border: '1px solid #eee', flexShrink: 0, overflow: 'hidden', padding: 0 }}>
+              <img src={`/dupload/${name}`} alt={`${i+1}쪽`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             </div>
           ))}
         </div>
-        <div className="cm-flex-between" style={{ marginTop: '16px' }}>
-          <button className="cm-btn cm-sm">삭제</button>
-          <button className="cm-btn cm-primary" onClick={() => navigate('/admin/jokbo/approve')}>승인 처리하기</button>
-        </div>
+
+        {/* 승인/반려 처리 (PENDING일 때만) */}
+        {jokbo.status === 'PENDING' && (
+          <>
+            <div style={{ marginTop: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '13px', color: 'var(--muted)', whiteSpace: 'nowrap' }}>적립 포인트</span>
+              <input className="cm-input" defaultValue="50" style={{ maxWidth: '80px' }} onChange={(e)=>setPoint(e.target.value)}/>
+              <span style={{ fontSize: '12px', color: 'var(--muted)' }}>P (승인 시 업로더에게 적립)</span>
+            </div>
+
+            <textarea className="cm-input" placeholder="반려 시 사유를 입력하세요" rows="3" style={{ marginTop: '12px' }} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} />
+
+            <div className="cm-flex-between" style={{ marginTop: '12px' }}>
+              <button className="cm-btn cm-sm" onClick={reject}>반려</button>
+              <button className="cm-btn cm-primary" onClick={approve}>승인</button>
+            </div>
+          </>
+        )}
       </div>
     </>
   );

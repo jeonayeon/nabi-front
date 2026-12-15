@@ -1,20 +1,76 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { kaxios } from '../../../config';
+import { useAtom } from 'jotai';
+import { tokenAtom } from '../../../atoms';
+
+
 
 /**
  * 학교 상세
  * URL: /admin/school/detail
- * 정의서: 정회_관리자 탭 (알림은 정회_알림 탭)
- * 프로토타입에 따로 그려진 화면이 없어서 다른 관리자 화면과 같은 모양으로 만든 기본 틀이에요.
  */
 
-/* ---------- 더미 데이터 ---------- */
-const TAB_LIST = [
-  { on: true, tab: "학교 목록", to: "/admin/school/list" },
-  { on: false, tab: "족보 관리", to: "/admin/jokbo/list" },
-];
 
 export default function AdminSchoolDetail() {
+
+  const [searchParams] = useSearchParams();
+  const schoolId = searchParams.get('schoolId');
+
+  const [token, setToken] = useAtom(tokenAtom)
+
+  const [school, setSchool] = useState(null)
+  const [jokboList, setJokboList] = useState([])
+
   const navigate = useNavigate();
+
+
+
+  
+  const submit = () => {
+    kaxios(token, setToken).post("/admin/schoolDetail", null, {
+      params: { schoolId }
+    }).then(res => {
+      return res.data
+    }).then(data => {
+      setSchool(data.school)
+      setJokboList(data.jokboList || [])
+    }).catch(err => {
+      console.log(err)
+    })
+  }
+
+  useEffect(() => {
+    submit()
+  }, [])
+
+
+  const fmtDate = (str) => {
+    if (!str) return '-';
+    const d = new Date(str);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`;
+  };
+
+  const fmtDateTime = (str) => {
+    if (!str) return '-';
+    const d = new Date(str);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  if (!school) return null;
+
+
+  const levelLabel = (v) => ({ MIDDLE: '중학교', HIGH: '고등학교' }[v] || v || '-');
+
+  const statusLabel = (v) => ({ PENDING: '대기', APPROVE: '승인', REJECT: '반려' }[v] || v);
+  const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVE: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
+
+  const approveCount = jokboList.filter(j => j.status === 'APPROVE').length;
+  const pendingCount = jokboList.filter(j => j.status === 'PENDING').length;
+
+
   return (
     <>
       <div className="cm-pagehead">
@@ -30,51 +86,115 @@ export default function AdminSchoolDetail() {
               학교·족보 관리
             </h1>
           </div>
-          <p>학교 정보와 학생들이 올린 족보를 관리합니다.</p>
+          <p>서비스에 등록된 학교를 조회·등록·수정하고, 공공데이터와 동기화합니다.</p>
         </div>
       </div>
+
+
       <div className="cm-tabbar">
-        {TAB_LIST.map((it, i) => (
-          <div key={i} className={`cm-tab${it.on ? ' cm-on' : ''}`} onClick={() => it.to && navigate(it.to)}>{it.tab}</div>
-        ))}
+        <div className="cm-tab cm-on" onClick={() => navigate('/admin/school/list')}>학교 목록</div>
+        <div className="cm-tab" onClick={() => navigate('/admin/jokbo/list')}>족보 관리</div>
       </div>
+
+
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: '16px' }}>
           <div className="cm-section-title" style={{ margin: 0 }}>학교 상세</div>
           <span className="cm-small-link" onClick={() => navigate('/admin/school/list')}>목록으로</span>
         </div>
-        <table>
+
+        <table style={{ width: '100%' }}>
           <tbody>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>학교명</td>
-              <td>○○고등학교</td>
+              <td style={{ width: '160px', color: 'var(--muted)', padding: '10px 0', borderBottom: '1px solid #eee' }}>학교명</td>
+              <td style={{ padding: '10px 0', borderBottom: '1px solid #eee', fontWeight: 500 }}>{school.name}</td>
             </tr>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>학교급</td>
-              <td>고등학교</td>
+              <td style={{ width: '160px', color: 'var(--muted)', padding: '10px 0', borderBottom: '1px solid #eee' }}>학교급</td>
+              <td style={{ padding: '10px 0', borderBottom: '1px solid #eee' }}>{levelLabel(school.schoolLevel)}</td>
             </tr>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>지역</td>
-              <td>서울 · 강남구</td>
+              <td style={{ width: '160px', color: 'var(--muted)', padding: '10px 0', borderBottom: '1px solid #eee' }}>학교 유형</td>
+              <td style={{ padding: '10px 0', borderBottom: '1px solid #eee' }}>{school.schoolType || '-'}</td>
             </tr>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>가입 학생</td>
-              <td>128명</td>
+              <td style={{ width: '160px', color: 'var(--muted)', padding: '10px 0', borderBottom: '1px solid #eee' }}>지역</td>
+              <td style={{ padding: '10px 0', borderBottom: '1px solid #eee' }}>{school.region} · {school.district}</td>
             </tr>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>등록 족보</td>
-              <td>24개 (승인 21 · 대기 3)</td>
+              <td style={{ width: '160px', color: 'var(--muted)', padding: '10px 0', borderBottom: '1px solid #eee' }}>주소</td>
+              <td style={{ padding: '10px 0', borderBottom: '1px solid #eee' }}>{school.address || '-'}</td>
             </tr>
             <tr>
-              <td style={{ width: '140px', color: 'var(--muted)' }}>등록일</td>
-              <td>2026.02.14</td>
+              <td style={{ width: '160px', color: 'var(--muted)', padding: '10px 0', borderBottom: '1px solid #eee' }}>학교 코드</td>
+              <td style={{ padding: '10px 0', borderBottom: '1px solid #eee' }}>{school.schoolCode}</td>
+            </tr>
+            <tr>
+              <td style={{ width: '160px', color: 'var(--muted)', padding: '10px 0', borderBottom: '1px solid #eee' }}>교육청 코드</td>
+              <td style={{ padding: '10px 0', borderBottom: '1px solid #eee' }}>{school.officeCode}</td>
+            </tr>
+            <tr>
+              <td style={{ width: '160px', color: 'var(--muted)', padding: '10px 0', borderBottom: '1px solid #eee' }}>운영 상태</td>
+              <td style={{ padding: '10px 0', borderBottom: '1px solid #eee' }}>
+                {school.status === 'ACTIVE' ? (
+                  <span className="cm-badge cm-badge-good">운영중</span>
+                ) : (
+                  <span className="cm-badge cm-badge-bad">폐교</span>
+                )}
+              </td>
+            </tr>
+            <tr>
+              <td style={{ width: '160px', color: 'var(--muted)', padding: '10px 0' }}>최종 갱신일</td>
+              <td style={{ padding: '10px 0' }}>{fmtDate(school.updatedAt)}</td>
             </tr>
           </tbody>
         </table>
-        <div className="cm-flex-between" style={{ marginTop: '16px' }}>
-          <button className="cm-btn cm-sm">삭제</button>
-          <button className="cm-btn cm-primary" onClick={() => navigate('/admin/school/detail/modify')}>수정</button>
+      </div>
+
+
+      {/* 소속 족보 목록 */}
+      <div className="cm-card" style={{ marginTop: '16px' }}>
+        <div className="cm-flex-between" style={{ marginBottom: '14px' }}>
+          <div className="cm-section-title" style={{ margin: 0 }}>등록된 족보</div>
+          <span className="cm-badge">
+            전체 {jokboList.length}건 (승인 {approveCount} · 대기 {pendingCount})
+          </span>
         </div>
+
+        {jokboList.length > 0 ? (
+          <table>
+            <tbody>
+              <tr>
+                <th>시험 정보</th>
+                <th>과목</th>
+                <th>학년</th>
+                <th>업로더</th>
+                <th>업로드일</th>
+                <th>상태</th>
+              </tr>
+              {jokboList.map(jokbo => (
+                <tr key={jokbo.jokboId}>
+                  <td>
+                    <span className="cm-small-link" onClick={() => navigate(`/admin/jokbo/detail?jokboId=${jokbo.jokboId}`)}>
+                      {jokbo.year}년 {jokbo.semester}학기 {jokbo.examType}고사
+                    </span>
+                  </td>
+                  <td>{jokbo.subject}</td>
+                  <td>{jokbo.grade}학년</td>
+                  <td>{jokbo.uploaderName}</td>
+                  <td>{fmtDateTime(jokbo.createdAt)}</td>
+                  <td>
+                    <span className={`cm-badge ${statusClass(jokbo.status)}`}>{statusLabel(jokbo.status)}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <div className="cm-muted" style={{ textAlign: 'center', padding: '32px 0' }}>
+            등록된 족보가 없습니다.
+          </div>
+        )}
       </div>
     </>
   );

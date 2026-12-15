@@ -192,8 +192,8 @@ const AnswerLine = ({ line }) =>
 // 수능 최저 칸 - 교과 종합 논술 표가 같이 사용
 // 기준 글자를 보여주고, 충족/미충족일때만 아래 근거 붙임
 const MinCell = ({ row }) => (
-  // minWidth - "확인 필요"가 두 줄로 안 꺾이게 최소 폭
-  <td className="cm-small" style={{ minWidth: "88px" }}>
+  // width - 다른 칸이 길어도 이 칸이 좁아져서 글자가 세로로 쌓이지 않게 폭 고정
+  <td className="cm-small" style={{ width: "170px", minWidth: "140px" }}>
     {row.minRule}
     {(row.minMet === '충족' || row.minMet === '미충족') && (
       <div className={row.minMet === '충족' ? 'cm-green' : 'cm-red'}>
@@ -221,7 +221,7 @@ const TableBlock = ({ tables }) => {
             학생부교과{' '}
             <small>내신 중심 · 서류 평가가 있는 대학은 세특도 봐요</small>
           </h4>
-          <div className="cm-tablebox">
+          <div className="cm-tablebox" style={{ overflowX: "auto" }}>
             <table>
               <thead>
                 <tr>
@@ -245,8 +245,8 @@ const TableBlock = ({ tables }) => {
                     <td style={{ whiteSpace: "nowrap" }}>
                       <span className={`cm-verdict ${VERDICT_CLASS[it.verdict] ?? ''}`}>{it.verdict}</span>
                     </td>
-                    {/* 3. 평가 방식 - "교과 100"이 안 꺾이게 */}
-                    <td className="cm-small" style={{ whiteSpace: "nowrap" }}>{it.evalWay}</td>
+                    {/* 3. 평가 방식 - 길면 줄바꿈, 너무 좁아지지 않게 최소 폭 */}
+                    <td className="cm-small" style={{ minWidth: "110px" }}>{it.evalWay}</td>
                     {/* 4. 70% 컷 / 아래 여유·부족 - "약 2.2등급(추정)"이 안 꺾이게 */}
                     <td className="cm-small" style={{ whiteSpace: "nowrap" }}>
                       {it.naesinCut}
@@ -273,7 +273,7 @@ const TableBlock = ({ tables }) => {
             학생부종합{' '}
             <small>세특 · 창체 + 내신</small>
           </h4>
-          <div className="cm-tablebox">
+          <div className="cm-tablebox" style={{ overflowX: "auto" }}>
             <table>
               <thead>
                 <tr>
@@ -328,7 +328,7 @@ const TableBlock = ({ tables }) => {
             정시{' '}
             <small>모의고사 점수 기준 · 실제 수능 점수로 다시 확인해 주세요</small>
           </h4>
-          <div className="cm-tablebox">
+          <div className="cm-tablebox" style={{ overflowX: "auto" }}>
             <table>
               <thead>
                 <tr>
@@ -382,7 +382,7 @@ const TableBlock = ({ tables }) => {
             논술{' '}
             <small>논술 실력은 알 수 없어서 수능 최저 · 수학 등급으로 판정했어요</small>
           </h4>
-          <div className="cm-tablebox">
+          <div className="cm-tablebox" style={{ overflowX: "auto" }}>
             <table>
               <thead>
                 <tr>
@@ -562,19 +562,31 @@ export default function ConsultChat() {
     setErr('');
     setLoading(true);
 
-    // 답변 만드는데 오래걸림, 이 요청만 3분까지 기다림
-    kaxios(token, setToken).post(`/consult/report/${consultNum}`, null, { timeout: 180000 })
-      .then((res) => { // 받은 {answer, tables} 저장
-        setReport(res.data); 
-        if(res.data?.title) {
-          setList((prev) => prev.map((it) =>
-          String(it.consultId) === consultNum ? {...it, title: res.data.title } : it));
-        }
-      }).catch((err) => {
-        console.log('상담 답변 오류', err);
-        setErr('답변을 만들지 못했어요 · 새로고침해서 다시 시도해 주세요');
-      }).finally(() => setLoading(false)) // 성공이든 실패든 로딩 끝
-  }, [token, consultNum]);
+    // tries - 몇 번째 다시 묻는 중인지 - 409일때 늘어남
+    const load = (tries) => {
+      // 답변 만드는데 오래걸림, 이 요청만 3분까지 기다림
+      kaxios(token, setToken).post(`/consult/report/${consultNum}`, null, { timeout: 180000 })
+        .then((res) => { // 받은 {answer, tables} 저장
+          setReport(res.data); 
+          if(res.data?.title) {
+            setList((prev) => prev.map((it) =>
+            String(it.consultId) === consultNum ? {...it, title: res.data.title } : it));
+          }
+          setLoading(false);
+        }).catch((err) => {
+          // 409 - 다른 요청이 이미 만드는 중 → 5초 뒤에 다시 물어봄.
+          if(err.response?.status === 409 && tries < 36) {
+            setTimeout(() => load(tries + 1), 5000);
+            return; // 로딩 문구는 그대로 둠
+          }          
+          console.log('상담 답변 오류', err);
+          setErr('답변을 만들지 못했어요 · 새로고침해서 다시 시도해 주세요');
+          setLoading(false);
+        });
+      };
+      load(0);
+    }, [token, consultNum]);
+
 
   // 요약 글 나누기 - 답변 없으면 null
   const ans = report ? splitAnswer(report.answer) : null; 
@@ -676,6 +688,14 @@ export default function ConsultChat() {
                     <>
                       <span className="cm-tiny cm-muted">상담</span>
                       <span className="cm-tag">{topBadge}</span>
+                    </>
+                  )}
+
+                  {/* 고교 유형 - 값이 있을 때만 (없으면 AI는 일반고로 판단) */}
+                  {detail?.schoolType && (
+                    <>
+                      <span className="cm-tiny cm-muted" style={{ marginLeft: "12px" }}>고교</span>
+                      <span className="cm-tag">{detail.schoolType}</span>
                     </>
                   )}
 

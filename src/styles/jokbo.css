@@ -109,3 +109,6 @@
 .jb-cnt-u{font-size:14px}
 .jb-cnt-v{height:46px;border-radius:10px;display:flex;align-items:baseline;justify-content:center;gap:2px;padding-top:10px;font-size:20px;font-weight:800;background:color-mix(in srgb,var(--cm-pt) calc(var(--a) * 60%),#fff);border:1px solid color-mix(in srgb,var(--cm-pt) 18%,#fff);color:var(--cm-ink)}
 .jb-cnt-v small{font-size:11px;font-weight:500;color:var(--cm-muted)}
+
+.jb-row{cursor:pointer}
+.jb-row:hover td{background:var(--cm-soft)}
