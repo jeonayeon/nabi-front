@@ -88,13 +88,13 @@ export default function StudyReview() {
   if (!data) return null;   // 저장된 값이라 바로 온다
 
   const all = data.items;
-  const wrongs = all.filter((x) => x.firstStatus !== 'CORRECT');
+  const wrongs = all.filter((x) => x.lastStatus !== 'CORRECT');   // 틀린 문제 = 다시 풀기까지 보고도 아직 못 맞힌 문제
   const list = tab === 'wrong' && wrongs.length ? wrongs : all;
   const idx = Math.min(cur, list.length - 1);
   const p = list[idx];
   const pid = p.studyProblemId;
   const open = !!opened[pid];
-  const left = all.filter((x) => x.lastStatus !== 'CORRECT').length;   // 아직 못 맞힌 문제 → 다시 풀기
+  const left = wrongs.length;   // 아직 못 맞힌 문제 → 다시 풀기
   const isMath = data.subject === 'MATH';
   const chat = chats[pid] ?? [];
   const retried = p.retryCount > 0;
@@ -260,7 +260,7 @@ export default function StudyReview() {
               ))}
             </div>
             <div className="cm-muted" style={{ fontSize: "12px" }}>
-              {p.no}번 · {p.firstStatus === 'CORRECT' ? '처음에 맞혔어요' : retried ? (p.lastStatus === 'CORRECT' ? '다시 풀어 맞혔어요' : `${p.retryCount}번 다시 풀었어요`) : '아직 다시 풀지 않았어요'}
+              {p.no}번 · {p.firstStatus === 'CORRECT' ? '처음에 맞혔어요' : retried ? (p.lastStatus === 'CORRECT' ? `다시 풀기 ${p.retryCount}회째에 맞혔어요` : `${p.retryCount}번 다시 풀었어요`) : '아직 다시 풀지 않았어요'}
               {' · '}{open ? '해설 봄' : '해설 안 봄'}
             </div>
             <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>

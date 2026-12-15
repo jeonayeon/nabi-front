@@ -1,21 +1,66 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useAtom } from 'jotai';
+import { tokenAtom } from '../../../atoms';
+import { kaxios } from '../../../config';
 
 /**
  * 정시 플랜 종료 요약 (6번)
  * URL: /jeongsiPlaner/end/:planId
  * 정의서: 준수_통합 플래너_v16 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
+ * API: GET /jeongsiPlaner/endSummary?planId= (PlanEndController). 요약은 저장하지 않고 할 일에서 계산한다
+ *  응답: name, startDate, endDate, endedDate, earlyEnd, dayDone, dayTotal,
+ *        checked, total, rate, suggestChecked, suggestTotal, subjects[{code, name, checked, total, rate}]
+ * 비율은 진행한 날까지의 할 일로 센다 (일찍 끝내면 오지 않은 날의 할 일은 빠진다)
  */
 
-/* ---------- 더미 데이터 ---------- */
-const CARD_LIST = [
-  { background: "#d98fa8", title: "국어", width: "81%", desc: "81%" },
-  { background: "#a99bd6", title: "영어", width: "68%", desc: "68%" },
-  { background: "#8aa3d9", title: "수학", width: "77%", desc: "77%" },
-];
+const SUBJECT_COLOR = { KOR: "#d98fa8", ENG: "#a99bd6", MATH: "#8aa3d9" };
+const DAY_KO = ['일', '월', '화', '수', '목', '금', '토'];
+// "2026-12-11" → "12월 11일(금)"
+const mdw = (s) => {
+  const [y, m, d] = s.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return `${m}월 ${d}일(${DAY_KO[date.getDay()]})`;
+};
 
 export default function JeongsiPlanerEnd() {
   const navigate = useNavigate();
+  const { planId } = useParams();
+  const [token, setToken] = useAtom(tokenAtom);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    kaxios(token, setToken)
+      .get('/jeongsiPlaner/endSummary', { params: { planId } })
+      .then((res) => { if (alive) setData(res.data); })
+      .catch((err) => {
+        console.log(err);
+        if (alive) setError(err.response?.data?.message || '요약을 불러오지 못했어요');
+      });
+    return () => { alive = false; };
+  }, [planId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (error || !data) {
+    return (
+      <div className="cm-theme-jeongsi">
+        <div className="cm-card" style={{ textAlign: "center", padding: "40px 20px" }}>
+          <div className="cm-muted" style={{ marginBottom: "14px" }}>{error || '플랜을 돌아보는 중이에요'}</div>
+          {error && <button className="cm-btn cm-primary" onClick={() => navigate('/jeongsiPlaner/week')}>확인</button>}
+        </div>
+      </div>
+    );
+  }
+
+  // 과목별 막대: 아래 마크업이 쓰는 모양(background, title, width, desc)으로 바꾼다
+  const CARD_LIST = data.subjects.map((it) => ({
+    background: SUBJECT_COLOR[it.code],
+    title: it.name,
+    width: `${it.rate ?? 0}%`,
+    desc: it.rate == null ? '할 일 없음' : `${it.rate}%`,
+  }));
+
   return (
     <>
       <div className="cm-theme-jeongsi">
@@ -33,29 +78,29 @@ export default function JeongsiPlanerEnd() {
                     <path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2" />
                   </svg>
                 </span>
-                3월 학평까지
+                {data.name}
               </h1>
             </div>
-            <p>종료 · 11월 9일(월) ~ 3월 24일(수) · 플랜이 끝났어요</p>
+            <p>종료 · {mdw(data.startDate)} ~ {mdw(data.endDate)} · {data.earlyEnd ? `${mdw(data.endedDate)}에 일찍 끝냈어요` : '플랜이 끝났어요'}</p>
           </div>
         </div>
         <div className="cm-card">
           <div className="cm-section-title">수고했어요. 한 번 돌아볼까요?</div>
-          <div className="cm-muted" style={{ marginBottom: "14px" }}>결과는 지난 플랜에서 언제든 다시 볼 수 있어요.</div>
+          <div className="cm-muted" style={{ marginBottom: "14px" }}>이번 플랜에서 해낸 것을 정리했어요.</div>
           <div className="cm-grid3" style={{ marginBottom: "16px" }}>
             <div className="cm-stat-box">
               <div className="cm-muted">전체 체크한 비율</div>
-              <div className="cm-number">76%</div>
-              <div className="cm-muted">528 / 696개</div>
+              <div className="cm-number">{data.rate == null ? '-' : `${data.rate}%`}</div>
+              <div className="cm-muted">{data.checked} / {data.total}개</div>
             </div>
             <div className="cm-stat-box">
-              <div className="cm-muted">약점 학습 제안</div>
-              <div className="cm-number">18 / 24</div>
+              <div className="cm-muted">AI 학습 제안</div>
+              <div className="cm-number">{data.suggestChecked} / {data.suggestTotal}</div>
               <div className="cm-muted">완료</div>
             </div>
             <div className="cm-stat-hl">
               <div className="cm-muted">플랜 일수</div>
-              <div className="cm-number">63 / 63일</div>
+              <div className="cm-number">{data.dayDone} / {data.dayTotal}일</div>
               <div className="cm-muted">진행 일수 / 플랜 일수</div>
             </div>
           </div>

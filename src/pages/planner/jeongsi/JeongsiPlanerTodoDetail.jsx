@@ -4,6 +4,7 @@ import { useAtom } from 'jotai';
 import Modal from '../../../components/common/Modal';
 import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
+import { taskAction } from '../../../components/planner/taskAction';
 
 /**
  * 정시 할 일 상세 (4번)
@@ -18,7 +19,7 @@ import { kaxios } from '../../../config';
 const BASE = '/jeongsiPlaner';
 const THEME = 'cm-theme-jeongsi';
 const MODAL_THEME = 'cm-theme-jeongsi';               // 팝업 배경에 붙일 테마 클래스
-const SUGGEST_LABEL = '학습 제안';
+const SUGGEST_LABEL = 'AI 제안';
 const SUGGEST_CLASS = 'cm-weak';             // 제안 칩·머리 카드에 더 붙일 클래스
 const AI_KEY = 'jeongsi';
 
@@ -73,26 +74,55 @@ const parseList = (s) => {
 // SUGGEST: 학습 제안, USER_*: 주간 화면에서 직접 추가, 그 밖(교재·인강 등): 플랜을 만들 때 넣은 내 학습
 const categoryLabel = (c) => (c === 'SUGGEST' ? SUGGEST_LABEL : c && c.startsWith('USER_') ? '직접 추가' : '내 학습');
 
-/* 팝업: 할 일 일정 변경 (저장 API는 아직 없음) */
-function DayModal({ detail, onClose }) {
+/* 팝업: 할 일 일정 변경 (지금 날짜 → 옮길 날짜, 저장은 부모의 changeDay) */
+function DayModal({ detail, onClose, onChange }) {
+  const [day, setDay] = useState(detail.studyDate);
+  const info = SUBJECT_INFO[detail.subject] || {};
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const changed = day && day !== detail.studyDate;
+  const canSave = changed && day >= today && day <= detail.planEndDate;
+  const md = (s) => { const d = parseDate(s); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+  const dow = (s) => `${DAY_NAMES[parseDate(s).getDay()]}요일`;
   return (
     <Modal>
       <div className={`cm-dialog-bg ${MODAL_THEME} cm-show cm-modal-view`}>
-        <div className="cm-dialog cm-modal-view-body">
+        <div className="cm-dialog cm-modal-view-body dm-dialog">
           <span className="cm-modal-close" onClick={onClose}>✕</span>
-          <h3>할 일 일정 변경</h3>
-          <div style={{ fontWeight: 650, fontSize: "14px", marginTop: "6px" }}>언제로 옮길까요? (지금은 {mdw(detail.studyDate)})</div>
-          <div style={{ fontSize: "13px", margin: "10px 0" }}>이 할 일 하나만 다른 날로 옮겨요. 달력에서 원하는 날을 고르세요.</div>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <input className="cm-input" max={detail.planEndDate} style={{ width: "190px" }} type="date" defaultValue={detail.studyDate} />
-            <span className="cm-muted">{mdw(detail.studyDate)}</span>
+          <h3>언제로 옮길까요?</h3>
+          <p className="dm-task">
+            <span className="dm-dot" style={{ background: info.bg }}></span>
+            <b style={{ color: info.text }}>{info.name}</b>
+            <span className="dm-title">{detail.title}</span>
+          </p>
+          <div className="dm-days">
+            <div className="dm-day">
+              <span className="dm-lbl">지금</span>
+              <b>{md(detail.studyDate)}</b>
+              <span className="dm-dow">{dow(detail.studyDate)}</span>
+            </div>
+            <span className="dm-arrow">→</span>
+            {/* 칸 전체가 날짜 입력칸이다. 투명한 input을 위에 덮어서 어디를 눌러도 달력이 열린다 */}
+            <label className={`dm-day dm-pick${changed ? ' cm-on' : ''}`}>
+              <span className="dm-lbl">옮길 날</span>
+              <b>{changed ? md(day) : '날짜 고르기'}</b>
+              <span className="dm-dow">{changed ? dow(day) : '눌러서 달력 열기'}</span>
+              <input type="date" aria-label="옮길 날"
+                min={today} max={detail.planEndDate}
+                value={day}
+                onClick={(e) => e.currentTarget.showPicker?.()}
+                onChange={(e) => setDay(e.target.value)} />
+            </label>
           </div>
-          <div className="cm-muted" style={{ fontSize: "12px", marginTop: "4px" }}>오늘부터 플랜 마지막 날({mdw(detail.planEndDate)})까지 고를 수 있어요</div>
-          <div className="cm-muted" style={{ fontSize: "12px", marginTop: "10px" }}>이 할 일의 날짜만 바뀌어요. 플랜 기간과 다른 할 일은 그대로예요.</div>
+          <p className="dm-help">
+            오늘부터 플랜 마지막 날인 <b>{mdw(detail.planEndDate)}</b>까지 고를 수 있어요.
+            <br />
+            이 할 일만 옮겨지고 다른 할 일은 그대로예요.
+          </p>
           <div className="pl-mfoot">
             <span style={{ flex: 1 }}></span>
             <button className="cm-btn cm-btn-outline" onClick={onClose}>취소</button>
-            <button className="cm-btn cm-primary" disabled style={{ opacity: ".5" }}>변경 저장</button>
+            <button className="cm-btn cm-primary" disabled={!canSave} onClick={() => onChange(day)}>변경 저장</button>
           </div>
         </div>
       </div>
@@ -100,8 +130,8 @@ function DayModal({ detail, onClose }) {
   );
 }
 
-/* 팝업: 이 할 일을 플랜에서 뺄까요? (제거 API는 아직 없음) */
-function DayModal2({ detail, onClose }) {
+/* 팝업: 이 할 일을 플랜에서 뺄까요? (저장은 부모의 deleteStudy) */
+function DayModal2({ detail, onClose, onChange }) {
   const info = SUBJECT_INFO[detail.subject] || {};
   return (
     <Modal>
@@ -117,8 +147,8 @@ function DayModal2({ detail, onClose }) {
             · 오늘의 할 일과 주간 보기에서 사라져요
             <br />
             · 이미 체크한 기록과 푼 문제는 풀이 내역에 그대로 남아요
-            <br />
-            · AI 제안 항목은 학습 제안에서 다시 넣을 수 있어요
+            {/* <br />
+            · AI 제안 항목은 학습 제안에서 다시 넣을 수 있어요 */}
             <br />
             · 직접 넣은 항목은 다시 만들어야 해요
           </div>
@@ -126,7 +156,7 @@ function DayModal2({ detail, onClose }) {
           <div className="pl-mfoot">
             <span style={{ flex: 1 }}></span>
             <button className="cm-btn cm-btn-outline" onClick={onClose}>취소</button>
-            <button className="cm-btn cm-primary">플랜에서 제거</button>
+            <button className="cm-btn cm-primary" onClick={onChange}>플랜에서 제거</button>
           </div>
         </div>
       </div>
@@ -180,6 +210,8 @@ export default function JeongsiPlanerTodoDetail() {
   const [memo, setMemo] = useState('');            // 메모 입력칸
   const [memoState, setMemoState] = useState('');  // '', 'saving', 'saved', 'error'
   const checking = useRef(new Set());              // 체크 저장 중인 studyId (응답 전 다시 누르기 막음)
+  const [reload, setReload] = useState(0);   // 1 늘리면 상세를 다시 조회
+  const [toast, setToast] = useState('');    // 화면 아래에 잠깐 띄우는 실패 문구
 
   // 할 일 상세 조회 (주소의 studyId가 바뀌면 다시 부름: 오른쪽 목록에서 다른 할 일을 누를 때)
   useEffect(() => {
@@ -197,7 +229,14 @@ export default function JeongsiPlanerTodoDetail() {
         console.log(err);
         setLoadError(true);
       });
-  }, [token, studyId]);
+  }, [token, studyId, reload]);
+
+  // 토스트는 2.5초 뒤에 사라진다
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(''), 2500);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   if (loadError) {
     return (
@@ -209,6 +248,7 @@ export default function JeongsiPlanerTodoDetail() {
       </div>
     );
   }
+
   if (!detail) return null;
 
   const ended = detail.planStatus !== 'ACTIVE';    // 끝난 플랜: 보기만 함
@@ -216,6 +256,7 @@ export default function JeongsiPlanerTodoDetail() {
   const tags = parseList(detail.reasonTags);
   const steps = parseList(detail.steps);
   const isSuggest = detail.category === 'SUGGEST';
+  const solve = !isSuggest && !ended ? taskAction(detail, AI_KEY) : null;   // 풀이 올리기·채점 (끝난 플랜은 서버가 받지 않는다)
   const dayList = detail.dayStudyList || [];
   const dayDone = dayList.filter((s) => s.checked).length;
   const memoChanged = memo.trim() !== (detail.memo ?? '').trim();
@@ -260,6 +301,33 @@ export default function JeongsiPlanerTodoDetail() {
         setMemoState('error');
       });
   };
+
+  //날짜 변경
+  const changeDay = (day) => {
+    kaxios(token, setToken)
+      .post('/plan/study/change/day', null, { params: { studyId, day } })
+      .then(() => {
+        setModal(null);
+        setReload((n) => n + 1);
+      })
+      .catch((err) => {
+        console.log(err);
+        setToast('날짜를 바꾸지 못했어요. 다시 시도해 주세요.');
+      });
+  };
+
+  //플랜에서 제거
+  const deleteStudy = () => {
+    kaxios(token, setToken).post("/plan/study/isActive/false", null ,{ params:{studyId}})
+      .then(res=>{
+        console.log(res)
+        navigate(`${BASE}/week`)
+      })
+      .catch(err=>{
+        console.log(err)
+        setToast('플랜에서 빼지 못했어요. 다시 시도해 주세요.')
+      })
+  }
 
   return (
     <>
@@ -332,14 +400,30 @@ export default function JeongsiPlanerTodoDetail() {
                 ))}
               </div>
             )}
-            {/* 학습 화면은 앱이 문제를 만들어 주는 제안 할 일에만 있다. 내 학습(교재·인강)은 직접 하고 체크한다 */}
+            {/* 문제풀이가 있는 할 일: 교재를 풀고 풀이를 올려 채점받는다 */}
+            {solve && (
+              <div className="cm-card">
+                <div className="dt-go">
+                  <span>문제를 풀었으면 풀이를 올려 채점받아요.</span>
+                  <button className="cm-btn cm-primary" onClick={() => navigate(solve.path, { state: solve.state })}>{solve.label}</button>
+                </div>
+              </div>
+            )}
+            {/* 학습 화면은 앱이 문제를 만들어 주는 제안 할 일에만 있다. 나머지 내 학습(읽기·암기·인강)은 직접 하고 체크한다 */}
             {isSuggest && (
               <div className="cm-card">
                 <div className="dt-go">
-                  <span>{detail.checked ? '오늘 학습을 마쳤어요. 다시 풀어 볼 수도 있어요.' : '개념 카드와 점검 문제로 학습해요.'}</span>
-                  <button className="cm-btn cm-primary" onClick={() => navigate(`/study/concept/${detail.studyId}`)}>
-                    {detail.checked ? '다시 학습하기' : '학습하기'}
-                  </button>
+                  {/* 끝난 플랜에서 학습한 적이 없으면(canStudy: false) AI로 새로 만들지 않는다. 한 적 있으면 다시 볼 수 있다 */}
+                  {detail.canStudy === false ? (
+                    <span className="cm-muted">끝난 플랜이라 새로 학습할 수 없어요.</span>
+                  ) : (
+                    <>
+                      <span>{ended ? '이 플랜에서 했던 학습을 다시 볼 수 있어요.' : detail.checked ? '오늘 학습을 마쳤어요. 다시 풀어 볼 수도 있어요.' : '개념 카드와 점검 문제로 학습해요.'}</span>
+                      <button className="cm-btn cm-primary" onClick={() => navigate(`/study/concept/${detail.studyId}`)}>
+                        {ended ? '학습 다시 보기' : detail.checked ? '다시 학습하기' : '학습하기'}
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             )}
@@ -404,9 +488,10 @@ export default function JeongsiPlanerTodoDetail() {
           </div>
         </div>
       </div>
-      {modal === 'DayModal' && <DayModal detail={detail} onClose={() => setModal(null)} />}
-      {modal === 'DayModal2' && <DayModal2 detail={detail} onClose={() => setModal(null)} />}
+      {modal === 'DayModal' && <DayModal detail={detail} onClose={() => setModal(null)} onChange={changeDay} />}
+      {modal === 'DayModal2' && <DayModal2 detail={detail} onClose={() => setModal(null)} onChange={deleteStudy}/>}
       {modal === 'ReportModal' && <ReportModal detail={detail} onClose={() => setModal(null)} />}
+      <div className={`pl-toast${toast ? ' cm-show' : ''}`} role="status">{toast}</div>
     </>
   );
 }

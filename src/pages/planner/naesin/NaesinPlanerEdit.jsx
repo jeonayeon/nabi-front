@@ -362,7 +362,7 @@ const DAY_LIST = [
 ];
 const CHIP_LIST_2 = [
   { on: true, chip: "전체" },
-  { on: false, chip: "범위 제안" },
+  { on: false, chip: "AI 제안" },
   { on: false, chip: "복습 제안" },
   { on: false, chip: "족보 연계" },
 ];
@@ -373,11 +373,11 @@ const CHIP_LIST_3 = [
   { on: false, chip: "수학" },
 ];
 const INPLAN_LIST = [
-  { color: "#b5577a", text: "국어", smallLink: "· 문학 표현상 특징 개념·점검 (1/3) ›", desc: "범위 제안 · 11/16 (월) · 40분" },
-  { color: "#4f71b8", text: "수학", smallLink: "· 이차방정식 개념·점검 ›", desc: "범위 제안 · 11/17 (화) · 50분" },
-  { color: "#b5577a", text: "국어", smallLink: "· 문학 표현상 특징 개념·점검 (2/3) ›", desc: "범위 제안 · 11/18 (수) · 40분" },
-  { color: "#4f71b8", text: "수학", smallLink: "· 이차함수 그래프 개념·점검 ›", desc: "범위 제안 · 11/18 (수) · 40분" },
-  { color: "#b5577a", text: "국어", smallLink: "· 문학 표현상 특징 개념·점검 (3/3) ›", desc: "범위 제안 · 11/19 (목) · 40분" },
+  { color: "#b5577a", text: "국어", smallLink: "· 문학 표현상 특징 개념·점검 (1/3) ›", desc: "AI 제안 · 11/16 (월) · 40분" },
+  { color: "#4f71b8", text: "수학", smallLink: "· 이차방정식 개념·점검 ›", desc: "AI 제안 · 11/17 (화) · 50분" },
+  { color: "#b5577a", text: "국어", smallLink: "· 문학 표현상 특징 개념·점검 (2/3) ›", desc: "AI 제안 · 11/18 (수) · 40분" },
+  { color: "#4f71b8", text: "수학", smallLink: "· 이차함수 그래프 개념·점검 ›", desc: "AI 제안 · 11/18 (수) · 40분" },
+  { color: "#b5577a", text: "국어", smallLink: "· 문학 표현상 특징 개념·점검 (3/3) ›", desc: "AI 제안 · 11/19 (목) · 40분" },
   { color: "#b5577a", text: "국어", smallLink: "· 문학 갈래 비교 복습 ›", desc: "복습 제안 · 11/21 (토) · 30분" },
 ];
 const MODTAB_LIST_SUBJECT = [
@@ -393,7 +393,7 @@ const SUBTAB_LIST = [
 const TR_LIST = [
   { badge: "11.16~11.19", title: "교과서 문학 p.73~85", text: "교과서 문학 p.73~85", sgcell: "약점 제안 · 문학 표현상 특징 개념+점검 (11/16~11/19)" },
   { badge: "11.19~11.21", title: "문학 갈래 비교 복습", text: "문학 갈래 복습", sgcell: "약점 제안 · 문학 갈래 비교 개념+점검 (11/19~11/21)" },
-  { badge: "11.23~11.27", title: "교과서 문학 p.111~130", text: "교과서 문학 p.111~130", sgcell: "범위 제안 · 소설 갈등 구조 개념+점검" },
+  { badge: "11.23~11.27", title: "교과서 문학 p.111~130", text: "교과서 문학 p.111~130", sgcell: "AI 제안 · 소설 갈등 구조 개념+점검" },
   { badge: "11.28~12.03", title: "기말고사 직전 총정리", text: "전범위 복습", sgcell: "복습 제안 · 시험 전 마지막 점검 (12/2)" },
 ];
 const MODTAB_LIST_STRUCTURE = [
@@ -483,7 +483,7 @@ function DayModal({ onClose }) {
           <div className="dt-day cm-link" onClick={() => navigate('/naesinPlaner/study/detail/1')}>
             <span className="pl-check cm-on">✓</span>
             {' '}
-            <span className="pl-tag" style={{ margin: "0" }}>범위 제안</span>
+            <span className="pl-tag" style={{ margin: "0" }}>AI 제안</span>
             {' '}
             <span style={{ flex: 1, textDecoration: "line-through", color: "var(--muted)" }}>
               <span style={{ color: "#b5577a", fontWeight: 650 }}>국어</span>
@@ -589,7 +589,7 @@ function AddModal({ onClose }) {
   );
 }
 
-/* 팝업: ✕ 학습 제안을 플랜에 넣어요 넣을 요일과 시간을 골라 주세요 범위 제안 */
+/* 팝업: ✕ 학습 제안을 플랜에 넣어요 넣을 요일과 시간을 골라 주세요 AI 제안 */
 function PopupModal({ onClose }) {
   return (
     <Modal>
@@ -599,7 +599,7 @@ function PopupModal({ onClose }) {
           <h3>학습 제안을 플랜에 넣어요</h3>
           <p className="cm-sub">넣을 요일과 시간을 골라 주세요</p>
           <div className="pl-note" style={{ marginBottom: "4px" }}>
-            <span className="pl-tag">범위 제안</span>
+            <span className="pl-tag">AI 제안</span>
             {' '}
             <span style={{ color: "#b5577a", fontWeight: 650 }}>국어</span>
             {' '}· 소설 갈등 구조 개념 + 점검
@@ -1083,7 +1083,7 @@ export default function NaesinPlanerEdit() {
                               <span style={{ color: x.color, fontWeight: 650 }}>{x.text}</span>
                               <span>{x.text2}</span>
                               {x.hasTag && (
-                                <span className="pl-tag">범위 제안</span>
+                                <span className="pl-tag">AI 제안</span>
                               )}
                               {x.hasRev && (
                                 <span className="pl-tag cm-rev">복습 제안</span>
@@ -1138,7 +1138,7 @@ export default function NaesinPlanerEdit() {
               </div>
               <div className="pl-sub">넣을 수 있는 제안 4</div>
               <div className="pl-sg" style={{ borderLeftColor: "#d98fa8" }}>
-                <span className="pl-tag">범위 제안</span>
+                <span className="pl-tag">AI 제안</span>
                 <div className="pl-sg-title">
                   <span style={{ color: "#b5577a", fontWeight: 650 }}>국어</span>
                   {' '}· 소설 갈등 구조 개념 + 점검
@@ -1162,7 +1162,7 @@ export default function NaesinPlanerEdit() {
                 </div>
               </div>
               <div className="pl-sg" style={{ borderLeftColor: "#a99bd6" }}>
-                <span className="pl-tag">범위 제안</span>
+                <span className="pl-tag">AI 제안</span>
                 <div className="pl-sg-title">
                   <span style={{ color: "#7a68b8", fontWeight: 650 }}>영어</span>
                   {' '}· 빈칸 추론 유형 집중

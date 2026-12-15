@@ -616,10 +616,13 @@ export default function StudyConcept() {
               </div>
             </div>
             <div className="cm-card dt-go">
-              <span>개념을 읽었다면 예제 5개로 확인해요</span>
+              {/* 끝난 플랜에서 예제를 만든 적이 없으면 새로 만들지 않는다 (canPractice: false) */}
+              <span>{data.canPractice === false ? '끝난 플랜이라 새 예제는 만들 수 없어요' : '개념을 읽었다면 예제 5개로 확인해요'}</span>
               <span style={{ display: "flex", gap: "8px" }}>
                 <button className="cm-btn cm-btn-outline" onClick={() => navigate(detailUrl)}>← 상세로</button>
-                <button className="cm-btn cm-primary" onClick={() => navigate(`/study/practice/${studyId}`)}>예제 풀러 가기 →</button>
+                {data.canPractice !== false && (
+                  <button className="cm-btn cm-primary" onClick={() => navigate(`/study/practice/${studyId}`)}>예제 풀러 가기 →</button>
+                )}
               </span>
             </div>
           </div>

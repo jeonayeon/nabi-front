@@ -135,7 +135,11 @@ export default function StudyResult() {
   }
 
   const items = data.items || [];
-  const wrong = items.filter((it) => !it.isCorrect).length;
+  const wrong = items.filter((it) => !it.isCorrect).length;   // 처음 풀기에서 틀린 문제
+  const remaining = data.remaining ?? wrong;                   // 다시 풀기까지 보고도 아직 못 맞힌 문제
+  const nowCorrect = data.nowCorrect ?? data.correct;
+  // 문제 칸 표시: ○ 처음에 맞힘 / △ 다시 풀어서 맞힘 / ✕ 아직 못 맞힘
+  const markOf = (it) => (it.isCorrect ? { cls: 'cm-o', mark: '○' } : it.nowStatus === 'CORRECT' ? { cls: 'cm-tri', mark: '△' } : { cls: 'cm-x', mark: '✕' });
   const rate = data.total ? Math.round((data.correct / data.total) * 100) : 0;
 
   return (
@@ -173,25 +177,24 @@ export default function StudyResult() {
               {' '}
               <span className="dt-chip cm-line">{data.area}</span>
               <h2 className="st-h2">{data.total}문제 중 {data.correct}문제를 맞혔어요</h2>
-              <div style={{ color: "var(--accent-text)", fontWeight: 650, fontSize: "13px" }}>정답률 {rate}%</div>
+              <div style={{ color: "var(--accent-text)", fontWeight: 650, fontSize: "13px" }}>
+                정답률 {rate}%
+                <span className="cm-muted" style={{ fontWeight: 500 }}> · 걸린 시간 {duration(data.elapsedSec)}</span>
+                {nowCorrect > data.correct && <span className="cm-muted" style={{ fontWeight: 500 }}> · 다시 풀어서 지금 {nowCorrect} / {data.total}</span>}
+              </div>
               <div className="st-ox">
-                {items.map((it) => (
-                  <div key={it.no} className={it.isCorrect ? 'cm-o' : 'cm-x'} style={{ cursor: "pointer" }} onClick={() => navigate(`${reviewUrl}?no=${it.no}`)}>
-                    <span>{it.no}번</span>
-                    <b>{it.isCorrect ? '○' : '✕'}</b>
-                  </div>
-                ))}
+                {items.map((it) => {
+                  const m = markOf(it);
+                  return (
+                    <div key={it.no} className={m.cls} style={{ cursor: "pointer" }} onClick={() => navigate(`${reviewUrl}?no=${it.no}`)}>
+                      <span>{it.no}번</span>
+                      <b>{m.mark}</b>
+                    </div>
+                  );
+                })}
               </div>
+              {wrong > 0 && <div className="cm-muted" style={{ fontSize: "11.5px", marginTop: "8px" }}>○ 처음에 맞힘 · △ 다시 풀어서 맞힘 · ✕ 아직 못 맞힘</div>}
             </div>
-            {data.diagnosis && (
-              <div className="cm-card">
-                <div className="cm-flex-between">
-                  <b className="dt-h">AI 한 줄 진단</b>
-                  <span className="ai-rep" data-ai-key={`diag-${studyId}-${data.attemptId}`} onClick={() => setModal('ReportModal')}>⚑ AI 오류 신고</span>
-                </div>
-                <div className="st-passage" style={{ marginTop: "8px" }}>{data.diagnosis}</div>
-              </div>
-            )}
             <div className="cm-card">
               <div className="cm-flex-between">
                 <b className="dt-h" style={{ margin: "0" }}>문제별 결과</b>
@@ -207,6 +210,11 @@ export default function StudyResult() {
                       {it.status !== 'UNKNOWN' && it.status !== 'UNANSWERED' && (
                         <div className="cm-muted" style={{ fontSize: "12px" }}>{myAnswerText(it)}</div>
                       )}
+                      {!it.isCorrect && (
+                        <div className={it.nowStatus === 'CORRECT' ? 'st-fixed' : 'cm-muted'} style={{ fontSize: "12px" }}>
+                          {it.nowStatus === 'CORRECT' ? `△ 다시 풀기 ${it.fixedRetryNo}회째에 맞혔어요` : '아직 못 맞혔어요'}
+                        </div>
+                      )}
                     </div>
                     <span className="cm-muted" style={{ marginLeft: "8px" }}>해설 ›</span>
                   </div>
@@ -214,32 +222,29 @@ export default function StudyResult() {
               })}
             </div>
           </div>
-          <div>
-            <div className="cm-card">
-              <b className="dt-h">이번 예제로 달라진 것</b>
-              <div className="cm-flex-between" style={{ fontSize: "13px", padding: "8px 0", borderTop: "1px solid var(--line)", marginTop: "8px" }}>
-                <span className="cm-muted">이번 예제 정답률</span>
-                <b>{rate}%</b>
+          <div className="st-side">
+            {data.diagnosis && (
+              <div className="cm-card">
+                <div className="cm-flex-between">
+                  <b className="dt-h">AI 한 줄 진단</b>
+                  <span className="ai-rep" data-ai-key={`diag-${studyId}-${data.attemptId}`} onClick={() => setModal('ReportModal')}>⚑ AI 오류 신고</span>
+                </div>
+                <div className="st-passage" style={{ marginTop: "8px" }}>{data.diagnosis}</div>
               </div>
-              <div className="cm-flex-between" style={{ fontSize: "13px", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
-                <span className="cm-muted">걸린 시간</span>
-                <b>{duration(data.elapsedSec)}</b>
-              </div>
-              <div className="cm-muted" style={{ fontSize: "12px" }}>약점 분석에는 풀이 내역과 함께 반영돼요.</div>
-            </div>
-            <div className="cm-card">
-              <b className="dt-h">{wrong > 0 ? `틀린 문제가 ${wrong}개 있어요` : '모두 맞혔어요'}</b>
+            )}
+            <div className="cm-card st-next">
+              <b className="dt-h">{remaining > 0 ? `아직 못 맞힌 문제가 ${remaining}개 있어요` : wrong > 0 ? '틀린 문제를 모두 다시 풀어서 맞혔어요' : '모두 맞혔어요'}</b>
               <div className="cm-muted" style={{ fontSize: "12.5px", margin: "4px 0 12px" }}>
-                {wrong > 0 ? '정답을 보기 전에 힌트를 보며 한 번 더 풀어 보세요' : '해설을 보고 오늘 학습을 마치면 돼요'}
+                {remaining > 0 ? '정답을 보기 전에 힌트를 보며 한 번 더 풀어 보세요' : '해설을 보고 오늘 학습을 마치면 돼요'}
               </div>
               {/* 문제 보기 두 개는 나란히, 그 아래에 다시 풀기를 크게 둬서 다시 풀기를 먼저 하게 이끈다 */}
               <div style={{ display: "flex", gap: "8px" }}>
                 <button className="cm-btn cm-btn-outline" style={{ flex: 1 }} onClick={() => navigate(reviewUrl)}>전체 문제 보기</button>
-                {wrong > 0 && (
+                {remaining > 0 && (
                   <button className="cm-btn cm-btn-outline" style={{ flex: 1 }} onClick={() => navigate(`${reviewUrl}?filter=wrong`)}>틀린 문제 보기</button>
                 )}
               </div>
-              {wrong > 0 && (
+              {remaining > 0 && (
                 <button className="cm-btn cm-primary" style={{ width: "100%", marginTop: "8px" }}
                   onClick={() => navigate(`/study/practice/${studyId}?mode=retry`)}>틀린 문제 다시 풀기 →</button>
               )}
@@ -248,7 +253,8 @@ export default function StudyResult() {
               <b className="dt-h">체크는 자동으로 돼요</b>
               <div className="dt-p">해설을 보고 [오늘 학습 마치기]를 누르면 오늘의 할 일이 체크돼요. 지금 나가도 결과는 풀이 내역에 저장돼 있어요.</div>
               {/* 처음 풀기를 낸 뒤에는 어느 화면에서든 학습을 마칠 수 있게 */}
-              <button className="cm-btn cm-btn-outline" style={{ width: "100%", marginTop: "10px" }} onClick={() => navigate(`/study/done/${studyId}`)}>오늘 학습 마치기</button>
+              {/* 다시 풀 문제가 없으면 학습 마치기가 다음 할 일이라 강조 */}
+              <button className={`cm-btn ${remaining > 0 ? 'cm-btn-outline' : 'cm-primary'}`} style={{ width: "100%", marginTop: "10px" }} onClick={() => navigate(`/study/done/${studyId}`)}>오늘 학습 마치기</button>
             </div>
           </div>
         </div>

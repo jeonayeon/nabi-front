@@ -49,6 +49,10 @@
 .st-ox b{display:block;font-size:18px;color:var(--ch-main);}
 .st-ox .cm-x{background:var(--bad-bg);border-color:#f0c9c0;}
 .st-ox .cm-x b{color:var(--bad);}
+/* △ 처음엔 틀렸지만 다시 풀어서 맞힌 문제 */
+.st-ox .cm-tri{background:#FFF6E5;border-color:#F0D9A8;}
+.st-ox .cm-tri b{color:#C98A1A;}
+.st-fixed{color:#B27712;}
 .st-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 16px;}
 .st-two>div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;}
 .st-two .cm-lockbox{border-style:dashed;background:var(--info-bg);}
@@ -158,3 +162,10 @@
 .st-mine-k{font-size:12px;color:var(--muted);}
 .st-mine-v{display:flex;flex-direction:column;gap:2px;}
 .st-mine .cm-muted{font-size:12.5px;}
+
+/* 결과 화면 오른쪽 칸: 테마 색(내신·정시, 색 테마)에 맞춰 연하게 */
+.st-side>.cm-card{border-color:var(--accent-soft2);}
+.st-side .st-passage{background:var(--accent-soft);}
+.st-side .st-next{background:var(--accent-soft);}
+.st-side .st-next .cm-btn-outline{border-color:var(--accent);}
+.st-side .cm-btn-outline:hover{background:var(--accent-soft);}
