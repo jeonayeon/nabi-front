@@ -189,7 +189,8 @@ export default function AdminCertDetail() {
               <tbody>
                 <tr>
                   <td style={tdLabel}>결과</td>
-                  <td style={tdValue}>{cert.result}</td>
+                  {cert.result === 'PASS' && <td style={tdValue}>합격</td>}
+                  {cert.result === 'FAIL' && <td style={tdValue}>불합격</td>}
                 </tr>
                 <tr>
                   <td style={tdLabel}>지원 학교·학과</td>
@@ -216,10 +217,10 @@ export default function AdminCertDetail() {
                 overflow: "hidden", background: "#fafafa"
               }}>
                 <img
-                  src={`/dupload/${cert.captureFile}`}
+                  src={`/consult/result/capture/${proofId}`}
                   alt="증빙 이미지"
                   style={{ width: "100%", display: "block", cursor: "pointer" }}
-                  onClick={() => window.open(`/uploads/${cert.captureFile}`, '_blank')}
+                  onClick={() => window.open(`/consult/result/capture/${proofId}`, '_blank')}
                 />
                 <div style={{
                   padding: "8px 12px", fontSize: "12px", color: "#888",
