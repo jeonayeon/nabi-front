@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import Modal from '../../../components/common/Modal';
 import { naesinMake1Atom, naesinMake2Atom, naesinMake3Atom, naesinMake4Atom, naesinMake5Atom, tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
+import { DraftDayList } from '../../../components/planner/PlanDayList';
+import { changedDays } from '../../../components/planner/planDaysData';
 
 /**
  * 내신 플랜 만들기 4단계 · 초안 확인·확정 (13번)
@@ -15,7 +17,6 @@ import { kaxios } from '../../../config';
  *  - 플랜 기간, 시험 과목        : naesinMake1 (planStart, planEnd)와 3단계 비율 순서(naesinMake2.ratio)
  *  - 과목별 시간 배분             : naesinMake2.ratio.ratios (과목, pct)
  *  - 총 공부 시간                 : naesinMake4 결과의 weeklyMinutes 합과 플랜 기간
- *  - 과목별 흐름                  : naesinMake4 결과의 sections (기간, 목표)
  *  - 할 일 수, 확인해 볼 점       : 5번 통합 배분 결과 자리. 아직 없어서 아래 DRAFT_PLACEHOLDER(더미)를 쓴다
  */
 
@@ -27,7 +28,6 @@ const SUBJECT_META = {
 };
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
 const DAY_MS = 24 * 60 * 60 * 1000;
-const fmtMD = (s) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
 const toDate = (s) => new Date(`${s}T00:00:00`);
 const fmtDotDay = (s) => `${String(Number(s.slice(5, 7))).padStart(2, '0')}.${s.slice(8, 10)} (${WEEKDAY[toDate(s).getDay()]})`;
 const diffDays = (a, b) => Math.round((toDate(b) - toDate(a)) / DAY_MS);
@@ -125,17 +125,23 @@ export default function NaesinPlanerMakeDraft() {
   /* ---------- 화면에 뿌릴 값 만들기 ---------- */
   const planStart = naesinMake1.planStart;
   const dayList = draft?.days ?? [];
+  // 과목별 플랜에서 본 것과 공부 시간이 달라진 날. 같은 플랜에서 나온 것끼리만 견준다
+  const dayChanges = naesinMake4?.days?.key && naesinMake4.days.key === naesinMake5?.key ? changedDays(naesinMake4.days.days, dayList) : {};
   const planEnd = dayList.length ? dayList[dayList.length - 1].date : naesinMake1.planEnd;
   const days = diffDays(planStart, planEnd) + 1;
   const weeklyMinutes = codes.reduce((a, c) => a + (planOf(c).weeklyMinutes ?? 0), 0);
   const totalMinutes = Object.values(draft?.totals ?? {}).reduce((a, b) => a + b, 0);
   const totalHours = Math.round(totalMinutes / 60);
+  // 할 일을 다 넣고 남는 시간 (서버가 계산한다. 예전 초안에는 없다)
+  const spareMinutes = draft?.spare?.minutes ?? 0;
+  const spareDays = draft?.spare?.days ?? 0;
+  const spareText = spareMinutes >= 60 ? `약 ${Math.round(spareMinutes / 60)}시간` : `${spareMinutes}분`;
   const weekHours = Math.round(weeklyMinutes / 6) / 10;     // 분 → 시간, 소수 첫째 자리
 
   const STAT_BOX_LIST = [
     { desc: "플랜 기간", number: `${days}일`, desc2: `${fmtDotDay(planStart)} ~ ${fmtDotDay(planEnd)}` },
     { desc: "시험", number: `${codes.length}과목`, desc2: codes.map(c => SUBJECT_META[c]?.name ?? c).join('·') },
-    { desc: "총 공부 시간", number: `약 ${totalHours}시간`, desc2: `주 ${weekHours}시간 기준` },
+    { desc: "총 공부 시간", number: `약 ${totalHours}시간`, desc2: spareMinutes > 0 ? `남는 시간 ${spareText}` : `주 ${weekHours}시간 기준` },
     { desc: "할 일 수", number: `${taskCount.mine + taskCount.suggest}개`, desc2: `내 학습 ${taskCount.mine} · 추천 ${taskCount.suggest}${taskCount.suggestOffered > 0 ? ` · 제안 칸 ${taskCount.suggestOffered}개 대기` : ''}` },
   ];
   const CARD_LIST = ratios.filter(r => codes.includes(r.subject)).map(r => ({
@@ -144,21 +150,6 @@ export default function NaesinPlanerMakeDraft() {
     width: `${r.pct}%`,
     desc: `${r.pct}%`,
   }));
-  // 과목별 구간 표: 구간 번호, 기간, 목표, 점검 구간 여부
-  const FLOW_LIST = codes.map(code => {
-    const p = planOf(code);
-    return {
-      code,
-      meta: SUBJECT_META[code] ?? { name: code, color: '#999' },
-      empty: !!p.empty,
-      rows: (p.sections ?? []).map(sec => ({
-        no: sec.sectionNo,
-        period: `${fmtMD(sec.startDate)} ~ ${fmtMD(sec.endDate)}`,
-        goal: sec.goal,
-        finalCheck: sec.kind === 'FINAL_CHECK',
-      })),
-    };
-  });
   const NOTE_LIST = [...(draft?.notes ?? []), CHECK_NOTE];
 
   // 레벨테스트 학습 제안 목록
@@ -299,51 +290,22 @@ export default function NaesinPlanerMakeDraft() {
               <span className="cm-muted" style={{ width: "70px", textAlign: "right" }}>{it.desc}</span>
             </div>
           ))}
-        </div>
-        <div className="cm-card">
-          <div className="cm-flex-between">
-            <div className="cm-section-title" style={{ margin: "0" }}>과목별 흐름</div>
-            <span className="cm-muted">플랜 {days}일</span>
+          <div className="cm-muted" style={{ fontSize: "12.5px" }}>
+            앞에서 정한 비율이에요. 시험 전날과 남는 시간 때문에 실제 공부 시간은 다를 수 있어요.
           </div>
-          {FLOW_LIST.map(flow => (
-            <div key={flow.code} style={{ marginTop: "14px" }}>
-              <div style={{ marginBottom: "4px" }}>
-                <span className="cm-dot" style={{ background: flow.meta.color, marginRight: "8px" }}></span>
-                <b>{flow.meta.name}</b>
-              </div>
-              {flow.empty ? (
-                <div className="cm-muted">이 과목은 정리된 학습이 없어서 구간이 비어 있어요.</div>
-              ) : (
-                <table style={{ width: "100%", tableLayout: "fixed" }}>
-                  <colgroup>
-                    <col style={{ width: "48px" }} />
-                    <col style={{ width: "200px" }} />
-                    <col />
-                  </colgroup>
-                  <tbody>
-                    <tr>
-                      <th>구간</th>
-                      <th>기간</th>
-                      <th>목표</th>
-                    </tr>
-                    {flow.rows.map(row => (
-                      <tr key={row.no}>
-                        <td>
-                          <span className="cm-badge">{row.no}</span>
-                        </td>
-                        <td style={{ whiteSpace: "nowrap" }}>
-                          {row.period}
-                          {row.finalCheck && <span className="cm-badge" style={{ marginLeft: "6px" }}>시험 직전 점검</span>}
-                        </td>
-                        <td>{row.goal}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          ))}
         </div>
+        {spareMinutes > 0 && (
+          <div className="cm-card">
+            <div className="cm-flex-between">
+              <div className="cm-section-title" style={{ margin: "0" }}>남는 시간</div>
+              <span className="cm-muted">{spareDays}일 동안 하루 평균 {Math.round(spareMinutes / spareDays)}분</span>
+            </div>
+            <div className="cm-muted" style={{ marginTop: "8px" }}>
+              할 일을 분량만큼만 넣어서 {spareText}이 남아요. 밀린 공부를 하거나, 플랜에서 할 일과 학습 제안을 넣어 채울 수 있어요.
+            </div>
+          </div>
+        )}
+        {dayList.length > 0 && <DraftDayList days={dayList} changes={dayChanges} />}
         {/* 레벨테스트 학습 반영 결과 */}
         {levelTestSuggestions.length > 0 && (
             <div className="cm-card">
@@ -375,7 +337,7 @@ export default function NaesinPlanerMakeDraft() {
                     }}
                 >
                     선택한 레벨테스트 학습 제안을
-                    기존 학습 가능 시간 내에서 배정했어요.
+                    할 일을 넣고 남는 시간에 배정했어요.
                 </div>
 
                 {/* 반영 결과 요약 */}
@@ -556,8 +518,8 @@ export default function NaesinPlanerMakeDraft() {
         </div>
       </div>
       {modal === 'ReportModal' && <ReportModal onClose={() => setModal(null)} />}
-      {saving && <AiWaiting title="플랜을 저장하고 있어요" desc="저장하면서 할 일마다 이유와 단계를 적고 학습 제안을 준비해요"
-        steps={['플랜과 할 일 저장', '할 일마다 이유·단계 쓰기', '학습 제안 준비']} estSec={15} />}
+      {saving && <AiWaiting title="플랜을 저장하고 있어요" desc="날짜별 할 일과 학습 제안을 저장하고 있어요"
+        steps={['플랜 저장', '날짜별 할 일 저장', '학습 제안 저장']} estSec={30} />}
     </>
   );
 }

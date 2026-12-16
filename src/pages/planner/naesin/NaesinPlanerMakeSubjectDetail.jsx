@@ -2,8 +2,10 @@ import { useState } from 'react';
 import AiWaiting from '../../../components/common/AiWaiting';
 import { useAtom } from 'jotai';
 import { useNavigate, useParams } from 'react-router-dom';
-import { naesinMake2Atom, naesinMake4Atom, tokenAtom } from '../../../atoms';
+import { naesinMake1Atom, naesinMake2Atom, naesinMake3Atom, naesinMake4Atom, tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
+import { SubjectDayList } from '../../../components/planner/PlanDayList';
+import { buildDraftBody, fetchPlanDays } from '../../../components/planner/planDaysData';
 
 /**
  * 내신 플랜 만들기 · 과목 상세 확인 (SUB-03c)
@@ -53,7 +55,9 @@ function NoteList({ notes }) {
 export default function NaesinPlanerMakeSubjectDetail() {
   const { code } = useParams();
   const navigate = useNavigate();
+  const [naesinMake1] = useAtom(naesinMake1Atom);
   const [naesinMake2] = useAtom(naesinMake2Atom);
+  const [naesinMake3] = useAtom(naesinMake3Atom);
   const [naesinMake4, setNaesinMake4] = useAtom(naesinMake4Atom);
   const [token, setToken] = useAtom(tokenAtom);
 
@@ -71,6 +75,29 @@ export default function NaesinPlanerMakeSubjectDetail() {
     ?? (naesinMake2?.interp?.subjects ?? []).find(s => s.subject === code)?.items
     ?? [];
   const nameOf = (key) => items.find(it => it.itemKey === key)?.name ?? key;
+  // 구간에서 할 것: 항목 이름 + 범위 문구를 항목마다 하나씩
+  const linesOf = (sec) => (sec.allocations ?? []).map(a => (a.rangeText ? `${nameOf(a.itemKey)} ${a.rangeText}` : nameOf(a.itemKey)));
+
+  // 날짜별 할 일: 3단계에서 받아 둔 것. 지금 과목별 플랜에서 나온 것일 때만 쓴다
+  const [daysLoading, setDaysLoading] = useState(false);
+  const [daysError, setDaysError] = useState('');
+  const daysBody = (make4) => buildDraftBody({ make1: naesinMake1, make2: naesinMake2, make3: naesinMake3, make4, useJokbo: true });
+  const days = plan && naesinMake4?.days?.key === JSON.stringify(daysBody(naesinMake4)) ? naesinMake4.days.days : null;
+  const loadDays = (make4) => fetchPlanDays(kaxios(token, setToken), '/naesinPlaner/plan/days', daysBody(make4), naesinMake4?.days);
+  const reloadDays = async () => {
+    if (daysLoading) return;
+    setDaysError('');
+    setDaysLoading(true);
+    try {
+      const next = await loadDays(naesinMake4);
+      setNaesinMake4(prev => ({ ...prev, days: next }));
+    } catch (err) {
+      console.log(err);
+      setDaysError('날짜별 할 일을 불러오지 못했어요. 잠시 뒤에 다시 눌러 주세요.');
+    } finally {
+      setDaysLoading(false);
+    }
+  };
   const goList = () => navigate('/naesinPlaner/make/subjects');
 
   // [확인했어요]: 목록 화면에 "확인했어요 ✓"로 표시하고 돌아간다
@@ -90,8 +117,17 @@ export default function NaesinPlanerMakeSubjectDetail() {
       const res = await kaxios(token, setToken).post('/naesinPlaner/plan', { ...entry.body, feedback: text });
       const result = res.data;
       if (!result || !Array.isArray(result.sections)) throw new Error('플랜 응답 모양이 이상해요');
+      // 바뀐 플랜으로 날짜별 할 일도 다시 나눈다. 실패하면 구간별 흐름만 보여 주고 다시 불러올 수 있게 한다
+      const subjects = { ...(naesinMake4?.subjects ?? {}), [code]: { ...entry, result, feedback: text } };
+      let nextDays = naesinMake4?.days;
+      try {
+        nextDays = await loadDays({ subjects });
+      } catch (err) {
+        console.log(err);
+      }
       setNaesinMake4(prev => ({
         ...prev,
+        days: nextDays,
         // key와 body는 그대로 둔다. 3단계에서 입력이 안 바뀌었으면 다시 만든 결과가 유지된다
         subjects: { ...(prev?.subjects ?? {}), [code]: { ...prev.subjects[code], result, feedback: text } },
         viewed: { ...(prev?.viewed ?? {}), [code]: false },   // 바뀐 플랜은 다시 확인해야 한다
@@ -136,7 +172,7 @@ export default function NaesinPlanerMakeSubjectDetail() {
               {meta.name} 플랜을 확인해요
             </h1>
           </div>
-          <p>구간별 목표와 내가 하는 학습을 확인해요 · 과목별 플랜은 만들 때만 보여요</p>
+          <p>언제 무엇을 할지 날짜별로 확인해요 · 과목별 플랜은 만들 때만 보여요</p>
         </div>
       </div>
 
@@ -193,9 +229,16 @@ export default function NaesinPlanerMakeSubjectDetail() {
         )}
       </div>
 
-      {/* 구간별 흐름 */}
+      {/* 날짜별 할 일. 아직 못 받았으면 구간별 흐름만 보여 준다 */}
+      {days ? (
+        <SubjectDayList code={code} sections={plan.sections ?? []} days={days} lineOf={linesOf} />
+      ) : (
       <div className="cm-card">
         <div className="cm-section-title">구간별 흐름</div>
+        <div className="cm-flex-between" style={{ marginBottom: "10px" }}>
+          <span className="cm-muted">{daysError || '날짜별 할 일을 아직 불러오지 못했어요.'}</span>
+          <button className="cm-btn cm-btn-outline cm-sm" disabled={daysLoading || redoing} onClick={reloadDays}>{daysLoading ? '불러오는 중…' : '날짜별 할 일 불러오기'}</button>
+        </div>
         {plan.empty ? (
           <div className="cm-muted">이 과목은 이 구간에 배정된 학습이 없어요.</div>
         ) : (
@@ -211,7 +254,7 @@ export default function NaesinPlanerMakeSubjectDetail() {
             <tbody>
               {plan.sections.map(sec => {
                 // 항목 이름 + 범위 문구를 항목마다 한 줄로
-                const lines = (sec.allocations ?? []).map(a => (a.rangeText ? `${nameOf(a.itemKey)} ${a.rangeText}` : nameOf(a.itemKey)));
+                const lines = linesOf(sec);
                 return (
                   <tr key={sec.sectionNo}>
                     <td style={tdStyle}>{sec.sectionNo}</td>
@@ -234,13 +277,14 @@ export default function NaesinPlanerMakeSubjectDetail() {
           </table>
         )}
       </div>
+      )}
 
       {/* 다시 만들기 */}
       {!plan.empty && (
         <div className="cm-card">
           <div className="cm-section-title">플랜 진행 방식을 바꾸고 싶나요?</div>
           <div className="cm-muted" style={{ margin: "4px 0 10px" }}>
-            구간별 분배나 순서처럼 진행 방식에 대한 요청을 적어 주세요. 구간 날짜와 시험 직전 점검 구간, 항목별 범위는 그대로 지켜져요.
+            구간별 분배나 순서처럼 진행 방식에 대한 요청을 적어 주세요. 구간 날짜와 시험 직전 점검 구간, 항목별 범위는 그대로 지켜져요. 다시 만들면 날짜별 할 일도 새로 나와요.
           </div>
           <textarea
             className="cm-input"
@@ -269,8 +313,8 @@ export default function NaesinPlanerMakeSubjectDetail() {
         <button className="cm-btn cm-btn-outline" disabled={redoing} onClick={goList}>이전</button>
         <button className="cm-btn cm-primary" disabled={redoing} onClick={confirm}>확인했어요</button>
       </div>
-      {redoing && <AiWaiting title="이 과목 플랜을 다시 만들고 있어요" desc="적어 준 방향을 반영해 구간과 할 일을 다시 나눠요"
-        steps={['수정 방향 읽기', '구간 다시 나누기', '할 일 다시 배치하기']} estSec={15} />}
+      {redoing && <AiWaiting title="이 과목 플랜을 다시 만들고 있어요" desc="적어 준 방향을 반영해 구간과 날짜별 할 일을 다시 나눠요"
+        steps={['수정 방향 읽기', '구간 다시 나누기', '날짜별 할 일 다시 나누기']} estSec={30} />}
     </div>
   );
 }

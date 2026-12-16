@@ -5,6 +5,7 @@ import Modal from '../../../components/common/Modal';
 import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
 import { taskAction } from '../../../components/planner/taskAction';
+import { suggestKindName } from '../../../components/planner/suggestKind';
 
 /**
  * 정시 할 일 상세 (4번)
@@ -19,7 +20,6 @@ import { taskAction } from '../../../components/planner/taskAction';
 const BASE = '/jeongsiPlaner';
 const THEME = 'cm-theme-jeongsi';
 const MODAL_THEME = 'cm-theme-jeongsi';               // 팝업 배경에 붙일 테마 클래스
-const SUGGEST_LABEL = 'AI 제안';
 const SUGGEST_CLASS = 'cm-weak';             // 제안 칩·머리 카드에 더 붙일 클래스
 const AI_KEY = 'jeongsi';
 
@@ -82,9 +82,7 @@ const parseList = (s) => {
 // SUGGEST: 학습 제안, USER_*: 주간 화면에서 직접 추가, 그 밖(교재·인강 등): 플랜을 만들 때 넣은 내 학습
 const categoryLabel = (c, originType) => {
     if (c === 'SUGGEST') {
-        return originType === 'LEVEL_TEST'
-            ? '레벨테스트'
-            : SUGGEST_LABEL;
+        return suggestKindName(originType);
     }
 
     if (c && c.startsWith('USER_')) {
@@ -168,7 +166,7 @@ function DayModal2({ detail, onClose, onChange }) {
             <br />
             · 이미 체크한 기록과 푼 문제는 풀이 내역에 그대로 남아요
             {/* <br />
-            · AI 제안 항목은 학습 제안에서 다시 넣을 수 있어요 */}
+            · 학습 제안 항목은 학습 제안에서 다시 넣을 수 있어요 */}
             <br />
             · 직접 넣은 항목은 다시 만들어야 해요
           </div>

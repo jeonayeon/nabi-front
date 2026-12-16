@@ -4,6 +4,7 @@ import Modal from '../../../components/common/Modal';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
+import { suggestKindName } from '../../../components/planner/suggestKind';
 
 /**
  * 내신 월간 플랜 (3번)
@@ -14,6 +15,8 @@ import { kaxios } from '../../../config';
  */
 
 /* ---------- 상수 ---------- */
+// 레벨테스트 학습 제안 배지 (주간 보기와 같게)
+const LEVEL_TEST_TAG_STYLE = { background: '#EFE8F8', color: '#7953A4', borderColor: '#D9C8ED', whiteSpace: 'nowrap' };
 const SUBJECT_INFO = {
   KOR: { name: '국어', bg: '#d98fa8', text: '#b5577a' },
   ENG: { name: '영어', bg: '#a99bd6', text: '#7a68b8' },
@@ -102,16 +105,18 @@ function PastPlansModal({ onClose, plans }) {
       <div className="cm-dialog-bg cm-show cm-modal-view">
         <div className="cm-dialog cm-modal-view-body">
           <span className="cm-modal-close" onClick={onClose}>✕</span>
-          <h3>지난 내신 플랜</h3>
+          <h3>지난 내신 플랜 <span className="cm-muted" style={{ fontSize: "14px", fontWeight: 500 }}>{plans.length}개</span></h3>
           <p className="cm-sub">끝난 플랜은 읽기만 할 수 있어요.</p>
           {plans.length === 0 && <p className="cm-muted">지난 플랜이 없어요.</p>}
+          {/* 제목과 닫기는 두고 목록만 스크롤 */}
+          <div className="pl-pastlist">
           {plans.map((p) => (
             <div key={p.planId} className="cm-ritem pl-pastrow" onClick={() => navigate(`/naesinPlaner/past/${p.planId}`)}>
               <span>
                 <span className="cm-badge">종료</span>
                 {' '}
                 <b>{p.name}</b>
-                <span className="cm-muted">{' '}· {md(parseDate(p.startDate))} ~ {md(parseDate(p.endDate))}</span>
+                <span className="cm-muted">{' '}· {p.startDate} ~ {p.endDate}</span>
               </span>
               {' '}
               <span style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -119,6 +124,7 @@ function PastPlansModal({ onClose, plans }) {
               </span>
             </div>
           ))}
+          </div>
         </div>
       </div>
     </Modal>
@@ -178,7 +184,7 @@ function DayModal({ onClose, day, onToggle }) {
                 <span className={`pl-check${t.checked ? ' cm-on' : ''}`} role="checkbox" aria-checked={t.checked}
                   onClick={(e) => { e.stopPropagation(); onToggle(t); }}>{t.checked ? '✓' : ''}</span>
                 {' '}
-                {t.category === 'SUGGEST' && <span className="pl-tag" style={{ margin: "0" }}>AI 제안</span>}
+                {t.category === 'SUGGEST' && <span className={`pl-tag${t.originType === 'LEVEL_TEST' ? ' cm-lt' : ''}`} style={{ margin: "0", ...(t.originType === 'LEVEL_TEST' ? LEVEL_TEST_TAG_STYLE : {}) }}>{suggestKindName(t.originType)}</span>}
                 {' '}
                 <span style={{ flex: 1, ...(t.checked ? { textDecoration: "line-through", color: "var(--muted)" } : {}) }}>
                   <span style={{ color: info.text, fontWeight: 650 }}>{info.name}</span>

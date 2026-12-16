@@ -129,7 +129,9 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
 
   const updateUnit = (i, field, value) =>
     setDraft(prev => prev.map((u, idx) => idx === i ? { ...u, [field]: value } : u))
-  const removeUnit = (i) => setDraft(prev => prev.filter((_, idx) => idx !== i))
+  // 첫 줄은 속할 단원이 없으니 늘 단원(level 1)으로 둠
+  const firstIsUnit = (units) => units[0]?.level === 2 ? [{ ...units[0], level: 1 }, ...units.slice(1)] : units
+  const removeUnit = (i) => setDraft(prev => firstIsUnit(prev.filter((_, idx) => idx !== i)))
   // i번째 줄 바로 아래에 빈 줄을 끼워 넣음 (끝에 붙이기는 addUnit)
   const insertUnitAfter = (i) => {
     setDraft(prev => [...prev.slice(0, i + 1), { name: '', level: prev[i]?.level ?? 1, from: null, to: null, _fresh: true }, ...prev.slice(i + 1)])
@@ -141,7 +143,7 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
   }
   const namedCount = (draft ?? []).filter(u => (u.name ?? '').trim() !== '').length   // 이름 빈 줄은 줄 수에서 뺌
   // 고치기를 끝낼 때 이름이 빈 줄은 버림
-  const finishEditing = () => { setDraft(prev => prev.filter(u => (u.name ?? '').trim() !== '')); setEditing(false) }
+  const finishEditing = () => { setDraft(prev => firstIsUnit(prev.filter(u => (u.name ?? '').trim() !== ''))); setEditing(false) }
 
   // 엔터로 새 줄을 만들면 그 줄의 이름 칸으로 커서를 옮김 (줄 key가 순서라서 autoFocus는 못 씀)
   const inputRefs = useRef([])
@@ -214,6 +216,9 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
                           e.preventDefault()
                           if ((u.name ?? '').trim() !== '') insertUnitAfter(idx)   // 쪽까지 적고 엔터 → 아래에 새 줄
                         }} />
+                      <span onClick={() => updateUnit(idx, 'level', u.level === 2 ? 1 : 2)} className="cm-small-link"
+                        style={{ width: '62px', flex: 'none', textAlign: 'center', whiteSpace: 'nowrap', fontSize: '12px', visibility: idx === 0 ? 'hidden' : 'visible' }}>
+                        {u.level === 2 ? '단원으로' : '소단원으로'}</span>
                       <span onClick={() => insertUnitAfter(idx)} className="cm-small-link" style={{ whiteSpace: 'nowrap', fontSize: '12px' }}>↓ 아래에 줄 추가</span>
                       <span onClick={() => removeUnit(idx)} className="cm-small-link" style={{ color: 'var(--bad)', whiteSpace: 'nowrap', fontSize: '12px' }}>삭제</span>
                     </div>
@@ -227,7 +232,10 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
                 ))}
               </div>
               {editing && (
-                <span className="pl-chip" style={{ marginTop: '8px', display: 'inline-block' }} onClick={addUnit}>+ 맨 끝에 줄 추가</span>
+                <>
+                  <span className="pl-chip" style={{ marginTop: '8px', display: 'inline-block' }} onClick={addUnit}>+ 맨 끝에 줄 추가</span>
+                  <div className="cm-muted" style={{ fontSize: '12px', marginTop: '8px' }}>단원 안의 작은 제목은 [소단원으로]를 눌러 주세요. 쪽까지 적으면 날짜별 할 일에 그날 할 쪽수가 나와요.</div>
+                </>
               )}
               {result?.uncertainNotes?.length > 0 && (
                 <div className="cm-muted" style={{ fontSize: '12px', marginTop: '8px' }}>
@@ -272,7 +280,7 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
           {files.length > 1 && (
             <div className="cm-muted" style={{ fontSize: '12px', marginTop: '6px' }}>번호 순서대로 한 권의 목차로 이어서 읽어요</div>
           )}
-          {loading && <AiWaiting variant="inline" title="AI가 목차를 읽고 있어요" steps={['사진 글자 읽기', '단원 번호와 이름 나누기', '목차 정리']} estSec={15} />}
+          {loading && <AiWaiting variant="inline" title="AI가 목차를 읽고 있어요" steps={['사진 글자 읽기', '단원 번호와 이름 나누기', '목차 정리']} estSec={30} />}
           {error && <div className="pl-ok" style={{ marginTop: '12px', color: 'var(--bad)' }}>{error}</div>}
           {result && !result.readable && (
             <div className="pl-ok" style={{ marginTop: '12px', color: 'var(--bad)' }}>{TOC_REASON[result.reason] ?? TOC_REASON.OTHER}</div>
@@ -295,7 +303,7 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
             )}
             {draft && (
               <button className="cm-btn cm-primary" disabled={loading}
-                onClick={() => onSave(draft.filter(u => (u.name ?? '').trim() !== '').map(({ _fresh, ...u }) => u), meta)}>저장</button>
+                onClick={() => onSave(firstIsUnit(draft.filter(u => (u.name ?? '').trim() !== '')).map(({ _fresh, ...u }) => u), meta)}>저장</button>
             )}
           </div>
         </div>
@@ -912,7 +920,7 @@ const goNext = () => {
       <NaesinPlanerMakeStudyReview interp={interp} setInterp={setInterp} subList={subList} onBack={() => goView('main')}
         onNext={goNext} nextLoading={ratioLoading} />
       {ratioLoading && <AiWaiting title="과목별 시간 비율을 정하고 있어요" desc="정리본의 학습량과 목표를 보고 과목마다 쓸 시간을 나눠요"
-        steps={['과목별 학습량 살피기', '목표 등급과 약점 반영', '시간 비율 정하기']} estSec={10} />}
+        steps={['과목별 학습량 살피기', '목표 등급과 약점 반영', '시간 비율 정하기']} estSec={20} />}
     </>
   );
   if (noSubjects) return null   // 돌려보내는 동안 아무것도 그리지 않는다 (meta가 없어 아래 화면이 깨지므로)
@@ -987,7 +995,7 @@ const goNext = () => {
               {fillLoading ? '채우는 중…' : 'AI로 칸 채우기'}
             </button>
           </div>
-          {fillLoading && <AiWaiting variant="inline" title="AI가 과목별 칸으로 나누고 있어요" steps={['적은 내용 읽기', '과목별로 나누기', '교재·범위 칸 채우기']} estSec={10} />}
+          {fillLoading && <AiWaiting variant="inline" title="AI가 과목별 칸으로 나누고 있어요" steps={['적은 내용 읽기', '과목별로 나누기', '교재·범위 칸 채우기']} estSec={20} />}
           {fillMsg && (
             <div className="pl-ok" style={{ marginTop: '10px', color: fillMsg.error ? 'var(--bad)' : undefined }}>{fillMsg.text}</div>
           )}
@@ -1091,7 +1099,7 @@ const goNext = () => {
       </div>
       {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
       {interpLoading && <AiWaiting title="입력한 학습을 정리하고 있어요" desc="교재·인강·범위를 항목으로 나누고 할 양을 읽어요"
-        steps={['입력한 내용 읽기', '교재·인강·범위로 나누기', '정리본 만들기']} estSec={15} />}
+        steps={['입력한 내용 읽기', '교재·인강·범위로 나누기', '정리본 만들기']} estSec={30} />}
        {modal === 'PhotoModal' && (
         <PhotoModal
           target={tocTarget}
