@@ -23,6 +23,14 @@ const SUGGEST_LABEL = 'AI 제안';
 const SUGGEST_CLASS = '';             // 제안 칩·머리 카드에 더 붙일 클래스
 const AI_KEY = 'naesin';
 
+// 레벨테스트 학습 제안 배지
+const LEVEL_TEST_TAG_STYLE = {
+    background: '#EFE8F8',
+    color: '#7953A4',
+    borderColor: '#D9C8ED',
+    whiteSpace: 'nowrap'
+};
+
 /* ---------- 상수 ---------- */
 const SUBJECT_INFO = {
   KOR: { name: '국어', bg: '#d98fa8', text: '#b5577a' },
@@ -72,7 +80,19 @@ const parseList = (s) => {
   }
 };
 // SUGGEST: 학습 제안, USER_*: 주간 화면에서 직접 추가, 그 밖(교재·인강 등): 플랜을 만들 때 넣은 내 학습
-const categoryLabel = (c) => (c === 'SUGGEST' ? SUGGEST_LABEL : c && c.startsWith('USER_') ? '직접 추가' : '내 학습');
+const categoryLabel = (c, originType) => {
+    if (c === 'SUGGEST') {
+        return originType === 'LEVEL_TEST'
+            ? '레벨테스트'
+            : SUGGEST_LABEL;
+    }
+
+    if (c && c.startsWith('USER_')) {
+        return '직접 추가';
+    }
+
+    return '내 학습';
+};
 
 /* 팝업: 할 일 일정 변경 (지금 날짜 → 옮길 날짜, 저장은 부모의 changeDay) */
 function DayModal({ detail, onClose, onChange }) {
@@ -257,6 +277,8 @@ export default function NaesinPlanerTodoDetail() {
   const steps = parseList(detail.steps);
   const isSuggest = detail.category === 'SUGGEST';
   const solve = !isSuggest && !ended ? taskAction(detail, AI_KEY) : null;   // 풀이 올리기·채점 (끝난 플랜은 서버가 받지 않는다)
+  // 레벨테스트 기반 학습 여부
+  const isLevelTest = isSuggest && detail.originType === 'LEVEL_TEST';
   const dayList = detail.dayStudyList || [];
   const dayDone = dayList.filter((s) => s.checked).length;
   const memoChanged = memo.trim() !== (detail.memo ?? '').trim();
@@ -342,7 +364,16 @@ export default function NaesinPlanerTodoDetail() {
             <div className={`cm-card dt-head${isSuggest && SUGGEST_CLASS ? ` ${SUGGEST_CLASS}` : ''}`}>
               <div className="cm-flex-between">
                 <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
-                  <span className={`dt-chip${isSuggest && SUGGEST_CLASS ? ` ${SUGGEST_CLASS}` : ''}`}>{categoryLabel(detail.category)}</span>
+                  <span
+                    className={`dt-chip${isSuggest && !isLevelTest && SUGGEST_CLASS ? ` ${SUGGEST_CLASS}` : ''}`}
+                    style={
+                        isLevelTest
+                            ? LEVEL_TEST_TAG_STYLE
+                            : undefined
+                    }
+                  >
+                      {categoryLabel(detail.category, detail.originType)}
+                  </span>
                   {ended && <span className="cm-badge">종료된 플랜</span>}
                 </div>
                 {!ended && (

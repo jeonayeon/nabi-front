@@ -138,11 +138,9 @@ export default function TodayLearning() {
             </h1>
           </div>
           <p>
-            {todayLabel} · 플래너에서 가져온 오늘의 학습
-            일정을 확인하고 시작해 보세요.
+            {todayLabel} · 플래너에서 가져온 오늘의 학습 일정을 확인하고 시작해 보세요.
           </p>
         </div>
-        <button className="cm-btn cm-primary" onClick={() => navigate('/problems/naesin/today')}>문제 풀러 가기</button>
       </div>
       <div className="today-dashboard">
 

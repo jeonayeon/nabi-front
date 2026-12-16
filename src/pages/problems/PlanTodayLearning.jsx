@@ -43,6 +43,14 @@ const SUBJECT_LABELS = {
   MATH: '수학',
 };
 
+// 레벨테스트 학습 제안 배지
+const LEVEL_TEST_TAG_STYLE = {
+    background: '#EFE8F8',
+    color: '#7953A4',
+    borderColor: '#D9C8ED',
+    whiteSpace: 'nowrap'
+};
+
 // ========================================
 // 개발 환경 전용 프리미엄 테스트 설정
 // 실제 구독 API 연동 이후 제거 예정
@@ -118,6 +126,13 @@ function formatStudyDate(date) {
   }).format(value);
 }
 
+// 레벨테스트 기반 학습 여부
+function isLevelTestTask(item) {
+    return (
+        item.category === 'SUGGEST' &&
+        item.originType === 'LEVEL_TEST'
+    );
+}
 
 // ========================================
 // 5. 문제풀이 과제 판별
@@ -204,10 +219,20 @@ function StudyTaskItem({
             )}
 
             <span className="cm-badge">
-              {SUBJECT_LABELS[item.subject]
-                || item.subject
-                || '학습'}
+                {SUBJECT_LABELS[item.subject]
+                    || item.subject
+                    || '학습'}
             </span>
+
+            {/* 레벨테스트 출처 배지 */}
+            {isLevelTestTask(item) && (
+                <span
+                    className="cm-badge"
+                    style={LEVEL_TEST_TAG_STYLE}
+                >
+                    레벨테스트
+                </span>
+            )}
 
           </div>
 
@@ -232,22 +257,26 @@ function StudyTaskItem({
 
         {completed ? (
 
-          <span className="ptl-done">
-            ✓ 완료
-          </span>
+            <span className="ptl-done">
+                ✓ 완료
+            </span>
 
-        ) : isProblemTask(item) && (
+        ) : (isProblemTask(item) || isLevelTestTask(item)) && (
 
-          <button
-            type="button"
-            className="cm-btn cm-sm cm-primary"
-            disabled={savingId !== null}
-            onClick={() => onStart(item)}
-          >
-            {overdue ? '풀기' : '시작'}
-          </button>
+            <button
+                type="button"
+                className="cm-btn cm-sm cm-primary"
+                disabled={savingId !== null}
+                onClick={() => onStart(item)}
+            >
+                {isLevelTestTask(item)
+                    ? '학습하기'
+                    : overdue
+                        ? '풀기'
+                        : '시작'}
+            </button>
 
-        )}
+          )}
 
       </div>
 
@@ -461,15 +490,30 @@ function PlanLearningContent({ kind }) {
 
     if (saveLock.current) return;
 
+    // 레벨테스트 기반 학습은 플랜 학습 상세로 이동
+    if (isLevelTestTask(item)) {
+
+        const plannerBase = kind === 'naesin'
+            ? '/naesinPlaner'
+            : '/jeongsiPlaner';
+
+        navigate(
+            `${plannerBase}/study/detail/${item.studyId}`
+        );
+
+        return;
+    }
+
+    // 기존 문제 업로드 이동 유지
     navigate(
-      `${config.uploadPath}/${item.studyId}`,
-      {
-        state: {
-          studyId: item.studyId,
-          subjectCode: item.subject,
-          title: item.title,
-        },
-      }
+        `${config.uploadPath}/${item.studyId}`,
+        {
+            state: {
+                studyId: item.studyId,
+                subjectCode: item.subject,
+                title: item.title,
+            },
+        }
     );
 
   };

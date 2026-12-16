@@ -19,7 +19,7 @@ const NAV_MATCH = {
   solve: ['/problems'],
   naesin: ['/naesinPlaner'],
   jeongsi: ['/jeongsiPlaner'],
-  record: ['/records'],
+  record: ['/records', '/level-test'],
   jokbo: ['/jokbo'],
   consult: ['/consult'],
 };
@@ -291,6 +291,8 @@ export default function Header({ guest = false }) {
                   <Link to="/records/weakness">약점 분석</Link>
                   {' '}
                   <Link to="/records/grades">성적 분석</Link>
+                  {' '}
+                  <Link to="/level-test">레벨테스트</Link>
                 </div>
               </div>
             </div>

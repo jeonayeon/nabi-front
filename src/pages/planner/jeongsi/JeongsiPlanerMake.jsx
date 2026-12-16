@@ -76,20 +76,146 @@ export default function JeongsiPlanerMake() {
   const [mode, setMode] = useState(() =>
     jeongsiMake1 && !jeongsiMake1.exam?.id && jeongsiMake1.planEnd ? 'manual' : 'exam')   // 'exam' | 'manual'
   const [form, setForm] = useState(() => jeongsiMake1
-    ? { ...jeongsiMake1, planStart: jeongsiMake1.planStart < TODAY ? TODAY : jeongsiMake1.planStart }   // 며칠 지났으면 시작일은 오늘로
+    ? {
+        ...jeongsiMake1,
+        planStart: jeongsiMake1.planStart < TODAY
+            ? TODAY
+            : jeongsiMake1.planStart,
+        levelTest: jeongsiMake1.levelTest ?? true,
+        levelTestSelection: jeongsiMake1.levelTestSelection ?? {},
+      }
     : {
-        planType:'JEONGSI',
+        planType: 'JEONGSI',
         planName: '',
-        subjects: [ ],
+        subjects: [],
         planStart: TODAY,
         planEnd: '',
         exam: {},
         roadMap: true,
         weakness: true,
+        levelTest: true,
+        levelTestSelection: {},
       });
   //지금은 더미 데이터 나중에는 디비에서 가져올거임
   const [examList,setExamList] = useState([]);
   const [examStatus, setExamStatus] = useState('idle'); // 'idle' | 'ok' | 'fail'
+  
+  // 레벨테스트 학습 제안
+  const [levelTestRecommendations, setLevelTestRecommendations] = useState([]);
+  const [levelTestStatus, setLevelTestStatus] = useState('idle');
+
+  // 신규 정시 플랜용 레벨테스트 추천 조회
+  useEffect(() => {
+      if (!token || active !== false) return;
+
+      let cancelled = false;
+
+      setLevelTestStatus('loading');
+      setLevelTestRecommendations([]);
+
+      kaxios(token, setToken)
+          .get('/api/level-test/plan/recommendations', {
+              params: {
+                  planType: 'JEONGSI'
+              }
+          })
+          .then(res => {
+              if (cancelled) return;
+
+              setLevelTestRecommendations(
+                  res.data.recommendations ?? []
+              );
+
+              setLevelTestStatus('ok');
+          })
+          .catch(err => {
+              if (cancelled) return;
+
+              console.error('레벨테스트 추천 조회 실패', err);
+              setLevelTestStatus('fail');
+          });
+
+      return () => {
+          cancelled = true;
+      };
+  }, [token, active]);
+
+  // 선택한 과목에 해당하는 추천만 표시
+  const selectedLevelTestRecommendations =
+      levelTestRecommendations.filter(item =>
+          form.subjects.includes(item.subjectCode)
+      );
+
+  // 과목별 추천 그룹 생성
+  const levelTestGroups = Object.values(
+      selectedLevelTestRecommendations.reduce((acc, item) => {
+
+          const code = item.subjectCode;
+
+          if (!acc[code]) {
+              acc[code] = {
+                  subjectCode: code,
+                  subjectName: item.subjectName,
+                  gradeLevel: item.gradeLevel,
+                  scope: item.scope,
+                  items: []
+              };
+          }
+
+          acc[code].items.push(item);
+
+          return acc;
+
+      }, {})
+  );
+
+  // 학년 표시
+  const levelTestGradeName = grade => {
+      if (grade >= 7 && grade <= 9) {
+          return `중학교 ${grade - 6}학년`;
+      }
+
+      if (grade >= 10 && grade <= 12) {
+          return `고등학교 ${grade - 9}학년`;
+      }
+
+      return `${grade}학년`;
+  };
+
+  // 학습 범위 표시
+  const levelTestScopeName = {
+      SEMESTER_1: '1학기',
+      MID_SEMESTER_2: '2학기 중간고사 범위',
+      ALL: '전체 범위'
+  };
+
+  // 과목별 추천 반영 여부 변경
+  const changeLevelTestSelection = (group, checked) => {
+
+      setForm(prev => {
+
+          const selection = {
+              ...prev.levelTestSelection
+          };
+
+          if (checked) {
+
+              selection[group.subjectCode] = {
+                  gradeLevel: group.gradeLevel,
+                  scope: group.scope
+              };
+
+          } else {
+
+              delete selection[group.subjectCode];
+          }
+
+          return {
+              ...prev,
+              levelTestSelection: selection
+          };
+      });
+  };
 
 
   const subjectChange = (name) => {
@@ -116,10 +242,43 @@ export default function JeongsiPlanerMake() {
     // 정시 시험은 과목이 모두 같은 날이라 과목별 일정이 없을 수 있다.
     // 고른 과목 모두 '시험이 끝나는 날'을 시험일로 넣어 두면 다음 단계와 서버가 그 전날까지 플랜을 짠다
     const exam = form.exam?.id
-      ? { ...form.exam, subjects: form.subjects.map(code => ({ subjectCode: code, subjectName: subject_list.find(s => s.code === code)?.chip, examDate: form.exam.end })) }
-      : form.exam;
-    setJeongsiMake1({ ...form, exam })
-    navigate("/jeongsiPlaner/make/study")
+    ? {
+        ...form.exam,
+        subjects: form.subjects.map(code => ({
+            subjectCode: code,
+            subjectName: subject_list.find(s => s.code === code)?.chip,
+            examDate: form.exam.end
+        }))
+    }
+    : form.exam;
+
+    // 레벨테스트 반영 대상 확인
+    const validSelection = {};
+
+    if (form.levelTest && levelTestStatus === 'ok') {
+
+        for (const group of levelTestGroups) {
+
+            const selected =
+                form.levelTestSelection?.[group.subjectCode];
+
+            if (
+                selected?.gradeLevel === group.gradeLevel &&
+                selected?.scope === group.scope
+            ) {
+                validSelection[group.subjectCode] = selected;
+            }
+        }
+    }
+
+    setJeongsiMake1({
+        ...form,
+        exam,
+        levelTest: form.levelTest,
+        levelTestSelection: validSelection
+    });
+
+    navigate("/jeongsiPlaner/make/study");
   }
 
   if (active === null) return null
@@ -330,6 +489,186 @@ export default function JeongsiPlanerMake() {
             </div>
             <div className="cm-muted" style={{ fontSize: "12.5px", marginTop: "8px" }}>국어·영어·수학 모두 최근 모의고사 3회가 입력돼 있어요 (영어는 약점 분석이 아직 없어요)</div>
           </div>
+          {/* 레벨테스트 학습 제안 반영 */}
+          <div style={{
+              marginTop: "14px",
+              paddingTop: "14px",
+              borderTop: "1px solid var(--line)"
+          }}>
+
+              <label style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  cursor: "pointer"
+              }}>
+                  <input
+                      type="checkbox"
+                      checked={form.levelTest}
+                      onChange={e => setForm(p => ({
+                          ...p,
+                          levelTest: e.target.checked
+                      }))}
+                  />
+
+                  <b>레벨테스트 학습 제안 반영</b>
+              </label>
+
+              <div className="cm-muted" style={{
+                  fontSize: "12.5px",
+                  margin: "6px 0 10px"
+              }}>
+                  최근 레벨테스트에서 추천한 학습을
+                  선택한 과목과 학습 가능 시간에 맞춰 반영해요.
+              </div>
+
+              {form.levelTest && (
+                  <>
+                      {levelTestStatus === 'loading' && (
+                          <div className="cm-muted">
+                              레벨테스트 학습 제안을 불러오는 중이에요.
+                          </div>
+                      )}
+
+                      {levelTestStatus === 'fail' && (
+                          <div className="cm-muted">
+                              레벨테스트 학습 제안을 불러오지 못했어요.
+                          </div>
+                      )}
+
+                      {levelTestStatus === 'ok' &&
+                          form.subjects.length === 0 && (
+                              <div className="cm-muted">
+                                  플랜에 넣을 과목을 먼저 선택해 주세요.
+                              </div>
+                          )
+                      }
+
+                      {levelTestStatus === 'ok' &&
+                          form.subjects.length > 0 &&
+                          levelTestGroups.length === 0 && (
+                              <div className="cm-muted">
+                                  선택한 과목에 반영할 레벨테스트 결과가 없어요.
+                              </div>
+                          )
+                      }
+
+                      {levelTestStatus === 'ok' &&
+                          levelTestGroups.map(group => {
+
+                              const selected =
+                                  form.levelTestSelection?.[group.subjectCode];
+
+                              const checked =
+                                  selected?.gradeLevel === group.gradeLevel &&
+                                  selected?.scope === group.scope;
+
+                              return (
+                                  <div
+                                      key={group.subjectCode}
+                                      style={{
+                                          background: "var(--info-bg)",
+                                          border: "1px solid var(--line)",
+                                          borderRadius: "10px",
+                                          padding: "12px",
+                                          marginTop: "8px"
+                                      }}
+                                  >
+                                      <label style={{
+                                          display: "flex",
+                                          alignItems: "center",
+                                          gap: "8px",
+                                          cursor: "pointer"
+                                      }}>
+
+                                          <input
+                                              type="checkbox"
+                                              checked={checked}
+                                              onChange={e =>
+                                                  changeLevelTestSelection(
+                                                      group,
+                                                      e.target.checked
+                                                  )
+                                              }
+                                          />
+
+                                          <b style={{ color: "#7953A4" }}>
+                                              {group.subjectName}
+                                          </b>
+
+                                          <span
+                                              className="cm-badge"
+                                              style={{
+                                                  background: "#EFE8F8",
+                                                  color: "#7953A4"
+                                              }}
+                                          >
+                                              추천 {group.items.length}개
+                                          </span>
+
+                                      </label>
+
+                                      <div
+                                          className="cm-muted"
+                                          style={{
+                                              fontSize: "12px",
+                                              marginTop: "6px"
+                                          }}
+                                      >
+                                          {levelTestGradeName(group.gradeLevel)}
+                                          {' · '}
+                                          {levelTestScopeName[group.scope]
+                                              ?? group.scope}
+                                      </div>
+
+                                      <div style={{
+                                          display: "flex",
+                                          flexWrap: "wrap",
+                                          gap: "6px",
+                                          marginTop: "10px"
+                                      }}>
+                                          {group.items.map(item => (
+                                              <span
+                                                  key={`${item.levelTestSessionId}-${item.levelTestRecommendationNo}`}
+                                                  className="cm-badge"
+                                                  style={{
+                                                      background: "#EFE8F8",
+                                                      color: "#7953A4",
+                                                      whiteSpace: "normal"
+                                                  }}
+                                              >
+                                                  {item.unitName}
+                                              </span>
+                                          ))}
+                                      </div>
+
+                                  </div>
+                              );
+                          })
+                      }
+
+                      {levelTestStatus === 'ok' &&
+                          levelTestGroups.length > 0 && (
+
+                              <div
+                                  className="cm-muted"
+                                  style={{
+                                      fontSize: "12px",
+                                      marginTop: "10px"
+                                  }}
+                              >
+                                  학년과 학습 범위를 확인한 후
+                                  이번 플랜에 반영할 과목을 선택해 주세요.
+                                  배정하지 못한 학습은 학습 제안으로 남겨요.
+                              </div>
+
+                          )
+                      }
+                  </>
+              )}
+
+          </div>
+
         </div>
         {/* <div style={{ background: "var(--info-bg)", borderRadius: "12px", padding: "12px 14px", fontSize: "12.5px", color: "var(--muted)", marginBottom: "14px" }}>
           전체 플랜 기간 11.18 (수) ~ 12.04 (금) (17일) · 한 번에 플랜은 하나만 만들 수 있어요
