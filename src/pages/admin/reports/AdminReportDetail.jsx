@@ -74,8 +74,6 @@ export default function AdminReportDetail() {
 
   // 처리
   const HandleAnswer = () => {
-    if (!answer.trim()) { alert("처리 내용을 입력하세요"); return; }
-    if (!window.confirm("처리 완료할까요?")) return;
     kaxios(token, setToken).post("/admin/reportAnswer", null, {
       params: {reportId, answer}
     }).then(res=> {

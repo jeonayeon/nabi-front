@@ -12,8 +12,8 @@ import Pager from '../../../components/common/admin_paging/Pager';
  */
 
 
-const statusLabel = (v) => ({ PENDING: '검수 대기', APPROVE: '승인', REJECT: '반려' }[v] || v);
-const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVE: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
+const statusLabel = (v) => ({ PENDING: '검수 대기', APPROVED: '승인', REJECT: '반려' }[v] || v);
+const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
 
 
 export default function AdminProblemList() {
@@ -139,7 +139,7 @@ export default function AdminProblemList() {
               <select className="cm-input" value={reviewStatus} onChange={(e)=>setReviewStatus(e.target.value)}>
                 <option value="">상태 전체</option>
                 <option value="PENDING">검수 대기</option>
-                <option value="APPROVE">승인</option>
+                <option value="APPROVED">승인</option>
                 <option value="REJECT">반려</option>
               </select>
           </div>
