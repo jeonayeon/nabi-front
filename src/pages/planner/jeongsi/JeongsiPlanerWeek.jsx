@@ -5,6 +5,7 @@ import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
 import { guessHasProblem } from '../../../components/planner/taskAction';
+import { suggestKindName } from '../../../components/planner/suggestKind';
 
 /**
  * 정시 주간 플랜 (2번)
@@ -126,16 +127,18 @@ function PastPlansModal({ onClose, plans }) {
       <div className="cm-dialog-bg cm-show cm-modal-view">
         <div className="cm-dialog cm-modal-view-body">
           <span className="cm-modal-close" onClick={onClose}>✕</span>
-          <h3>지난 정시 플랜</h3>
+          <h3>지난 정시 플랜 <span className="cm-muted" style={{ fontSize: "14px", fontWeight: 500 }}>{plans.length}개</span></h3>
           <p className="cm-sub">끝난 플랜은 읽기만 할 수 있어요.</p>
           {plans.length === 0 && <p className="cm-muted">지난 플랜이 없어요.</p>}
+          {/* 제목과 닫기는 두고 목록만 스크롤 */}
+          <div className="pl-pastlist">
           {plans.map((p) => (
             <div key={p.planId} className="cm-ritem pl-pastrow" onClick={() => navigate(`/jeongsiPlaner/past/${p.planId}`)}>
               <span>
                 <span className="cm-badge">종료</span>
                 {' '}
                 <b>{p.name}</b>
-                <span className="cm-muted">{' '}· {md(parseDate(p.startDate))} ~ {md(parseDate(p.endDate))}</span>
+                <span className="cm-muted">{' '}· {p.startDate} ~ {p.endDate}</span>
               </span>
               {' '}
               <span style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -143,6 +146,7 @@ function PastPlansModal({ onClose, plans }) {
               </span>
             </div>
           ))}
+          </div>
         </div>
       </div>
     </Modal>
@@ -204,7 +208,7 @@ function DayModal({ onClose, day, onToggle }) {
                 {' '}
                 {t.category === 'SUGGEST' && (
                   <span
-                      className="pl-tag"
+                      className={`pl-tag${t.originType === 'LEVEL_TEST' ? ' cm-lt' : ''}`}
                       style={{
                           margin: "0",
                           ...(t.originType === 'LEVEL_TEST'
@@ -212,9 +216,7 @@ function DayModal({ onClose, day, onToggle }) {
                               : {})
                       }}
                   >
-                      {t.originType === 'LEVEL_TEST'
-                          ? '레벨테스트'
-                          : 'AI 제안'}
+                      {suggestKindName(t.originType)}
                   </span>
                 )}
                 {' '}
@@ -599,16 +601,14 @@ export default function JeongsiPlanerWeek() {
                             <span>· {fmtMin(x.estMinutes)}</span>
                             {x.category === 'SUGGEST' && (
                               <span
-                                  className="pl-tag"
+                                  className={`pl-tag${x.originType === 'LEVEL_TEST' ? ' cm-lt' : ''}`}
                                   style={
                                       x.originType === 'LEVEL_TEST'
                                           ? LEVEL_TEST_TAG_STYLE
                                           : undefined
                                   }
                               >
-                                  {x.originType === 'LEVEL_TEST'
-                                      ? '레벨테스트'
-                                      : 'AI 제안'}
+                                  {suggestKindName(x.originType)}
                               </span>
                             )}
                           </div>

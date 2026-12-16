@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
+import { suggestKindName } from '../../../components/planner/suggestKind';
 
 /**
  * 정시 지난 플랜 보기 (7번)
@@ -15,6 +16,8 @@ import { kaxios } from '../../../config';
  */
 
 // 주간 화면(JeongsiPlanerWeek)과 같은 과목 정보·요일·시간 표기
+// 레벨테스트 학습 제안 배지 (주간 보기와 같게)
+const LEVEL_TEST_TAG_STYLE = { background: '#EFE8F8', color: '#7953A4', borderColor: '#D9C8ED', whiteSpace: 'nowrap' };
 const SUBJECT_INFO = {
   KOR: { name: '국어', bg: '#d98fa8', text: '#b5577a' },
   ENG: { name: '영어', bg: '#a99bd6', text: '#7a68b8' },
@@ -251,7 +254,7 @@ export default function JeongsiPlanerPast() {
                                   <span style={{ color: info.text, fontWeight: 650 }}>{info.name}</span>
                                   <span>· {fmtMin(x.estMinutes)}</span>
                                   {x.category === 'SUGGEST' && (
-                                    <span className="pl-tag">AI 제안</span>
+                                    <span className={`pl-tag${x.originType === 'LEVEL_TEST' ? ' cm-lt' : ''}`} style={x.originType === 'LEVEL_TEST' ? LEVEL_TEST_TAG_STYLE : undefined}>{suggestKindName(x.originType)}</span>
                                   )}
                                 </div>
                               </div>

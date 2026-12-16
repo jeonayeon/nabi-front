@@ -5,6 +5,7 @@ import Modal from '../../../components/common/Modal';
 import { useNavigate } from 'react-router-dom';
 import { naesinMake1Atom, naesinMake2Atom, naesinMake3Atom, naesinMake4Atom, naesinMake5Atom, tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
+import { buildDraftBody, withLabels } from '../../../components/planner/planDaysData';
 
 /**
  * 내신 플랜 만들기 3단계 · 과목별 플랜 확인 (11번)
@@ -22,10 +23,6 @@ const SUBJECT_META = {
 const BASIS_LABEL = { EXAM_RANGE: '시험 범위 기준', TEXTBOOK_PROGRESS: '교재 진도 기준' };
 const fmtHours = (n) => Math.round(n * 10) / 10;
 const fmtMD = (s) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
-const todayStr = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 
 const STEPS_LIST = [
   { no: "1", title: "기간 · 범위 넣기", desc: "시험 날짜와 범위, 공부할 교재를 넣어요." },
@@ -68,8 +65,6 @@ function GuideModal({ onClose }) {
   );
 }
 
-const normTitle = (t) => (t ?? '').replace(/\s+/g, '').toLowerCase()   // 2단계와 같은 규칙
-
 export default function NaesinPlanerMakeSubjects() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
   const navigate = useNavigate();
@@ -105,51 +100,11 @@ export default function NaesinPlanerMakeSubjects() {
   const totalMinutes = cards.reduce((a, c) => a + c.weeklyMinutes, 0);
   const unseen = cards.filter(c => !c.viewed).length;
 
-  // draft 요청 본문: 3단계 값과 과목별 플랜 결과를 서버가 받는 모양으로 바꾼다. 이 값이 그대로 캐시 키가 된다
-  const buildDraftBody = () => {
-  const subjects = cards.map(({ code }) => {
-    const p = naesinMake4.subjects[code].result;          // 과목별 플랜 결과
-    const exam = (naesinMake1?.exam?.subjects ?? []).find(s => s.subjectCode === code);
-    const interp = (naesinMake2?.interp?.subjects ?? []).find(s => s.subject === code);
-    return {
-      subject: code,
-      examDate: exam?.examDate ?? p.examDate ?? null,
-      planStart: p.planStart,
-      planEnd: p.planEnd,
-      ratioPct: naesinMake3?.pcts?.[code] ?? 0,
-      sections: p.sections,
-      // 항목이 어느 교재 줄에서 왔는지(srcTitle)로 그 줄의 목차를 찾아 붙임. 없으면 null → 서버는 제안을 만들지 않음
-      items: (interp?.items ?? []).map((it, i) => {
-        const row = (naesinMake2?.books?.[code]?.rows ?? []).find(r => it.srcTitle && normTitle(r.title) === it.srcTitle)
-        return { ...it, itemKey: it.itemKey ?? `${code}-${i + 1}`, toc: row?.toc ?? null }
-      }),
-    };
-  });
-    return {
-      today: todayStr(),
-      dayMinutes: naesinMake3?.dayMinutes ?? {},
-      offWeekdays: naesinMake3?.offWeekdays ?? [],
-      offRanges: naesinMake3?.offRanges ?? [],
-      subjects,
-
-      // 레벨테스트 학습 제안 반영 여부
-      appliedData: {
-          levelTest: naesinMake1?.levelTest === true
-      },
-
-      // 반영할 과목별 학년 및 학습 범위
-      levelTestSelection:
-          naesinMake1?.levelTest === true
-              ? naesinMake1?.levelTestSelection ?? {}
-              : {}
-    };
-  };
-
   // [다음 · 초안 확인]: 6번 학습 제안 → 5-A → 코드 배분 → 5-B를 서버에서 한 번에 돌린다
   const goDraft = async () => {
     if (draftLoading) return;
     setDraftError('');
-    const body = buildDraftBody();
+    const body = buildDraftBody({ make1: naesinMake1, make2: naesinMake2, make3: naesinMake3, make4: naesinMake4, useJokbo: true });   // 이 값이 그대로 캐시 키가 된다
     const key = JSON.stringify(body);
     if (naesinMake5?.key === key && naesinMake5?.result) {   // 입력이 지난번과 같으면 다시 만들지 않는다
       navigate('/naesinPlaner/make/draft');
@@ -157,7 +112,7 @@ export default function NaesinPlanerMakeSubjects() {
     }
     setDraftLoading(true);
     try {
-      const res = await kaxios(token, setToken).post('/naesinPlaner/draft', body);
+      const res = await kaxios(token, setToken).post('/naesinPlaner/draft', withLabels(body, naesinMake4?.days));
       if (!res.data || !Array.isArray(res.data.days)) throw new Error('초안 응답 모양이 이상해요');
       setNaesinMake5({ key, result: res.data });
       navigate('/naesinPlaner/make/draft');
@@ -193,7 +148,7 @@ export default function NaesinPlanerMakeSubjects() {
                 이용 방법
               </button>
             </div>
-            <p>과목마다 교재별 범위와 구간별 흐름을 확인해요 · 과목별 플랜은 만들 때만 보여요</p>
+            <p>과목마다 언제 무엇을 할지 날짜별로 확인해요 · 과목별 플랜은 만들 때만 보여요</p>
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
@@ -253,8 +208,8 @@ export default function NaesinPlanerMakeSubjects() {
       </div>
       {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
       {draftLoading && (
-        <AiWaiting title="초안을 만들고 있어요" desc="날짜별 할 일을 나누고 확인할 점을 정리하고 있어요"
-          steps={['날짜별 할 일 나누기', '하루 시간에 맞추기', '확인할 점 정리하기']} estSec={20} />
+        <AiWaiting title="초안을 만들고 있어요" desc="과목별 플랜을 합치고 남는 시간에 학습 제안을 넣고 있어요"
+          steps={['학습 제안 만들기', '할 일마다 이유·단계 쓰기', '확인할 점 정리하기']} estSec={60} />
       )}
     </>
   );
