@@ -4,6 +4,7 @@ import Modal from '../../../components/common/Modal';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
+import { guessHasProblem } from '../../../components/planner/taskAction';
 
 /**
  * 정시 주간 플랜 (2번)
@@ -24,6 +25,13 @@ const CHECK_URL = '/jeongsiPlaner/check';
 const DAY_NAMES = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 // 시험 표시 (초안 화면의 '시험 일정' 색과 같게)
 const EXAM_TAG_STYLE = { background: 'var(--bad-bg)', color: 'var(--bad)' };
+// 레벨테스트 학습 제안 배지
+const LEVEL_TEST_TAG_STYLE = {
+    background: '#EFE8F8',
+    color: '#7953A4',
+    borderColor: '#D9C8ED',
+    whiteSpace: 'nowrap'
+};
 const examText = (e) => `${e.examName}${SUBJECT_INFO[e.subject] ? ` · ${SUBJECT_INFO[e.subject].name}` : ''}`;
 
 /* ---------- 날짜/시간 도우미 ---------- */
@@ -112,6 +120,7 @@ function GuideModal({ onClose }) {
 
 /* 팝업: ✕ 지난 정시 플랜 끝난 플랜은 읽기만 할 수 있어요. */
 function PastPlansModal({ onClose, plans }) {
+  const navigate = useNavigate();
   return (
     <Modal>
       <div className="cm-dialog-bg cm-show cm-modal-view">
@@ -121,7 +130,7 @@ function PastPlansModal({ onClose, plans }) {
           <p className="cm-sub">끝난 플랜은 읽기만 할 수 있어요.</p>
           {plans.length === 0 && <p className="cm-muted">지난 플랜이 없어요.</p>}
           {plans.map((p) => (
-            <div key={p.planId} className="cm-ritem pl-pastrow" onClick={onClose}>
+            <div key={p.planId} className="cm-ritem pl-pastrow" onClick={() => navigate(`/jeongsiPlaner/past/${p.planId}`)}>
               <span>
                 <span className="cm-badge">종료</span>
                 {' '}
@@ -193,7 +202,21 @@ function DayModal({ onClose, day, onToggle }) {
                 <span className={`pl-check${t.checked ? ' cm-on' : ''}`} role="checkbox" aria-checked={t.checked}
                   onClick={(e) => { e.stopPropagation(); onToggle(t); }}>{t.checked ? '✓' : ''}</span>
                 {' '}
-                {t.category === 'SUGGEST' && <span className="pl-tag" style={{ margin: "0" }}>범위 제안</span>}
+                {t.category === 'SUGGEST' && (
+                  <span
+                      className="pl-tag"
+                      style={{
+                          margin: "0",
+                          ...(t.originType === 'LEVEL_TEST'
+                              ? LEVEL_TEST_TAG_STYLE
+                              : {})
+                      }}
+                  >
+                      {t.originType === 'LEVEL_TEST'
+                          ? '레벨테스트'
+                          : 'AI 제안'}
+                  </span>
+                )}
                 {' '}
                 <span style={{ flex: 1, ...(t.checked ? { textDecoration: "line-through", color: "var(--muted)" } : {}) }}>
                   <span style={{ color: info.text, fontWeight: 650 }}>{info.name}</span>
@@ -221,18 +244,21 @@ function AddModal({ subjects, defaultDate, minDate, maxDate, onAdd, onClose }) {
   const [studyDate, setStudyDate] = useState(defaultDate);
   const [minutes, setMinutes] = useState(30);
   const [memo, setMemo] = useState('');
+  const [picked, setPicked] = useState(null);   // 문제풀이 체크를 학생이 직접 바꾼 값 (null: 안 건드림)
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const dateOk = !!studyDate && studyDate >= minDate && studyDate <= maxDate;
   const canAdd = !!subject && title.trim() !== '' && dateOk && !saving;
+  // 직접 바꾸기 전에는 종류와 제목으로 정하고, 바꾼 뒤에는 그 값을 그대로 쓴다
+  const hasProblem = picked ?? guessHasProblem(kind, title);
   const step = (diff) => setMinutes((m) => Math.min(ADD_MAX, Math.max(ADD_MIN, m + diff)));
 
   const submit = () => {
     if (!canAdd) return;
     setSaving(true);
     setError('');
-    onAdd({ subject, kind, title: title.trim(), studyDate, estMinutes: minutes, memo: memo.trim() || null })
+    onAdd({ subject, kind, title: title.trim(), hasProblem, studyDate, estMinutes: minutes, memo: memo.trim() || null })
       .then(() => onClose())
       .catch((err) => {
         console.log(err);
@@ -269,6 +295,10 @@ function AddModal({ subjects, defaultDate, minDate, maxDate, onAdd, onClose }) {
           <div className="pl-lbl">할 일</div>
           <input className="cm-input" placeholder="예) 쎈 수학1 p.141~155 · 인강 3강" maxLength={TITLE_MAX}
             value={title} onChange={(e) => setTitle(e.target.value)} />
+          <label style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "10px", fontSize: "13px", cursor: "pointer" }}>
+            <input type="checkbox" checked={hasProblem} onChange={(e) => setPicked(e.target.checked)} />
+            <span>문제를 푸는 할 일이에요 <span className="cm-muted" style={{ fontSize: "12px" }}>풀이를 올려 채점받을 수 있어요</span></span>
+          </label>
           <div className="pl-lbl">날짜</div>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <input className="cm-input" min={minDate} max={maxDate} style={{ width: "190px" }} type="date"
@@ -568,7 +598,18 @@ export default function JeongsiPlanerWeek() {
                             <span style={{ color: info.text, fontWeight: 650 }}>{info.name}</span>
                             <span>· {fmtMin(x.estMinutes)}</span>
                             {x.category === 'SUGGEST' && (
-                              <span className="pl-tag">범위 제안</span>
+                              <span
+                                  className="pl-tag"
+                                  style={
+                                      x.originType === 'LEVEL_TEST'
+                                          ? LEVEL_TEST_TAG_STYLE
+                                          : undefined
+                                  }
+                              >
+                                  {x.originType === 'LEVEL_TEST'
+                                      ? '레벨테스트'
+                                      : 'AI 제안'}
+                              </span>
                             )}
                           </div>
                         </div>

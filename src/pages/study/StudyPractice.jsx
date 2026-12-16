@@ -186,7 +186,10 @@ function StudyPracticeRetry({ studyId }) {
                 {' '}
                 <span className="dt-chip cm-line">{data.area}</span>
                 <h2 className="st-h2">{result.total}문제 중 {result.correct}문제를 맞혔어요</h2>
-                <div style={{ color: "var(--accent-text)", fontWeight: 650, fontSize: "13px" }}>다시 푼 문제 정답률 {rate}%</div>
+                <div style={{ color: "var(--accent-text)", fontWeight: 650, fontSize: "13px" }}>
+                  다시 푼 문제 정답률 {rate}%
+                  <span className="cm-muted" style={{ fontWeight: 500 }}> · 걸린 시간 {took} · 본 힌트 {hintUsed}개</span>
+                </div>
                 <div className="st-ox">
                   {items.map((it) => (
                     <div key={it.no} className={it.isCorrect ? 'cm-o' : 'cm-x'} style={{ cursor: "pointer" }} onClick={() => navigate(`${reviewUrl}?no=${it.no}`)}>
@@ -220,24 +223,8 @@ function StudyPracticeRetry({ studyId }) {
                 })}
               </div>
             </div>
-            <div>
-              <div className="cm-card">
-                <b className="dt-h">이번 다시 풀기</b>
-                <div className="cm-flex-between" style={{ fontSize: "13px", padding: "8px 0", borderTop: "1px solid var(--line)", marginTop: "8px" }}>
-                  <span className="cm-muted">다시 푼 문제 정답률</span>
-                  <b>{rate}%</b>
-                </div>
-                <div className="cm-flex-between" style={{ fontSize: "13px", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
-                  <span className="cm-muted">본 힌트</span>
-                  <b>{hintUsed}개</b>
-                </div>
-                <div className="cm-flex-between" style={{ fontSize: "13px", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
-                  <span className="cm-muted">걸린 시간</span>
-                  <b>{took}</b>
-                </div>
-                <div className="cm-muted" style={{ fontSize: "12px" }}>약점 분석에는 풀이 내역과 함께 반영돼요.</div>
-              </div>
-              <div className="cm-card">
+            <div className="st-side">
+              <div className="cm-card st-next">
                 <b className="dt-h">{left > 0 ? `아직 못 맞힌 문제가 ${left}개 있어요` : '틀렸던 문제를 모두 맞혔어요'}</b>
                 <div className="cm-muted" style={{ fontSize: "12.5px", margin: "4px 0 12px" }}>
                   {left > 0 ? '정답을 보기 전에 힌트를 더 열어 보거나 AI에게 물어보며 한 번 더 풀어 보세요' : '해설로 풀이를 한 번 더 확인하고 오늘 학습을 마치면 돼요'}
@@ -256,8 +243,8 @@ function StudyPracticeRetry({ studyId }) {
               <div className="cm-card">
                 <b className="dt-h">체크는 자동으로 돼요</b>
                 <div className="dt-p">해설을 보고 [오늘 학습 마치기]를 누르면 오늘의 할 일이 체크돼요. 지금 나가도 결과는 풀이 내역에 저장돼 있어요.</div>
-                {/* 처음 풀기를 낸 뒤에는 어느 화면에서든 학습을 마칠 수 있게 */}
-                <button className="cm-btn cm-btn-outline" style={{ width: "100%", marginTop: "10px" }} onClick={() => navigate(`/study/done/${studyId}`)}>오늘 학습 마치기</button>
+                {/* 처음 풀기를 낸 뒤에는 어느 화면에서든 학습을 마칠 수 있게. 다시 풀 문제가 없으면 강조 */}
+                <button className={`cm-btn ${left > 0 ? 'cm-btn-outline' : 'cm-primary'}`} style={{ width: "100%", marginTop: "10px" }} onClick={() => navigate(`/study/done/${studyId}`)}>오늘 학습 마치기</button>
               </div>
             </div>
           </div>

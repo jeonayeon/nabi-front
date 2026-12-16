@@ -1,6 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
+import MathText from '../../components/common/MathText';
+
+import {
+    getSolutionHistorySummary,
+    getSolutionHistory,
+    getSolutionHistoryDetail
+} from '../../api/solutionHistoryApi';
 
 /**
  * 풀이 내역 (REC-01)
@@ -17,43 +24,115 @@ const TAB_LIST = [
   { on: false, to: "/records/grades", tab: "성적 분석" },
 ];
 const CHIP_LIST = [
-  { on: true, chip: "전체" },
-  { on: false, chip: "내신" },
-  { on: false, chip: "수능" },
-  { on: false, chip: "일반" },
-];
-const TR_LIST = [
-  { hasBadgeGood: true, hasBadgeSoft: false, text: "이차함수 그래프의 꼭짓점", desc: "수학 › 이차함수", color: "var(--good)", text2: "○", text3: "20:55" },
-  { hasBadgeGood: true, hasBadgeSoft: false, text: "이차방정식 근과 계수의 관계", desc: "수학 › 이차방정식", color: "var(--good)", text2: "○", text3: "20:43" },
-  { hasBadgeGood: true, hasBadgeSoft: false, text: "판별식과 실근의 개수", desc: "수학 › 이차방정식", color: "var(--good)", text2: "○", text3: "20:31" },
-  { hasBadgeGood: true, hasBadgeSoft: false, text: "이차함수의 최댓값과 최솟값", desc: "수학 › 이차함수", color: "var(--good)", text2: "○", text3: "20:19" },
-  { hasBadgeGood: true, hasBadgeSoft: false, text: "이차방정식의 중근 조건", desc: "수학 › 이차방정식", color: "var(--good)", text2: "○", text3: "19:55" },
-  {
-    hasBadgeGood: false,
-    hasBadgeSoft: true,
-    badgeSoft: "수능",
-    text: "빈칸 추론 31번",
-    desc: "영어 › 빈칸 추론",
-    color: "var(--bad)",
-    text2: "✕",
-    text3: "19:31",
-  },
-  {
-    hasBadgeGood: false,
-    hasBadgeSoft: true,
-    badgeSoft: "일반",
-    text: "부등식의 영역 활용",
-    desc: "수학 › 부등식",
-    color: "var(--good)",
-    text2: "○",
-    text3: "18:02",
-  },
+    { value: "ALL", chip: "전체" },
+    { value: "NAESIN", chip: "내신" },
+    { value: "JEONGSI", chip: "수능" },
+    { value: "GENERAL", chip: "일반" },
 ];
 const STEPS_LIST = [
   { no: "1", title: "날짜·검색으로 찾기", desc: "날짜를 넘기거나 문제 제목·단원으로 검색해요." },
   { no: "2", title: "출처·과목·플랜으로 거르기", desc: "내신·수능·일반 출처와 과목, 플랜으로 목록을 좁혀요." },
   { no: "3", title: "문제 다시 보기", desc: "문제를 누르면 풀이와 해설을 다시 볼 수 있어요." },
 ];
+
+// ========================================
+// 날짜 및 페이지 기본 설정
+// ========================================
+const PAGE_SIZE = 20;
+
+
+// ========================================
+// 1. 한국 시간 기준 오늘 날짜 조회
+// ========================================
+function getTodayDate() {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Seoul",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(new Date());
+
+    const year = parts.find(p => p.type === "year").value;
+    const month = parts.find(p => p.type === "month").value;
+    const day = parts.find(p => p.type === "day").value;
+
+    return `${year}-${month}-${day}`;
+}
+
+
+// ========================================
+// 2. 날짜 이동
+// ========================================
+function addDays(dateString, days) {
+    const [year, month, day] =
+        dateString.split("-").map(Number);
+
+    const date = new Date(
+        Date.UTC(year, month - 1, day)
+    );
+
+    date.setUTCDate(date.getUTCDate() + days);
+
+    return date.toISOString().slice(0, 10);
+}
+
+
+// ========================================
+// 3. 화면 표시용 날짜 변환
+// ========================================
+function formatDisplayDate(dateString) {
+    const [year, month, day] =
+        dateString.split("-").map(Number);
+
+    const date = new Date(
+        Date.UTC(year, month - 1, day)
+    );
+
+    return date.toLocaleDateString("ko-KR", {
+        timeZone: "UTC",
+        month: "long",
+        day: "numeric",
+        weekday: "short"
+    });
+}
+
+
+// ========================================
+// 4. 화면 표시용 풀이 시각 변환
+// ========================================
+function formatDisplayTime(dateTime) {
+    if (!dateTime) {
+        return "-";
+    }
+
+    return dateTime.slice(11, 16);
+}
+// ========================================
+// 5. 학습 유형 한글 변환
+// ========================================
+function getLearningTypeLabel(learningType) {
+    switch (learningType) {
+        case "NAESIN":
+            return "내신";
+
+        case "JEONGSI":
+            return "수능";
+
+        case "GENERAL":
+            return "일반";
+
+        default:
+            return learningType || "-";
+    }
+}
+// ========================================
+// 6. 출처 뱃지 스타일
+// ========================================
+function getLearningTypeBadgeClass(learningType) {
+    return learningType === "NAESIN"
+        ? "cm-badge cm-badge-good"
+        : "cm-badge cm-badge-soft";
+}
 
 /* 팝업: ✕ 처음 오셨나요? · 페이지 안내 풀이 내역, 이렇게 써요 이 화면에서 */
 function GuideModal({ onClose }) {
@@ -90,270 +169,996 @@ function GuideModal({ onClose }) {
   );
 }
 
-/* 팝업: ✕ 내신 수학 › 이차함수 · 11월 18일 20:55 제출 이차함수 그 */
-function PopupModal({ onClose }) {
-  return (
-    <Modal>
-      <div className="cm-dialog-bg cm-show cm-modal-view">
-        <div className="cm-dialog cm-modal-view-body">
-          <span className="cm-modal-close" onClick={onClose}>✕</span>
-          {' '}
-          <span className="cm-badge cm-badge-good">내신</span>
-          {' '}
-          <span className="cm-muted">수학 › 이차함수 · 11월 18일 20:55 제출</span>
-          <h3 style={{ marginTop: "8px" }}>이차함수 그래프의 꼭짓점</h3>
-          <div className="cm-card" style={{ background: "var(--info-bg)", border: "none", margin: "10px 0" }}>이차함수 y=－x²+4x+1의 최댓값은?</div>
-          <div className="cm-row">
-            <div className="cm-col cm-card">
-              <div className="cm-muted">채점 결과</div>
-              <b style={{ fontSize: "17px", color: "var(--good)" }}>정답</b>
-            </div>
-            <div className="cm-col cm-card">
-              <div className="cm-muted">풀이 시각</div>
-              <b style={{ fontSize: "17px" }}>20:55</b>
-            </div>
-          </div>
-          <div className="cm-card" style={{ marginTop: "12px" }}>
-            <b>해설</b>
-            <div className="cm-muted" style={{ marginTop: "6px" }}>y=－x²+4x+1=－(x－2)²+5 이므로 x=2일 때 최댓값 5를 가져요. 정답은 ③.</div>
-          </div>
-          <div style={{ textAlign: "right", marginTop: "16px" }}>
-            <button className="cm-btn cm-primary" onClick={onClose}>닫기</button>
-          </div>
-        </div>
-      </div>
-    </Modal>
-  );
-}
+// ========================================
+// 풀이내역 문항 상세 팝업
+// ========================================
+function SolutionDetailModal({
+    record,
+    onClose,
+    onWrongNote
+}) {
 
-/* 팝업: ✕ 내신 수학 › 이차방정식 · 11월 18일 20:43 제출 이차방정식 */
-function PopupModal2({ onClose }) {
-  return (
-    <Modal>
-      <div className="cm-dialog-bg cm-show cm-modal-view">
-        <div className="cm-dialog cm-modal-view-body">
-          <span className="cm-modal-close" onClick={onClose}>✕</span>
-          {' '}
-          <span className="cm-badge cm-badge-good">내신</span>
-          {' '}
-          <span className="cm-muted">수학 › 이차방정식 · 11월 18일 20:43 제출</span>
-          <h3 style={{ marginTop: "8px" }}>이차방정식 근과 계수의 관계</h3>
-          <div className="cm-card" style={{ background: "var(--info-bg)", border: "none", margin: "10px 0" }}>
-            이차방정식 x²－5x+6=0의 두 근을 α, β라 할 때, α²+β²의 값은?
-          </div>
-          <div className="cm-row">
-            <div className="cm-col cm-card">
-              <div className="cm-muted">채점 결과</div>
-              <b style={{ fontSize: "17px", color: "var(--good)" }}>정답</b>
-            </div>
-            <div className="cm-col cm-card">
-              <div className="cm-muted">풀이 시각</div>
-              <b style={{ fontSize: "17px" }}>20:43</b>
-            </div>
-          </div>
-          <div className="cm-card" style={{ marginTop: "12px" }}>
-            <b>해설</b>
-            <div className="cm-muted" style={{ marginTop: "6px" }}>근과 계수의 관계에서 α+β=5, αβ=6. α²+β²=(α+β)²－2αβ=25－12=13.</div>
-          </div>
-          <div style={{ textAlign: "right", marginTop: "16px" }}>
-            <button className="cm-btn cm-primary" onClick={onClose}>닫기</button>
-          </div>
-        </div>
-      </div>
-    </Modal>
-  );
-}
+    // ========================================
+    // 1. 상세 조회 상태
+    // ========================================
+    const [detail, setDetail] = useState(null);
 
-/* 팝업: ✕ 내신 수학 › 이차방정식 · 11월 18일 20:31 제출 판별식과  */
-function PopupModal3({ onClose }) {
-  return (
-    <Modal>
-      <div className="cm-dialog-bg cm-show cm-modal-view">
-        <div className="cm-dialog cm-modal-view-body">
-          <span className="cm-modal-close" onClick={onClose}>✕</span>
-          {' '}
-          <span className="cm-badge cm-badge-good">내신</span>
-          {' '}
-          <span className="cm-muted">수학 › 이차방정식 · 11월 18일 20:31 제출</span>
-          <h3 style={{ marginTop: "8px" }}>판별식과 실근의 개수</h3>
-          <div className="cm-card" style={{ background: "var(--info-bg)", border: "none", margin: "10px 0" }}>
-            이차방정식 x²－5x+6=0의 두 근을 α, β라 할 때, α²+β²의 값은?
-          </div>
-          <div className="cm-row">
-            <div className="cm-col cm-card">
-              <div className="cm-muted">채점 결과</div>
-              <b style={{ fontSize: "17px", color: "var(--good)" }}>정답</b>
-            </div>
-            <div className="cm-col cm-card">
-              <div className="cm-muted">풀이 시각</div>
-              <b style={{ fontSize: "17px" }}>20:31</b>
-            </div>
-          </div>
-          <div className="cm-card" style={{ marginTop: "12px" }}>
-            <b>해설</b>
-            <div className="cm-muted" style={{ marginTop: "6px" }}>근과 계수의 관계에서 α+β=5, αβ=6. α²+β²=(α+β)²－2αβ=25－12=13.</div>
-          </div>
-          <div style={{ textAlign: "right", marginTop: "16px" }}>
-            <button className="cm-btn cm-primary" onClick={onClose}>닫기</button>
-          </div>
-        </div>
-      </div>
-    </Modal>
-  );
-}
+    const [loading, setLoading] = useState(true);
 
-/* 팝업: ✕ 내신 수학 › 이차함수 · 11월 18일 20:19 제출 이차함수의  */
-function PopupModal4({ onClose }) {
-  return (
-    <Modal>
-      <div className="cm-dialog-bg cm-show cm-modal-view">
-        <div className="cm-dialog cm-modal-view-body">
-          <span className="cm-modal-close" onClick={onClose}>✕</span>
-          {' '}
-          <span className="cm-badge cm-badge-good">내신</span>
-          {' '}
-          <span className="cm-muted">수학 › 이차함수 · 11월 18일 20:19 제출</span>
-          <h3 style={{ marginTop: "8px" }}>이차함수의 최댓값과 최솟값</h3>
-          <div className="cm-card" style={{ background: "var(--info-bg)", border: "none", margin: "10px 0" }}>이차함수 y=－x²+4x+1의 최댓값은?</div>
-          <div className="cm-row">
-            <div className="cm-col cm-card">
-              <div className="cm-muted">채점 결과</div>
-              <b style={{ fontSize: "17px", color: "var(--good)" }}>정답</b>
-            </div>
-            <div className="cm-col cm-card">
-              <div className="cm-muted">풀이 시각</div>
-              <b style={{ fontSize: "17px" }}>20:19</b>
-            </div>
-          </div>
-          <div className="cm-card" style={{ marginTop: "12px" }}>
-            <b>해설</b>
-            <div className="cm-muted" style={{ marginTop: "6px" }}>y=－x²+4x+1=－(x－2)²+5 이므로 x=2일 때 최댓값 5를 가져요. 정답은 ③.</div>
-          </div>
-          <div style={{ textAlign: "right", marginTop: "16px" }}>
-            <button className="cm-btn cm-primary" onClick={onClose}>닫기</button>
-          </div>
-        </div>
-      </div>
-    </Modal>
-  );
-}
+    const [error, setError] = useState("");
 
-/* 팝업: ✕ 내신 수학 › 이차방정식 · 11월 18일 19:55 제출 이차방정식 */
-function PopupModal5({ onClose }) {
-  return (
-    <Modal>
-      <div className="cm-dialog-bg cm-show cm-modal-view">
-        <div className="cm-dialog cm-modal-view-body">
-          <span className="cm-modal-close" onClick={onClose}>✕</span>
-          {' '}
-          <span className="cm-badge cm-badge-good">내신</span>
-          {' '}
-          <span className="cm-muted">수학 › 이차방정식 · 11월 18일 19:55 제출</span>
-          <h3 style={{ marginTop: "8px" }}>이차방정식의 중근 조건</h3>
-          <div className="cm-card" style={{ background: "var(--info-bg)", border: "none", margin: "10px 0" }}>
-            이차방정식 x²－5x+6=0의 두 근을 α, β라 할 때, α²+β²의 값은?
-          </div>
-          <div className="cm-row">
-            <div className="cm-col cm-card">
-              <div className="cm-muted">채점 결과</div>
-              <b style={{ fontSize: "17px", color: "var(--good)" }}>정답</b>
-            </div>
-            <div className="cm-col cm-card">
-              <div className="cm-muted">풀이 시각</div>
-              <b style={{ fontSize: "17px" }}>19:55</b>
-            </div>
-          </div>
-          <div className="cm-card" style={{ marginTop: "12px" }}>
-            <b>해설</b>
-            <div className="cm-muted" style={{ marginTop: "6px" }}>근과 계수의 관계에서 α+β=5, αβ=6. α²+β²=(α+β)²－2αβ=25－12=13.</div>
-          </div>
-          <div style={{ textAlign: "right", marginTop: "16px" }}>
-            <button className="cm-btn cm-primary" onClick={onClose}>닫기</button>
-          </div>
-        </div>
-      </div>
-    </Modal>
-  );
-}
+    const [reloadKey, setReloadKey] = useState(0);
 
-/* 팝업: ✕ 수능 영어 › 빈칸 추론 · 11월 18일 19:31 제출 빈칸 추론 */
-function PopupModal6({ onClose }) {
-  return (
-    <Modal>
-      <div className="cm-dialog-bg cm-show cm-modal-view">
-        <div className="cm-dialog cm-modal-view-body">
-          <span className="cm-modal-close" onClick={onClose}>✕</span>
-          {' '}
-          <span className="cm-badge cm-badge-soft">수능</span>
-          {' '}
-          <span className="cm-muted">영어 › 빈칸 추론 · 11월 18일 19:31 제출</span>
-          <h3 style={{ marginTop: "8px" }}>빈칸 추론 31번</h3>
-          <div className="cm-card" style={{ background: "var(--info-bg)", border: "none", margin: "10px 0" }}>
-            Choose the best word for the blank: Plants that grow in deserts have adapted to survive with very ___ water.
-          </div>
-          <div className="cm-row">
-            <div className="cm-col cm-card">
-              <div className="cm-muted">채점 결과</div>
-              <b style={{ fontSize: "17px", color: "var(--bad)" }}>오답</b>
-            </div>
-            <div className="cm-col cm-card">
-              <div className="cm-muted">풀이 시각</div>
-              <b style={{ fontSize: "17px" }}>19:31</b>
-            </div>
-          </div>
-          <div className="cm-card" style={{ marginTop: "12px" }}>
-            <b>해설</b>
-            <div className="cm-muted" style={{ marginTop: "6px" }}>사막 식물은 물이 거의 없는 환경에 적응했다는 내용이 자연스러우므로 "little"이 알맞아요. 정답은 ②.</div>
-          </div>
-          <div style={{ textAlign: "right", marginTop: "16px" }}>
-            <button className="cm-btn cm-btn-outline" style={{ marginRight: "8px" }} onClick={onClose}>오답노트에서 보기</button>
-            <button className="cm-btn cm-primary" onClick={onClose}>닫기</button>
-          </div>
-        </div>
-      </div>
-    </Modal>
-  );
-}
 
-/* 팝업: ✕ 일반 수학 › 부등식 · 11월 18일 18:02 제출 부등식의 영역 */
-function PopupModal7({ onClose }) {
-  return (
-    <Modal>
-      <div className="cm-dialog-bg cm-show cm-modal-view">
-        <div className="cm-dialog cm-modal-view-body">
-          <span className="cm-modal-close" onClick={onClose}>✕</span>
-          {' '}
-          <span className="cm-badge cm-badge-soft">일반</span>
-          {' '}
-          <span className="cm-muted">수학 › 부등식 · 11월 18일 18:02 제출</span>
-          <h3 style={{ marginTop: "8px" }}>부등식의 영역 활용</h3>
-          <div className="cm-card" style={{ background: "var(--info-bg)", border: "none", margin: "10px 0" }}>이차부등식 x²－3x－4＜0의 해는?</div>
-          <div className="cm-row">
-            <div className="cm-col cm-card">
-              <div className="cm-muted">채점 결과</div>
-              <b style={{ fontSize: "17px", color: "var(--good)" }}>정답</b>
+    // ========================================
+    // 2. 문항 상세 조회
+    // ========================================
+    useEffect(() => {
+
+        const controller = new AbortController();
+
+        const loadDetail = async () => {
+
+            setLoading(true);
+            setError("");
+            setDetail(null);
+
+            try {
+
+                const data =
+                    await getSolutionHistoryDetail(
+                        record.resultId,
+                        controller.signal
+                    );
+
+                if (controller.signal.aborted) {
+                    return;
+                }
+
+                if (
+                    !data ||
+                    data.resultId !== record.resultId
+                ) {
+                    throw new Error(
+                        "문항 상세 데이터가 올바르지 않습니다."
+                    );
+                }
+
+                setDetail(data);
+
+            } catch (error) {
+
+                if (controller.signal.aborted) {
+                    return;
+                }
+
+                console.error(
+                    "문항 상세 조회 실패:",
+                    error
+                );
+
+                setError(
+                    "문항 상세 정보를 불러오지 못했습니다."
+                );
+
+            } finally {
+
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        loadDetail();
+
+        return () => controller.abort();
+
+    }, [record.resultId, reloadKey]);
+
+
+    // ========================================
+    // 3. 객관식 문항 여부
+    // ========================================
+    const isMultipleChoice =
+        detail?.questionType === "MULTIPLE_CHOICE";
+
+
+    // ========================================
+    // 4. 학생 답안 및 정답 표시
+    // ========================================
+    const formatAnswer = (answer) => {
+
+        if (answer == null || answer === "") {
+            return "미입력";
+        }
+
+        return isMultipleChoice
+            ? `${answer}번`
+            : String(answer);
+    };
+
+
+    // ========================================
+    // 5. 팝업 화면
+    // ========================================
+    return (
+
+        <Modal>
+
+            <div className="cm-dialog-bg cm-show cm-modal-view">
+
+                <div
+                    className="cm-dialog cm-modal-view-body"
+                    style={{
+                        width: "720px",
+                        maxWidth: "95vw",
+                        maxHeight: "85vh",
+                        overflowY: "auto"
+                    }}
+                >
+
+                    {/* 팝업 닫기 */}
+                    <span
+                        className="cm-modal-close"
+                        onClick={onClose}
+                    >
+                        ✕
+                    </span>
+
+
+                    {/* 출처 및 학습 정보 */}
+                    <span
+                        className={getLearningTypeBadgeClass(
+                            record.learningType
+                        )}
+                    >
+                        {getLearningTypeLabel(
+                            record.learningType
+                        )}
+                    </span>
+
+                    {" "}
+
+                    <span className="cm-muted">
+
+                        {[
+                            record.subjectName,
+                            record.unitName
+                        ].filter(Boolean).join(" › ")}
+
+                        {" · "}
+
+                        {record.finishedAt
+                            ? formatDisplayDate(
+                                record.finishedAt.slice(0, 10)
+                            )
+                            : "-"}
+
+                        {" "}
+
+                        {formatDisplayTime(
+                            record.finishedAt
+                        )}
+
+                        {" 채점 완료"}
+
+                    </span>
+
+                    <h3 style={{ marginTop: "12px" }}>
+                        문항 상세
+                    </h3>
+
+
+                    {/* 로딩 상태 */}
+                    {loading && (
+
+                        <div
+                            className="cm-muted"
+                            style={{
+                                textAlign: "center",
+                                padding: "40px 16px"
+                            }}
+                        >
+                            문항 상세 정보를 불러오는 중입니다.
+                        </div>
+
+                    )}
+
+
+                    {/* 조회 오류 */}
+                    {!loading && error && (
+
+                        <div
+                            style={{
+                                textAlign: "center",
+                                padding: "30px 16px"
+                            }}
+                        >
+
+                            <p>{error}</p>
+
+                            <button
+                                className="cm-btn cm-btn-outline"
+                                onClick={() =>
+                                    setReloadKey(prev => prev + 1)
+                                }
+                            >
+                                다시 조회
+                            </button>
+
+                        </div>
+
+                    )}
+
+
+                    {/* 실제 문항 상세 */}
+                    {!loading && !error && detail && (
+
+                        <>
+
+                            {/* 공통 지문 */}
+                            {detail.commonPassage && (
+
+                                <div
+                                    className="cm-card"
+                                    style={{
+                                        margin: "12px 0",
+                                        whiteSpace: "pre-wrap",
+                                        overflowWrap: "anywhere"
+                                    }}
+                                >
+
+                                    <b>공통 지문</b>
+
+                                    <div style={{ marginTop: "8px" }}>
+                                        <MathText text={detail.commonPassage} />
+                                    </div>
+
+                                </div>
+
+                            )}
+
+
+                            {/* 개별 지문 */}
+                            {detail.passage &&
+                                detail.passage !==
+                                detail.commonPassage && (
+
+                                <div
+                                    className="cm-card"
+                                    style={{
+                                        margin: "12px 0",
+                                        whiteSpace: "pre-wrap",
+                                        overflowWrap: "anywhere"
+                                    }}
+                                >
+
+                                    <b>지문</b>
+
+                                    <div style={{ marginTop: "8px" }}>
+                                        <MathText text={detail.passage} />
+                                    </div>
+
+                                </div>
+
+                            )}
+
+
+                            {/* 문제 내용 */}
+                            <div
+                                className="cm-card"
+                                style={{
+                                    background: "var(--info-bg)",
+                                    border: "none",
+                                    margin: "12px 0",
+                                    whiteSpace: "pre-wrap",
+                                    overflowWrap: "anywhere"
+                                }}
+                            >
+
+                                <b>
+                                    {detail.questionNo || "-"}번 문제
+                                </b>
+
+                                <div style={{ marginTop: "8px" }}>
+                                    <MathText text={detail.questionText || "-"} />
+                                </div>
+
+                            </div>
+
+
+                            {/* 객관식 보기 */}
+                            {Array.isArray(detail.choices) &&
+                                detail.choices.length > 0 && (
+
+                                <div style={{ marginBottom: "16px" }}>
+
+                                    {detail.choices.map((choice) => {
+
+                                        const isSelected =
+                                            String(choice.no) ===
+                                            String(detail.studentAnswer);
+
+                                        const isAnswer =
+                                            detail.answerVisible &&
+                                            String(choice.no) ===
+                                            String(detail.correctAnswer);
+
+                                        return (
+
+                                            <div
+                                                key={choice.no}
+                                                className="cm-card"
+                                                style={{
+                                                    margin: "6px 0",
+                                                    padding: "12px",
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    gap: "10px",
+                                                    borderColor:
+                                                        isAnswer
+                                                            ? "var(--good)"
+                                                            : isSelected
+                                                                ? "var(--bad)"
+                                                                : undefined
+                                                }}
+                                            >
+
+                                                <b>{choice.no}.</b>
+
+                                                <div
+                                                    style={{
+                                                        flex: 1,
+                                                        whiteSpace: "pre-wrap",
+                                                        overflowWrap: "anywhere"
+                                                    }}
+                                                >
+                                                    <MathText text={choice.text || "-"} />
+                                                </div>
+
+                                                {isSelected && (
+                                                    <span className="cm-badge cm-badge-soft">
+                                                        선택한 답
+                                                    </span>
+                                                )}
+
+                                                {isAnswer && (
+                                                    <span
+                                                        style={{
+                                                            color: "var(--good)",
+                                                            fontWeight: 700
+                                                        }}
+                                                    >
+                                                        정답
+                                                    </span>
+                                                )}
+
+                                            </div>
+
+                                        );
+                                    })}
+
+                                </div>
+
+                            )}
+
+
+                            {/* 채점 결과 및 답안 */}
+                            <div className="cm-row">
+
+                                <div className="cm-col cm-card">
+
+                                    <div className="cm-muted">
+                                        최초 채점 결과
+                                    </div>
+
+                                    <b
+                                        style={{
+                                            fontSize: "17px",
+                                            color: detail.isCorrect
+                                                ? "var(--good)"
+                                                : "var(--bad)"
+                                        }}
+                                    >
+                                        {detail.isCorrect
+                                            ? "○ 정답"
+                                            : "✕ 오답"}
+                                    </b>
+
+                                </div>
+
+
+                                <div className="cm-col cm-card">
+
+                                    <div className="cm-muted">
+                                        내가 제출한 답
+                                    </div>
+
+                                    <b>
+                                      <MathText
+                                          text={formatAnswer(
+                                              detail.studentAnswer
+                                          )}
+                                      />
+                                    </b>
+
+                                </div>
+
+
+                                <div className="cm-col cm-card">
+
+                                    <div className="cm-muted">
+                                        정답
+                                    </div>
+
+                                    <b>
+                                      {detail.answerVisible ? (
+                                          <MathText
+                                              text={formatAnswer(
+                                                  detail.correctAnswer
+                                              )}
+                                          />
+                                      ) : (
+                                          "비공개"
+                                      )}
+                                    </b>
+
+                                </div>
+
+                            </div>
+
+
+                            {/* 학생 풀이 과정 */}
+                            <div
+                                className="cm-card"
+                                style={{ marginTop: "12px" }}
+                            >
+
+                                <b>내 풀이 과정</b>
+
+                                <div
+                                    style={{
+                                        marginTop: "8px",
+                                        whiteSpace: "pre-wrap",
+                                        overflowWrap: "anywhere"
+                                    }}
+                                >
+                                    <MathText
+                                        text={
+                                            detail.studentSolution ||
+                                            "작성된 풀이 과정이 없습니다."
+                                        }
+                                    />
+                                </div>
+
+                            </div>
+
+
+                            {/* 정답 및 해설 */}
+                            <div
+                                className="cm-card"
+                                style={{ marginTop: "12px" }}
+                            >
+
+                                <b>문제 해설</b>
+
+                                <div
+                                    style={{
+                                        marginTop: "8px",
+                                        whiteSpace: "pre-wrap",
+                                        overflowWrap: "anywhere"
+                                    }}
+                                >
+
+                                    {detail.answerVisible ? (
+                                        <MathText
+                                            text={
+                                                detail.explanation ||
+                                                "등록된 해설이 없습니다."
+                                            }
+                                        />
+                                    ) : (
+                                        "아직 해설을 확인할 수 없습니다."
+                                    )}
+
+                                </div>
+
+                            </div>
+
+
+                            {/* 오답 상세 분석 */}
+                            {!detail.isCorrect &&
+                                detail.answerVisible &&
+                                detail.errorAnalysis && (
+
+                                <div
+                                    className="cm-card"
+                                    style={{ marginTop: "12px" }}
+                                >
+
+                                    <b>AI 오답 분석</b>
+
+                                    <div
+                                        style={{
+                                            marginTop: "8px",
+                                            whiteSpace: "pre-wrap",
+                                            overflowWrap: "anywhere"
+                                        }}
+                                    >
+                                        <MathText text={detail.errorAnalysis} />
+                                    </div>
+
+                                </div>
+
+                            )}
+
+
+                            {/* 오답노트 및 재풀이 정보 */}
+                            {!detail.isCorrect &&
+                                detail.wrongNoteId != null && (
+
+                                <div
+                                    className="cm-card"
+                                    style={{ marginTop: "12px" }}
+                                >
+
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            justifyContent: "space-between",
+                                            alignItems: "center",
+                                            gap: "8px"
+                                        }}
+                                    >
+
+                                        <b>오답 학습 상태</b>
+
+                                        <span
+                                            style={{
+                                                fontWeight: 700,
+                                                color: detail.resolved
+                                                    ? "var(--good)"
+                                                    : "var(--bad)"
+                                            }}
+                                        >
+                                            {detail.resolved
+                                                ? "해결 완료"
+                                                : "미해결"}
+                                        </span>
+
+                                    </div>
+
+                                    <div
+                                        className="cm-muted"
+                                        style={{ marginTop: "8px" }}
+                                    >
+                                        재풀이 횟수:
+                                        {" "}
+                                        {detail.retryCount ?? 0}
+                                        {" / "}
+                                        {detail.maxRetryCount ?? 3}회
+                                    </div>
+
+                                </div>
+
+                            )}
+
+                        </>
+
+                    )}
+
+
+                    {/* 하단 버튼 */}
+                    <div
+                        style={{
+                            display: "flex",
+                            justifyContent: "flex-end",
+                            gap: "10px",
+                            marginTop: "20px"
+                        }}
+                    >
+
+                        <button
+                            className="cm-btn cm-btn-outline"
+                            onClick={onClose}
+                        >
+                            닫기
+                        </button>
+
+
+                        {!loading &&
+                            !error &&
+                            detail &&
+                            !detail.isCorrect &&
+                            detail.wrongNoteId != null && (
+
+                            <button
+                                className="cm-btn cm-primary"
+                                onClick={() =>
+                                    onWrongNote(detail.wrongNoteId)
+                                }
+                            >
+                                오답노트 보기
+                            </button>
+
+                        )}
+
+                    </div>
+
+                </div>
+
             </div>
-            <div className="cm-col cm-card">
-              <div className="cm-muted">풀이 시각</div>
-              <b style={{ fontSize: "17px" }}>18:02</b>
-            </div>
-          </div>
-          <div className="cm-card" style={{ marginTop: "12px" }}>
-            <b>해설</b>
-            <div className="cm-muted" style={{ marginTop: "6px" }}>x²－3x－4=(x+1)(x－4)=0의 근은 x=－1, 4. 아래로 볼록이므로 두 근 사이에서 음수가 돼요. 정답은 ② －1＜x＜4.</div>
-          </div>
-          <div style={{ textAlign: "right", marginTop: "16px" }}>
-            <button className="cm-btn cm-primary" onClick={onClose}>닫기</button>
-          </div>
-        </div>
-      </div>
-    </Modal>
-  );
+
+        </Modal>
+
+    );
 }
 
 export default function SolutionHistory() {
   const navigate = useNavigate();
-  const [modal, setModal] = useState(null); // 열린 팝업 이름
+
+  // ========================================
+  // 1. 팝업 상태
+  // ========================================
+  const [modal, setModal] = useState(null);
+
+  // 선택한 풀이내역 문항
+  const [selectedRecord, setSelectedRecord] =
+      useState(null);
+
+  // ========================================
+  // 2. 날짜 및 필터 상태
+  // ========================================
+  const [selectedDate, setSelectedDate] =
+      useState(getTodayDate);
+
+  const [learningType, setLearningType] =
+      useState("ALL");
+
+  const [subjectCode, setSubjectCode] =
+      useState("ALL");
+
+  const [planType, setPlanType] =
+      useState("ALL");
+
+
+  // ========================================
+  // 3. 검색 상태
+  // ========================================
+  const [keyword, setKeyword] = useState("");
+
+  const [debouncedKeyword, setDebouncedKeyword] =
+      useState("");
+
+
+  // ========================================
+  // 4. 월간 통계 상태
+  // ========================================
+  const [summary, setSummary] = useState(null);
+
+  const [summaryLoading, setSummaryLoading] =
+      useState(true);
+
+  const [summaryError, setSummaryError] =
+      useState("");
+
+
+  // ========================================
+  // 5. 풀이내역 상태
+  // ========================================
+  const [records, setRecords] = useState([]);
+
+  const [historyLoading, setHistoryLoading] =
+      useState(true);
+
+  const [historyError, setHistoryError] =
+      useState("");
+
+
+  // ========================================
+  // 6. 페이지네이션 상태
+  // ========================================
+  const [page, setPage] = useState(0);
+
+  const [totalCount, setTotalCount] = useState(0);
+
+  const [totalPages, setTotalPages] = useState(0);
+
+  const [hasNext, setHasNext] = useState(false);
+
+
+  // ========================================
+  // 7. 재조회 상태
+  // ========================================
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // ========================================
+  // 8. 검색어 입력 지연 처리
+  // ========================================
+  useEffect(() => {
+      const timer = setTimeout(() => {
+          setDebouncedKeyword(keyword.trim());
+          setPage(0);
+      }, 300);
+
+      return () => clearTimeout(timer);
+  }, [keyword]);
+
+  // ========================================
+  // 9. 월간 풀이 통계 조회
+  // ========================================
+  useEffect(() => {
+      const controller = new AbortController();
+
+      const loadSummary = async () => {
+          setSummaryLoading(true);
+          setSummaryError("");
+
+          try {
+              const today = getTodayDate();
+
+              const [year, month] =
+                  today.split("-").map(Number);
+
+              const data =
+                  await getSolutionHistorySummary(
+                      year,
+                      month,
+                      controller.signal
+                  );
+
+              if (controller.signal.aborted) {
+                  return;
+              }
+
+              setSummary(data);
+
+          } catch (error) {
+
+              if (controller.signal.aborted) {
+                  return;
+              }
+
+              console.error(
+                  "월간 풀이 통계 조회 실패:",
+                  error
+              );
+
+              setSummary(null);
+
+              setSummaryError(
+                  "월간 풀이 통계를 불러오지 못했습니다."
+              );
+
+          } finally {
+
+              if (!controller.signal.aborted) {
+                  setSummaryLoading(false);
+              }
+          }
+      };
+
+      loadSummary();
+
+      return () => controller.abort();
+
+  }, [reloadKey]);
+
+  // ========================================
+  // 10. 날짜별 풀이내역 조회
+  // ========================================
+  useEffect(() => {
+      const controller = new AbortController();
+
+      const loadHistory = async () => {
+
+          setHistoryLoading(true);
+          setHistoryError("");
+
+          try {
+              const data = await getSolutionHistory(
+                  {
+                      date: selectedDate,
+
+                      learningType:
+                          learningType === "ALL"
+                              ? undefined
+                              : learningType,
+
+                      subjectCode:
+                          subjectCode === "ALL"
+                              ? undefined
+                              : subjectCode,
+
+                      planType:
+                          planType === "ALL"
+                              ? undefined
+                              : planType,
+
+                      keyword:
+                          debouncedKeyword || undefined,
+
+                      page,
+
+                      size: PAGE_SIZE
+                  },
+                  controller.signal
+              );
+
+              if (controller.signal.aborted) {
+                  return;
+              }
+
+              if (data?.success !== true) {
+                  throw new Error(
+                      data?.message ||
+                      "풀이내역 조회 실패"
+                  );
+              }
+
+              setRecords(
+                  Array.isArray(data.records)
+                      ? data.records
+                      : []
+              );
+
+              setTotalCount(data.totalCount ?? 0);
+
+              setTotalPages(data.totalPages ?? 0);
+
+              setHasNext(data.hasNext ?? false);
+
+          } catch (error) {
+
+              if (controller.signal.aborted) {
+                  return;
+              }
+
+              console.error(
+                  "풀이내역 조회 실패:",
+                  error
+              );
+
+              setRecords([]);
+              setTotalCount(0);
+              setTotalPages(0);
+              setHasNext(false);
+
+              setHistoryError(
+                  "풀이내역을 불러오지 못했습니다."
+              );
+
+          } finally {
+
+              if (!controller.signal.aborted) {
+                  setHistoryLoading(false);
+              }
+          }
+      };
+
+      loadHistory();
+
+      return () => controller.abort();
+
+  }, [
+      selectedDate,
+      learningType,
+      subjectCode,
+      planType,
+      debouncedKeyword,
+      page,
+      reloadKey
+  ]);
+
+  // ========================================
+  // 11. 날짜 변경
+  // ========================================
+  const handleDateChange = (days) => {
+
+      const nextDate = addDays(
+          selectedDate,
+          days
+      );
+
+      // 미래 날짜 선택 방지
+      if (nextDate > getTodayDate()) {
+          return;
+      }
+
+      setSelectedDate(nextDate);
+      setPage(0);
+  };
+
+
+  // ========================================
+  // 12. 출처 변경
+  // ========================================
+  const handleLearningTypeChange = (value) => {
+      setLearningType(value);
+      setPage(0);
+  };
+
+
+  // ========================================
+  // 13. 과목 변경
+  // ========================================
+  const handleSubjectChange = (value) => {
+      setSubjectCode(value);
+      setPage(0);
+  };
+
+
+  // ========================================
+  // 14. 플랜 변경
+  // ========================================
+  const handlePlanChange = (value) => {
+      setPlanType(value);
+      setPage(0);
+  };
+
+
+  // ========================================
+  // 15. 페이지 이동
+  // ========================================
+  const handlePageChange = (nextPage) => {
+
+      if (
+          nextPage < 0 ||
+          nextPage >= totalPages
+      ) {
+          return;
+      }
+
+      setPage(nextPage);
+  };
+
+
+  // ========================================
+  // 16. API 재조회
+  // ========================================
+  const handleReload = () => {
+      setReloadKey(prev => prev + 1);
+  };
+
+  // ========================================
+  // 17. 문항 상세 팝업 열기
+  // ========================================
+  const handleOpenDetail = (record) => {
+
+      setSelectedRecord(record);
+
+      setModal("SolutionDetailModal");
+  };
+
+
+  // ========================================
+  // 18. 문항 상세 팝업 닫기
+  // ========================================
+  const handleCloseDetail = () => {
+
+      setModal(null);
+
+      setSelectedRecord(null);
+  };
+
+
+  // ========================================
+  // 19. 오답노트 페이지 이동
+  // ========================================
+  const handleOpenWrongNote = (wrongNoteId) => {
+
+      setModal(null);
+
+      setSelectedRecord(null);
+
+      navigate("/records/wrong-notes", {
+          state: {
+              wrongNoteId
+          }
+      });
+  };
+
+  // 아래에 API 조회 코드 추가 예정
   return (
     <>
       <div className="cm-pagehead">
@@ -377,7 +1182,31 @@ export default function SolutionHistory() {
               이용 방법
             </button>
           </div>
-          <p>이번 달 126문제 · 정답률 64%</p>
+          <p>
+            {summaryLoading ? (
+                "월간 풀이 통계를 불러오는 중..."
+            ) : summaryError ? (
+                <>
+                    {summaryError}
+                    <button
+                        className="cm-helpbtn"
+                        onClick={handleReload}
+                    >
+                        다시 조회
+                    </button>
+                </>
+            ) : (
+                <>
+                    이번 달 {summary?.solvedCount ?? 0}문제
+                    {" · "}
+                    정답률 {
+                        summary?.accuracy == null
+                            ? "-"
+                            : `${Number(summary.accuracy)}%`
+                    }
+                </>
+            )}
+        </p>
         </div>
       </div>
       <div className="cm-card rec-wrap">
@@ -390,9 +1219,45 @@ export default function SolutionHistory() {
           <div className="cm-f-top">
             <span className="cm-f-k">날짜</span>
             <div className="cm-date-nav" style={{ margin: "0" }}>
-              <span className="cm-nv">‹</span>
-              <span>11월 18일 (수)</span>
-              <span className="cm-nv">›</span>
+              <button
+                  type="button"
+                  className="cm-nv"
+                  onClick={() => handleDateChange(-1)}
+                  aria-label="이전 날짜"
+                  style={{
+                      cursor: "pointer",
+                      background: "none",
+                      border: "none"
+                  }}
+              >
+                  ‹
+              </button>
+
+              <span>
+                  {formatDisplayDate(selectedDate)}
+              </span>
+
+              <button
+                  type="button"
+                  className="cm-nv"
+                  onClick={() => handleDateChange(1)}
+                  disabled={selectedDate >= getTodayDate()}
+                  aria-label="다음 날짜"
+                  style={{
+                      background: "none",
+                      border: "none",
+                      cursor:
+                          selectedDate >= getTodayDate()
+                              ? "not-allowed"
+                              : "pointer",
+                      opacity:
+                          selectedDate >= getTodayDate()
+                              ? 0.3
+                              : 1
+                  }}
+              >
+                  ›
+              </button>
             </div>
             <div className="cm-search-box">
               <span className="cm-ic">
@@ -401,36 +1266,80 @@ export default function SolutionHistory() {
                   <path d="m20 20-3.5-3.5" />
                 </svg>
               </span>
-              <input className="cm-input" placeholder="문제 제목, 단원으로 검색" style={{ paddingLeft: "36px" }} defaultValue="" />
+              <input
+                  className="cm-input"
+                  placeholder="문제 내용, 단원으로 검색"
+                  style={{ paddingLeft: "36px" }}
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                  maxLength={200}
+              />
             </div>
           </div>
           <div className="cm-f-row">
             <span className="cm-f-k">출처</span>
             <div className="cm-f-chips">
-              {CHIP_LIST.map((it, i) => (
-                <div key={i} className={`cm-chip${it.on ? ' cm-on' : ''}`}>{it.chip}</div>
+              {CHIP_LIST.map((it) => (
+                  <button
+                      type="button"
+                      key={it.value}
+                      className={`cm-chip${
+                          learningType === it.value
+                              ? ' cm-on'
+                              : ''
+                      }`}
+                      onClick={() =>
+                          handleLearningTypeChange(it.value)
+                      }
+                      aria-pressed={learningType === it.value}
+                      style={{ cursor: "pointer" }}
+                  >
+                      {it.chip}
+                  </button>
               ))}
-            </div>
+          </div>
             <span className="cm-f-k" style={{ marginLeft: "20px" }}>과목</span>
-            <select className="cm-input" defaultValue="전체">
-              <option>전체</option>
-              <option>수학</option>
-              <option>국어</option>
-              <option>영어</option>
+            <select
+              className="cm-input"
+              value={subjectCode}
+              onChange={(e) =>
+                  handleSubjectChange(e.target.value)
+              }
+            >
+              <option value="ALL">전체</option>
+              <option value="MATH">수학</option>
+              <option value="KOREAN">국어</option>
+              <option value="ENGLISH">영어</option>
             </select>
             {' '}
             <span className="cm-f-k" style={{ marginLeft: "20px" }}>플랜</span>
-            <select className="cm-input" defaultValue="전체">
-              <option>전체</option>
-              <option>내신플랜</option>
-              <option>정시플랜</option>
+            <select
+              className="cm-input"
+              value={planType}
+              onChange={(e) =>
+                  handlePlanChange(e.target.value)
+              }
+            >
+              <option value="ALL">전체</option>
+              <option value="NAESIN">내신플랜</option>
+              <option value="JEONGSI">정시플랜</option>
             </select>
           </div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
           <b style={{ fontSize: "15px" }}>
             풀이 기록{' '}
-            <span className="cm-muted" style={{ fontWeight: 400 }}>· 7개</span>
+            <span
+              className="cm-muted"
+              style={{ fontWeight: 400 }}
+            >
+              {historyLoading
+                  ? "· 조회 중"
+                  : historyError
+                      ? "· 조회 실패"
+                      : `· ${totalCount}개`
+              }
+            </span>
           </b>
         </div>
         <div className="cm-card">
@@ -443,34 +1352,216 @@ export default function SolutionHistory() {
                 <th>결과</th>
                 <th>시간</th>
               </tr>
-              {TR_LIST.map((it, i) => (
-                <tr key={i} style={{ cursor: "pointer" }}>
-                  <td>
-                    {it.hasBadgeGood && (
-                      <span className="cm-badge cm-badge-good">내신</span>
-                    )}
-                    {it.hasBadgeSoft && (
-                      <span className="cm-badge cm-badge-soft">{it.badgeSoft}</span>
-                    )}
-                  </td>
-                  <td>{it.text}</td>
-                  <td className="cm-muted">{it.desc}</td>
-                  <td style={{ color: it.color }}>{it.text2}</td>
-                  <td>{it.text3}</td>
+              {historyLoading ? (
+                // 1. 로딩 상태
+                <tr>
+                    <td
+                        colSpan={5}
+                        className="cm-muted"
+                        style={{
+                            textAlign: "center",
+                            padding: "40px 16px"
+                        }}
+                    >
+                        풀이내역을 불러오는 중입니다.
+                    </td>
                 </tr>
-              ))}
+              ) : historyError ? (
+                // 2. 조회 실패 상태
+                <tr>
+                    <td
+                        colSpan={5}
+                        style={{
+                            textAlign: "center",
+                            padding: "40px 16px"
+                        }}
+                    >
+                        <div style={{ marginBottom: "12px" }}>
+                            {historyError}
+                        </div>
+
+                        <button
+                            className="cm-helpbtn"
+                            onClick={handleReload}
+                        >
+                            다시 조회
+                        </button>
+                    </td>
+                </tr>
+              ) : records.length === 0 ? (
+                // 3. 조회 데이터 없음
+                <tr>
+                    <td
+                        colSpan={5}
+                        className="cm-muted"
+                        style={{
+                            textAlign: "center",
+                            padding: "40px 16px"
+                        }}
+                    >
+                        해당 조건의 풀이내역이 없습니다.
+                    </td>
+                </tr>
+              ) : (
+                // 4. 실제 풀이내역 출력
+                records.map((item) => (
+                  <tr
+                      key={item.resultId}
+                      style={{ cursor: "pointer" }}
+                      onClick={() => handleOpenDetail(item)}
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+
+                          if (
+                              e.key === "Enter" ||
+                              e.key === " "
+                          ) {
+                              e.preventDefault();
+
+                              handleOpenDetail(item);
+                          }
+                      }}
+                  >
+                        {/* 출처 */}
+                        <td>
+                            <span
+                                className={getLearningTypeBadgeClass(
+                                    item.learningType
+                                )}
+                            >
+                                {getLearningTypeLabel(
+                                    item.learningType
+                                )}
+                            </span>
+                        </td>
+                        {/* 문제 내용 */}
+                        <td
+                            style={{
+                                whiteSpace: "pre-wrap",
+                                overflowWrap: "anywhere"
+                            }}
+                        >
+                            <MathText text={item.questionText || "-"} />
+                        </td>
+
+                        {/* 과목 및 단원 */}
+                        <td className="cm-muted">
+                            {
+                                [
+                                    item.subjectName,
+                                    item.unitName
+                                ].filter(Boolean).join(" › ") || "-"
+                            }
+                        </td>
+
+                        {/* 정오답 결과 */}
+                        <td
+                            style={{
+                                color: item.isCorrect
+                                    ? "var(--good)"
+                                    : "var(--bad)"
+                            }}
+                        >
+                            {item.isCorrect ? "○" : "✕"}
+                        </td>
+
+                        {/* 풀이 시각 */}
+                        <td>
+                            {formatDisplayTime(
+                                item.finishedAt
+                            )}
+                        </td>
+                    </tr>
+                  ))
+                )}
             </tbody>
           </table>
         </div>
+        {/* 페이지네이션 */}
+        {!historyLoading &&
+            !historyError &&
+            totalPages > 0 && (
+
+            <div
+                className="cm-date-nav"
+                style={{
+                    display: "flex",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    gap: "16px",
+                    marginTop: "20px"
+                }}
+            >
+
+                <button
+                    type="button"
+                    className="cm-nv"
+                    disabled={page === 0}
+                    onClick={() =>
+                        handlePageChange(page - 1)
+                    }
+                    aria-label="이전 페이지"
+                    style={{
+                        background: "none",
+                        border: "none",
+                        cursor:
+                            page === 0
+                                ? "not-allowed"
+                                : "pointer",
+                        opacity:
+                            page === 0 ? 0.3 : 1
+                    }}
+                >
+                    ‹
+                </button>
+
+                <span>
+                    {page + 1} / {totalPages}
+                </span>
+
+                <button
+                    type="button"
+                    className="cm-nv"
+                    disabled={!hasNext}
+                    onClick={() =>
+                        handlePageChange(page + 1)
+                    }
+                    aria-label="다음 페이지"
+                    style={{
+                        background: "none",
+                        border: "none",
+                        cursor:
+                            !hasNext
+                                ? "not-allowed"
+                                : "pointer",
+                        opacity:
+                            !hasNext ? 0.3 : 1
+                    }}
+                >
+                    ›
+                </button>
+
+            </div>
+        )}
       </div>
-      {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
-      {modal === 'PopupModal' && <PopupModal onClose={() => setModal(null)} />}
-      {modal === 'PopupModal2' && <PopupModal2 onClose={() => setModal(null)} />}
-      {modal === 'PopupModal3' && <PopupModal3 onClose={() => setModal(null)} />}
-      {modal === 'PopupModal4' && <PopupModal4 onClose={() => setModal(null)} />}
-      {modal === 'PopupModal5' && <PopupModal5 onClose={() => setModal(null)} />}
-      {modal === 'PopupModal6' && <PopupModal6 onClose={() => setModal(null)} />}
-      {modal === 'PopupModal7' && <PopupModal7 onClose={() => setModal(null)} />}
+      {/* 이용 방법 팝업 */}
+      {modal === "GuideModal" && (
+          <GuideModal
+              onClose={() => setModal(null)}
+          />
+      )}
+      {/* 실제 문항 상세 팝업 */}
+      {modal === "SolutionDetailModal" &&
+          selectedRecord && (
+
+          <SolutionDetailModal
+              key={selectedRecord.resultId}
+              record={selectedRecord}
+              onClose={handleCloseDetail}
+              onWrongNote={handleOpenWrongNote}
+          />
+
+      )}
     </>
   );
 }

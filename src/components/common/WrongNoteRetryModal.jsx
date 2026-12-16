@@ -19,9 +19,10 @@ const SUBJECT_NAMES = {
 };
 
 const SOURCE_NAMES = {
-  NAESIN: '내신',
-  JEONGSI: '수능',
-  GENERAL: '일반'
+    NAESIN: '내신',
+    JEONGSI: '수능',
+    GENERAL: '일반',
+    LEVEL_TEST: '레벨테스트'
 };
 
 const MAX_ANSWER_LENGTH = 5000;
@@ -284,6 +285,29 @@ export default function WrongNoteRetryModal({
   // ========================================
 
   const renderAnswer = (answer) => {
+    // 레벨테스트 모르겠어요 답안
+    if (
+        detail?.learningType === 'LEVEL_TEST'
+        && answer === 'UNKNOWN'
+    ) {
+        return (
+            <span className="cm-muted">
+                모르겠어요
+            </span>
+        );
+    }
+
+    // 레벨테스트 미응답 답안
+    if (
+        detail?.learningType === 'LEVEL_TEST'
+        && (answer == null || String(answer).trim() === '')
+    ) {
+        return (
+            <span className="cm-muted">
+                미응답
+            </span>
+        );
+    }
 
     if (
       answer == null

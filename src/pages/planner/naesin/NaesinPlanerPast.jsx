@@ -1,65 +1,131 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useAtom } from 'jotai';
+import { tokenAtom } from '../../../atoms';
+import { kaxios } from '../../../config';
 
 /**
  * 내신 지난 플랜 보기 (7번)
  * URL: /naesinPlaner/past/:planId
  * 정의서: 준수_통합 플래너_v16 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
+ * API (PlanEndController)
+ *  GET /naesinPlaner/past?planId=                    요약(체크 비율, AI 학습 제안, 플랜 일수, 과목별) + 주차 목록 weeks
+ *  GET /naesinPlaner/past/week?planId=&weekStart=     그 주 할 일 studyList, 플랜 기간인 날 firstDay~lastDay
+ * 모든 값은 끝낸 날까지만이다. 일찍 끝냈으면 그 뒤 날짜는 "플랜 끝"으로 보인다
  */
 
-/* ---------- 더미 데이터 ---------- */
-const CARD_LIST = [
-  { background: "#d98fa8", title: "국어", width: "86%", desc: "86%" },
-  { background: "#a99bd6", title: "영어", width: "74%", desc: "74%" },
-  { background: "#8aa3d9", title: "수학", width: "83%", desc: "83%" },
-];
-const DAYCOL_LIST = [
-  {
-    title: "월",
-    marginBottom: "6px",
-    marginTop: null,
-    desc: "1/1",
-    taskPills: [
-      { done: true, hasBadgeSoft: true, text: "✓", background: "#a99bd6", text2: "수특 영어 듣기", desc: "20분" },
-    ],
-  },
-  {
-    title: "화",
-    marginBottom: "6px",
-    marginTop: null,
-    desc: "2/2",
-    taskPills: [
-      { done: true, hasBadgeSoft: true, text: "✓", background: "#a99bd6", text2: "단어 50개 암기", desc: "60분" },
-      { done: true, hasBadgeSoft: true, text: "✓", background: "#a99bd6", text2: "단어 50개 암기", desc: "60분" },
-    ],
-  },
-  {
-    title: "수",
-    marginBottom: "6px",
-    marginTop: null,
-    desc: "3/3",
-    taskPills: [
-      { done: true, hasBadgeSoft: false, text: "✓", background: "#8aa3d9", text2: "개념 정리", desc: "40분" },
-      { done: true, hasBadgeSoft: false, text: "✓", background: "#a99bd6", text2: "영단어 복습", desc: "20분" },
-      { done: true, hasBadgeSoft: true, text: "✓", background: "#d98fa8", text2: "비문학 지문 풀이", desc: "60분" },
-    ],
-  },
-  {
-    title: "목",
-    marginBottom: "6px",
-    marginTop: null,
-    desc: "0/1",
-    taskPills: [
-      { done: false, hasBadgeSoft: false, text: "☐", background: "#a99bd6", text2: "수특 영어 듣기", desc: "30분" },
-    ],
-  },
-  { title: "금", marginBottom: null, marginTop: "10px", desc: "플랜 끝", taskPills: [] },
-  { title: "토", marginBottom: null, marginTop: "10px", desc: "플랜 끝", taskPills: [] },
-  { title: "일", marginBottom: null, marginTop: "10px", desc: "플랜 끝", taskPills: [] },
-];
+// 주간 화면(NaesinPlanerWeek)과 같은 과목 정보·요일·시간 표기
+const SUBJECT_INFO = {
+  KOR: { name: '국어', bg: '#d98fa8', text: '#b5577a' },
+  ENG: { name: '영어', bg: '#a99bd6', text: '#7a68b8' },
+  MATH: { name: '수학', bg: '#8aa3d9', text: '#4f71b8' },
+};
+const SUBJECT_COLOR = { KOR: SUBJECT_INFO.KOR.bg, ENG: SUBJECT_INFO.ENG.bg, MATH: SUBJECT_INFO.MATH.bg };
+const DAY_NAMES = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+const fmtMin = (m) => {
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  if (h === 0) return `${r}분`;
+  if (r === 0) return `${h}시간`;
+  return `${h}시간 ${r}분`;
+};
+// "2026-12-11" → Date (시간대 영향 없이)
+const parseDate = (s) => {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const md = (s) => { const d = parseDate(s); return `${d.getMonth() + 1}.${d.getDate()}`; };
 
 export default function NaesinPlanerPast() {
   const navigate = useNavigate();
+  const { planId } = useParams();
+  const [token, setToken] = useAtom(tokenAtom);
+  const [data, setData] = useState(null);   // 요약 + weeks
+  const [weekIdx, setWeekIdx] = useState(null);   // 보고 있는 주차(weeks 인덱스). 처음엔 마지막 주
+  const [week, setWeek] = useState(null);   // 그 주 할 일
+  const [error, setError] = useState(null);
+  const [subjectFilter, setSubjectFilter] = useState('ALL');   // 과목 칩 (주간 화면과 같음)
+
+  useEffect(() => {
+    let alive = true;
+    setData(null);
+    setError(null);
+    setWeekIdx(null);
+    kaxios(token, setToken)
+      .get('/naesinPlaner/past', { params: { planId } })
+      .then((res) => {
+        if (!alive) return;
+        setData(res.data);
+        setWeekIdx(res.data.weeks.length ? res.data.weeks.length - 1 : null);
+      })
+      .catch((err) => {
+        console.log(err);
+        if (alive) setError(err.response?.data?.message || '지난 플랜을 불러오지 못했어요');
+      });
+    return () => { alive = false; };
+  }, [planId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!data || weekIdx == null) return;
+    let alive = true;
+    setWeek(null);
+    kaxios(token, setToken)
+      .get('/naesinPlaner/past/week', { params: { planId, weekStart: data.weeks[weekIdx].weekStart } })
+      .then((res) => { if (alive) setWeek(res.data); })
+      .catch((err) => {
+        console.log(err);
+        if (alive) setError(err.response?.data?.message || '이 주 할 일을 불러오지 못했어요');
+      });
+    return () => { alive = false; };
+  }, [data, weekIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (error || !data) {
+    return (
+      <div className="cm-theme-naesin">
+        <div className="cm-card" style={{ textAlign: "center", padding: "40px 20px" }}>
+          <div className="cm-muted" style={{ marginBottom: "14px" }}>{error || '지난 플랜을 불러오는 중이에요'}</div>
+          {error && <button className="cm-btn cm-primary" onClick={() => navigate('/naesinPlaner/week')}>확인</button>}
+        </div>
+      </div>
+    );
+  }
+
+  // 과목별 막대: 아래 마크업이 쓰는 모양(background, title, width, desc)으로 바꾼다
+  const CARD_LIST = data.subjects.map((it) => ({
+    background: SUBJECT_COLOR[it.code],
+    title: it.name,
+    width: `${it.rate ?? 0}%`,
+    desc: it.rate == null ? '할 일 없음' : `${it.rate}%`,
+  }));
+
+  // 요일 칸: 주간 화면의 days와 같은 모양. 플랜 기간(firstDay~lastDay) 밖은 흐리게(cm-out) "시작 전" / "플랜 끝"
+  const weeks = data.weeks;
+  const cur = weekIdx == null ? null : weeks[weekIdx];
+  const isLast = weekIdx === weeks.length - 1;
+  const weekList = week ? week.studyList : [];
+  const visible = subjectFilter === 'ALL' ? weekList : weekList.filter((s) => s.subject === subjectFilter);
+  const days = !week ? [] : Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(parseDate(week.weekStart));
+    d.setDate(d.getDate() + i);
+    const dateStr = ymd(d);
+    const out = dateStr < week.firstDay || dateStr > week.lastDay;
+    const tasks = visible.filter((s) => s.studyDate === dateStr);
+    const doneCnt = tasks.filter((s) => s.checked).length;
+    const totalMin = tasks.reduce((a, s) => a + s.estMinutes, 0);
+    return {
+      dateStr,
+      out,
+      dnum: String(d.getDate()),
+      dname: DAY_NAMES[d.getDay()],
+      tasks,
+      allDone: tasks.length > 0 && doneCnt === tasks.length,
+      footText: out ? (dateStr < week.firstDay ? '시작 전' : '플랜 끝') : tasks.length ? `${doneCnt}/${tasks.length} 끝` : '할 일 없음',
+      footTitle: !out && tasks.length ? fmtMin(totalMin) : '',
+    };
+  });
+  const weekRatio = cur && cur.total ? cur.checked / cur.total : 0;
+
   return (
     <>
       <div className="cm-theme-naesin">
@@ -70,25 +136,25 @@ export default function NaesinPlanerPast() {
               <span className="cm-small-link" onClick={() => navigate('/naesinPlaner/week')}>내신 플랜 ›</span>
             </div>
             <div className="ph-row">
-              <h1 style={{ display: "inline", marginLeft: "8px" }}>1학기 기말고사까지</h1>
+              <h1 style={{ display: "inline", marginLeft: "8px" }}>{data.name}</h1>
             </div>
-            <p>종료 · 8.19 ~ 10.17 · 끝난 플랜 · 읽기만 할 수 있어요</p>
+            <p>종료 · {md(data.startDate)} ~ {md(data.endDate)} · {data.earlyEnd ? `${md(data.endedDate)}에 일찍 끝낸 플랜` : '끝난 플랜'} · 읽기만 할 수 있어요</p>
           </div>
         </div>
         <div className="cm-grid3" style={{ marginBottom: "16px" }}>
           <div className="cm-stat-box">
             <div className="cm-muted">전체 체크한 비율</div>
-            <div className="cm-number">81%</div>
-            <div className="cm-muted">564 / 696개</div>
+            <div className="cm-number">{data.rate == null ? '-' : `${data.rate}%`}</div>
+            <div className="cm-muted">{data.checked} / {data.total}개</div>
           </div>
           <div className="cm-stat-box">
-            <div className="cm-muted">범위 제안</div>
-            <div className="cm-number">18 / 24</div>
+            <div className="cm-muted">AI 학습 제안</div>
+            <div className="cm-number">{data.suggestChecked} / {data.suggestTotal}</div>
             <div className="cm-muted">완료</div>
           </div>
           <div className="cm-stat-hl">
             <div className="cm-muted">플랜 일수</div>
-            <div className="cm-number">28 / 28일</div>
+            <div className="cm-number">{data.dayDone} / {data.dayTotal}일</div>
             <div className="cm-muted">진행 일수 / 플랜 일수</div>
           </div>
         </div>
@@ -105,79 +171,105 @@ export default function NaesinPlanerPast() {
             </div>
           ))}
         </div>
-        <div className="cm-flex-between" style={{ marginBottom: "8px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <span className="cm-small-link">‹</span>
-            <b>5주차 · 마지막 주</b>
-            <span className="cm-small-link">›</span>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span className="cm-muted">이 주 체크</span>
-            <b>6 / 7</b>
-            <div className="cm-bar-bg" style={{ width: "100px" }}>
-              <div className="cm-bar-fill" style={{ width: "85.71428571428571%" }}></div>
-            </div>
+        <div className="cm-card" style={{ marginBottom: "16px" }}>
+          <div className="cm-section-title" style={{ marginBottom: "10px" }}>주차별 흐름 <span className="cm-muted" style={{ fontWeight: 400 }}>· {weeks.length}주 · 체크 {data.rate == null ? '-' : `${data.rate}%`}</span></div>
+          {weeks.length === 0 && <div className="cm-muted">진행한 날이 없어요.</div>}
+          <div className="pl-chips">
+            {weeks.map((w, i) => (
+              <span key={w.weekNo} className={`pl-chip${i === weekIdx ? ' cm-on' : ''}`} onClick={() => setWeekIdx(i)}>
+                {w.weekNo}주차 · {w.rate == null ? '할 일 없음' : `${w.rate}%`}
+              </span>
+            ))}
           </div>
         </div>
-        <div className="cm-muted" style={{ marginBottom: "10px", fontSize: "12px" }}>
-          <span className="cm-dot" style={{ background: "#d98fa8" }}></span>
-          국어{' '}
-          <span className="cm-dot" style={{ background: "#a99bd6" }}></span>
-          영어{' '}
-          <span className="cm-dot" style={{ background: "#8aa3d9" }}></span>
-          수학&nbsp; · 지난 플랜은 읽기만 할 수 있어요 · ✓ 체크한 할 일, 빈칸은 체크 안 한 할 일
-        </div>
-        <div className="cm-row" style={{ alignItems: "flex-start" }}>
-          <div className="cm-col" style={{ flex: 3, display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: "8px" }}>
-            {DAYCOL_LIST.map((it, i) => (
-              <div key={i} className="cm-daycol">
-                <b>{it.title}</b>
-                <div className="cm-muted" style={{ fontSize: "12px", marginBottom: it.marginBottom, marginTop: it.marginTop }}>{it.desc}</div>
-                {it.taskPills.map((x, xi) => (
-                  <div key={xi} className={`cm-task-pill${x.done ? ' cm-done' : ''}`}>
-                    {x.hasBadgeSoft && (
-                      <span className="cm-badge cm-badge-soft" style={{ fontSize: "9.5px" }}>범위 제안</span>
-                    )}
-                    <div className="cm-flex-between" style={{ gap: "4px", alignItems: "flex-start", marginTop: "2px" }}>
-                      <span style={{ flex: 1 }}>
-                        {x.text}{' '}
-                        <span className="cm-dot" style={{ background: x.background }}></span>
-                        {x.text2}
-                      </span>
+        {cur && (
+          <>
+            <div className="pl-tbox">
+              <div className="pl-weekhead">
+                <button aria-label="이전 주" className="pl-arrow" disabled={weekIdx === 0} onClick={() => setWeekIdx(weekIdx - 1)}>‹</button>
+                {/* 제목 칸은 주간 화면 CSS가 262px로 고정해 둬서 주차와 날짜만 넣고("마지막 주"는 오른쪽 안내로),
+                    두 자리 주차처럼 길면 칸이 늘어나 › 와 겹치지 않게 한다 */}
+                <h2 className="pl-weektitle" style={{ width: "auto", minWidth: "262px" }}>{cur.weekNo}주차 · {md(cur.weekStart)} ~ {md(cur.weekEnd)}</h2>
+                <button aria-label="다음 주" className="pl-arrow" disabled={isLast} onClick={() => setWeekIdx(weekIdx + 1)}>›</button>
+                <div className="pl-acts">
+                  <span className="cm-muted">{isLast ? '마지막 주 · ' : ''}지난 플랜은 읽기만 할 수 있어요</span>
+                </div>
+              </div>
+              <div className="pl-filterrow">
+                <div aria-label="과목 고르기" className="pl-chips" role="group">
+                  <span className={`pl-chip${subjectFilter === 'ALL' ? ' cm-on' : ''}`} onClick={() => setSubjectFilter('ALL')}>전체</span>
+                  {data.subjects.map((sub) => (
+                    <span key={sub.code} className={`pl-chip${subjectFilter === sub.code ? ' cm-on' : ''}`} onClick={() => setSubjectFilter(sub.code)}>
+                      <span className="cm-dot" style={{ background: SUBJECT_INFO[sub.code].bg }}></span>
+                      {sub.name}
+                    </span>
+                  ))}
+                </div>
+                <div className="pl-ring">
+                  <svg aria-label={`이 주 할 일 ${Math.round(weekRatio * 100)}% 끝`} height="40" role="img" viewBox="0 0 46 46" width="40">
+                    <circle cx="23" cy="23" fill="none" r="18" stroke="var(--ch-track)" strokeWidth="7" />
+                    <circle cx="23" cy="23" fill="none" r="18" stroke="var(--ch-main)" strokeDasharray={`${(weekRatio * 113.1).toFixed(1)} 113.1`} strokeLinecap="round" strokeWidth="7" transform="rotate(-90 23 23)" />
+                  </svg>
+                  <div>
+                    <div className="cm-lb">이 주 할 일</div>
+                    <div className="cm-ct">
+                      <b>{cur.checked}</b>
+                      {' '}/ {cur.total}개
                     </div>
-                    <div className="cm-muted" style={{ marginTop: "3px" }}>{x.desc}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {!week && <div className="cm-muted" style={{ padding: "20px 0" }}>이 주 할 일을 불러오는 중이에요</div>}
+            {week && (
+              <div className="pl-week">
+                {days.map((it) => (
+                  <div key={it.dateStr} className={`pl-day${it.out ? ' cm-out' : ''}`}>
+                    <div className="pl-dayhead">
+                      <b className="pl-dnum">{it.dnum}</b>
+                      <span className="pl-dname">{it.dname}</span>
+                      {it.allDone && (
+                        <span className="pl-dstat">다 했어요</span>
+                      )}
+                    </div>
+                    <div className="pl-daybody">
+                      {it.tasks.map((x) => {
+                        const info = SUBJECT_INFO[x.subject] || {};
+                        return (
+                          <div
+                            key={x.studyId}
+                            className={`pl-task cm-clickable${x.checked ? ' cm-done' : ''}`}
+                            style={{ borderLeftColor: info.bg }}
+                            onClick={() => navigate(`/naesinPlaner/study/detail/${x.studyId}`)}
+                          >
+                            <div className="pl-task-top">
+                              {/* 지난 플랜은 읽기만: 체크 표시만 하고 누를 수 없다. 카드를 누르면 할 일 상세(끝난 플랜이면 읽기 전용) */}
+                              <span className={`pl-check${x.checked ? ' cm-on' : ''}`} aria-checked={x.checked} role="checkbox" aria-readonly="true">{x.checked ? '✓' : ''}</span>
+                              <div style={{ minWidth: "0", flex: 1 }}>
+                                <div className="pl-task-title">{x.title}</div>
+                                <div className="pl-task-meta">
+                                  <span style={{ color: info.text, fontWeight: 650 }}>{info.name}</span>
+                                  <span>· {fmtMin(x.estMinutes)}</span>
+                                  {x.category === 'SUGGEST' && (
+                                    <span className="pl-tag">AI 제안</span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="pl-dayfoot">
+                      <span>{it.footText}</span>
+                      <b>{it.footTitle}</b>
+                    </div>
                   </div>
                 ))}
               </div>
-            ))}
-          </div>
-          <div className="cm-col">
-            <div className="cm-card">
-              <b>주차별 흐름</b>
-              <div className="cm-muted" style={{ margin: "6px 0 10px" }}>5주 · 체크 81%</div>
-              <div className="cm-ritem">
-                <span>1주차</span>
-                <span className="cm-small-link">보기</span>
-              </div>
-              <div className="cm-ritem">
-                <span>2주차</span>
-                <span className="cm-small-link">보기</span>
-              </div>
-              <div className="cm-ritem">
-                <span>3주차</span>
-                <span className="cm-small-link">보기</span>
-              </div>
-              <div className="cm-ritem">
-                <span>4주차</span>
-                <span className="cm-small-link">보기</span>
-              </div>
-              <div className="cm-ritem">
-                <span>5주차 (마지막)</span>
-                <span className="cm-muted">보는 중</span>
-              </div>
-            </div>
-          </div>
-        </div>
+            )}
+          </>
+        )}
       </div>
     </>
   );

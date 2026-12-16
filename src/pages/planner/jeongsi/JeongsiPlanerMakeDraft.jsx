@@ -161,18 +161,66 @@ export default function JeongsiPlanerMakeDraft() {
   });
   const NOTE_LIST = [...(draft?.notes ?? []), CHECK_NOTE];
 
+  // 레벨테스트 학습 제안 목록
+  const levelTestSuggestions = (draft?.suggestions ?? [])
+      .filter(sg => sg.originType === 'LEVEL_TEST');
+
+  // 실제 캘린더에 배정된 학습 제안 확인
+  const levelTestSlots = dayList.flatMap(day =>
+      (day.slots ?? [])
+          .filter(slot => slot.originType === 'LEVEL_TEST')
+          .map(slot => ({
+              ...slot,
+              studyDate: day.date
+          }))
+  );
+
+  // 일정에 배정된 제안 식별자
+  const levelTestAddedSeeds = new Set(
+      levelTestSlots.map(slot => slot.seedId)
+  );
+
+  // 일정에 배정된 레벨테스트 제안
+  const levelTestAdded = levelTestSuggestions.filter(sg =>
+      levelTestAddedSeeds.has(sg.seedId)
+  );
+
+  // 일정에 배정되지 않은 레벨테스트 제안
+  const levelTestOffered = levelTestSuggestions.filter(sg =>
+      !levelTestAddedSeeds.has(sg.seedId)
+  );
+
+  // 실제 배정된 레벨테스트 학습 시간
+  const levelTestTotalMinutes = levelTestSlots.reduce(
+      (sum, slot) => sum + Number(slot.minutes ?? 0),
+      0
+  );
+
   const goConfirm = async () => {
     if (saving || !draft || !jeongsiMake5?.key) return;
     setSaving(true);
     setSaveError('');
     try {
+      const draftBody = JSON.parse(jeongsiMake5.key);
+
       await kaxios(token, setToken).post('/jeongsiPlaner/confirm', {
-        body: JSON.parse(jeongsiMake5.key),
-        result: draft,
-        endExamId: jeongsiMake1?.exam?.id ?? null,
-        planName: (jeongsiMake1?.planName ?? '').trim(),   // 비우면 서버가 기본 이름을 쓴다
-        appliedData: { roadmap: !!jeongsiMake1?.roadMap, weakness: !!jeongsiMake1?.weakness, goalGrade: jeongsiMake3?.goalGrade !== false },   // 1단계 반영 데이터 체크 (반영/미반영만 저장)
-        aiRatioPct: jeongsiMake2?.ratio?.aiFailed ? null : Object.fromEntries(ratios.map(r => [r.subject, r.pct])),
+          body: draftBody,
+          result: draft,
+          endExamId: jeongsiMake1?.exam?.id ?? null,
+          planName: (jeongsiMake1?.planName ?? '').trim(),
+
+          appliedData: {
+              roadmap: !!jeongsiMake1?.roadMap,
+              weakness: !!jeongsiMake1?.weakness,
+              goalGrade: jeongsiMake3?.goalGrade !== false,
+
+              // 초안 생성 당시 레벨테스트 반영 여부 유지
+              levelTest: draftBody.appliedData?.levelTest === true
+          },
+
+          aiRatioPct: jeongsiMake2?.ratio?.aiFailed
+              ? null
+              : Object.fromEntries(ratios.map(r => [r.subject, r.pct])),
       });
       navigate('/jeongsiPlaner/week');
       [setJeongsiMake1, setJeongsiMake2, setJeongsiMake3, setJeongsiMake4, setJeongsiMake5].forEach(set => set(null));
@@ -296,6 +344,193 @@ export default function JeongsiPlanerMakeDraft() {
             </div>
           ))}
         </div>
+        {levelTestSuggestions.length > 0 && (
+            <div className="cm-card">
+
+                <div className="cm-flex-between">
+                    <div
+                        className="cm-section-title"
+                        style={{ margin: 0 }}
+                    >
+                        레벨테스트 학습 반영 결과
+                    </div>
+
+                    <span
+                        className="cm-badge"
+                        style={{
+                            background: "#EFE8F8",
+                            color: "#7953A4"
+                        }}
+                    >
+                        총 {levelTestSuggestions.length}개 제안
+                    </span>
+                </div>
+
+                <div
+                    className="cm-muted"
+                    style={{
+                        fontSize: "12.5px",
+                        margin: "8px 0 14px"
+                    }}
+                >
+                    선택한 레벨테스트 학습 제안을
+                    기존 학습 가능 시간 내에서 배정했어요.
+                </div>
+
+                {/* 반영 결과 요약 */}
+                <div
+                    style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(3, 1fr)",
+                        gap: "10px",
+                        marginBottom: "16px"
+                    }}
+                >
+                    {[
+                        {
+                            label: "일정 반영",
+                            value: `${levelTestAdded.length}개`
+                        },
+                        {
+                            label: "학습 제안 대기",
+                            value: `${levelTestOffered.length}개`
+                        },
+                        {
+                            label: "반영 학습 시간",
+                            value: `${levelTestTotalMinutes}분`
+                        }
+                    ].map(item => (
+                        <div
+                            key={item.label}
+                            className="cm-stat-box"
+                            style={{ background: "var(--info-bg)" }}
+                        >
+                            <div className="cm-muted">
+                                {item.label}
+                            </div>
+
+                            <div
+                                className="cm-number"
+                                style={{ color: "#7953A4" }}
+                            >
+                                {item.value}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                {/* 일정 반영 및 미배정 학습 제안 */}
+                {levelTestSuggestions.map(sg => {
+
+                    const meta =
+                        SUBJECT_META[sg.subject] ?? {
+                            name: sg.subject,
+                            color: "#999"
+                        };
+
+                    const assignedSlots = levelTestSlots.filter(
+                        slot => slot.seedId === sg.seedId
+                    );
+
+                    const isAdded = assignedSlots.length > 0;
+
+                    return (
+                        <div
+                            key={sg.seedId}
+                            style={{
+                                border: "1px solid var(--line)",
+                                borderLeft: `3px solid ${meta.color}`,
+                                borderRadius: "10px",
+                                padding: "12px",
+                                marginTop: "8px"
+                            }}
+                        >
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    flexWrap: "wrap",
+                                    gap: "6px",
+                                    marginBottom: "6px"
+                                }}
+                            >
+                                <span
+                                    className="cm-badge"
+                                    style={{
+                                        background: "#EFE8F8",
+                                        color: "#7953A4"
+                                    }}
+                                >
+                                    레벨테스트
+                                </span>
+
+                                <span
+                                    className="cm-badge"
+                                    style={{
+                                        background: isAdded
+                                            ? "#E5F3EB"
+                                            : "var(--info-bg)",
+                                        color: isAdded
+                                            ? "#367B56"
+                                            : "var(--muted)"
+                                    }}
+                                >
+                                    {isAdded
+                                        ? "일정 반영"
+                                        : "학습 제안 대기"}
+                                </span>
+                            </div>
+
+                            <div style={{ fontWeight: 650 }}>
+                                <span style={{ color: meta.color }}>
+                                    {meta.name}
+                                </span>
+                                {' · '}
+                                {sg.title}
+                            </div>
+
+                            <div
+                                className="cm-muted"
+                                style={{
+                                    fontSize: "12px",
+                                    marginTop: "6px",
+                                    lineHeight: 1.6
+                                }}
+                            >
+                                {sg.reason}
+                            </div>
+
+                            <div
+                                className="cm-muted"
+                                style={{
+                                    fontSize: "12px",
+                                    marginTop: "8px"
+                                }}
+                            >
+                                {isAdded
+                                    ? assignedSlots.map(slot =>
+                                        `${fmtDotDay(slot.studyDate)} · ${slot.minutes}분`
+                                      ).join(' / ')
+                                    : `예상 ${sg.estMinutes ?? 30}분 · 학습 제안 목록에 유지`}
+                            </div>
+                        </div>
+                    );
+                })}
+
+                <div
+                    className="cm-muted"
+                    style={{
+                        fontSize: "12px",
+                        marginTop: "12px"
+                    }}
+                >
+                    일정에 배정되지 않은 학습은 플랜 저장 후
+                    학습 제안 데이터로 보관해요.
+                </div>
+
+            </div>
+        )}
+
         <div className="cm-card">
           <div className="cm-section-title">확인해 볼 점 {NOTE_LIST.length}</div>
           {NOTE_LIST.map((n, i) => {

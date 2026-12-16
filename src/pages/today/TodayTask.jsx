@@ -22,6 +22,14 @@ const SUBJECT_LABELS = {
   MATH: '수학',
 };
 
+// 레벨테스트 학습 제안 배지
+const LEVEL_TEST_TAG_STYLE = {
+    background: '#EFE8F8',
+    color: '#7953A4',
+    borderColor: '#D9C8ED',
+    whiteSpace: 'nowrap'
+};
+
 // ========================================
 // 2. 플랜 유형별 화면 설정
 // ========================================
@@ -294,13 +302,30 @@ export default function TodayTask() {
 
   const handleStartStudy = (item) => {
 
+    // 레벨테스트 기반 학습은 플랜 학습 상세로 이동
+    if (
+        item.category === 'SUGGEST' &&
+        item.originType === 'LEVEL_TEST'
+    ) {
+        const plannerBase = planTab === 'naesin'
+            ? '/naesinPlaner'
+            : '/jeongsiPlaner';
+
+        navigate(
+            `${plannerBase}/study/detail/${item.studyId}`
+        );
+
+        return;
+    }
+
+    // 기존 문제풀이 이동 방식 유지
     navigate(config.problemPath, {
-      state: {
-        studyId: item.studyId,
-        subjectCode: item.subject,
-        title: item.title,
-        planTab,
-      },
+        state: {
+            studyId: item.studyId,
+            subjectCode: item.subject,
+            title: item.title,
+            planTab,
+        },
     });
 
   };
@@ -557,6 +582,11 @@ export default function TodayTask() {
 
             const saving = savingId === item.studyId;
 
+            // 레벨테스트 기반 학습 여부
+            const isLevelTest =
+                item.category === 'SUGGEST' &&
+                item.originType === 'LEVEL_TEST';
+
             return (
 
               <div
@@ -585,9 +615,25 @@ export default function TodayTask() {
 
                   <span className="cm-badge">
 
-                    {SUBJECT_LABELS[item.subject]
-                      || item.subject
-                      || '학습'}
+                      {SUBJECT_LABELS[item.subject]
+                          || item.subject
+                          || '학습'}
+
+                  </span>
+
+                  {/* 레벨테스트 출처 배지 */}
+                  {isLevelTest && (
+                      <span
+                          className="cm-badge"
+                          style={LEVEL_TEST_TAG_STYLE}
+                      >
+                          레벨테스트
+                      </span>
+                  )}
+
+                  <span className="today-task-title">
+
+                      {item.title}
 
                   </span>
 
@@ -615,8 +661,7 @@ export default function TodayTask() {
 
                   )}
 
-                  {!completed &&
-                    isProblemTask(item) && (
+                  {!completed && (isProblemTask(item) || isLevelTest) && (
 
                     <button
                       type="button"
