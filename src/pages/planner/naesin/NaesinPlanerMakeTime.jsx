@@ -5,6 +5,7 @@ import { useAtom } from 'jotai';
 import Modal from '../../../components/common/Modal';
 import { naesinMake1Atom, naesinMake2Atom, naesinMake3Atom, naesinMake4Atom, tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
+import { buildDraftBody, fetchPlanDays } from '../../../components/planner/planDaysData';
 
 /**
  * 내신 플랜 만들기 3단계 · 일정·시간 배분 (10번)
@@ -252,15 +253,29 @@ export default function NaesinPlanerMakeTime() {
     }));
 
     // 성공한 과목은 실패한 과목이 있어도 저장해 둔다 (다시 누르면 실패한 과목만 다시 부른다)
+    const subjects = { ...saved };
+    results.forEach(r => {
+      if (r.ok && !r.cached) subjects[r.code] = { key: r.key, body: r.body, result: r.result };
+    });
+
+    // 과목마다 날짜별 할 일을 나눈다. 실패해도 넘어가고, 과목 화면에서 다시 불러올 수 있다
+    let days = null;
+    if (results.every(r => r.ok)) {
+      try {
+        const body = buildDraftBody({ make1: naesinMake1, make2: naesinMake2, make3: cur, make4: { subjects }, useJokbo: true });
+        days = await fetchPlanDays(kaxios(token, setToken), '/naesinPlaner/plan/days', body, naesinMake4?.days);
+      } catch (err) {
+        console.log(err);
+      }
+    }
+
     setNaesinMake4(prev => {
-      const subjects = { ...(prev?.subjects ?? {}) };
       const viewed = { ...(prev?.viewed ?? {}) };
       results.forEach(r => {
         if (!r.ok || r.cached) return;          // 저장된 결과를 그대로 쓴 과목은 건드리지 않는다 (다시 만들기로 바꾼 결과를 지키려고)
-        subjects[r.code] = { key: r.key, body: r.body, result: r.result };
         delete viewed[r.code];                  // 새로 만든 과목은 다시 확인해야 한다
       });
-      return { ...prev, subjects, viewed };
+      return { ...prev, subjects, viewed, days };
     });
     setPlanLoading(false);
 
@@ -462,8 +477,8 @@ export default function NaesinPlanerMakeTime() {
       </div>
       {modal === 'ReportModal' && <ReportModal onClose={() => setModal(null)} />}
       {planLoading && (
-        <AiWaiting title="과목별 플랜을 만들고 있어요" desc={`과목마다 구간과 할 일을 나누고 있어요 · ${planDone}/${rows.length} 과목 완료`}
-          steps={['기간을 구간으로 나누기', '구간별 목표 정하기', '할 일 배치하기']} estSec={20}
+        <AiWaiting title="과목별 플랜을 만들고 있어요" desc={`과목마다 구간과 날짜별 할 일을 나누고 있어요 · ${planDone}/${rows.length} 과목 완료`}
+          steps={['기간을 구간으로 나누기', '구간별 목표 정하기', '날짜별 할 일 나누기']} estSec={40}
           progress={rows.length ? planDone / rows.length : undefined} />
       )}
     </>

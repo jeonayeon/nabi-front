@@ -99,3 +99,7 @@ export const jeongsiMake5Atom = atomWithStorage(
   createJSONStorage(() => sessionStorage),
   { getOnInit: true }
 );
+
+// 플랜 수정하기에서 확인 화면으로 넘길 값. 새로고침하면 사라진다
+export const naesinEditAtom = atom(null);
+export const jeongsiEditAtom = atom(null);

@@ -25,12 +25,12 @@ const DAY_KO = ['일', '월', '화', '수', '목', '금', '토'];
 
 const TYPE_INFO = {
   NAESIN: {
-    base: '/naesinPlaner', theme: 'cm-theme-naesin', label: '내신', suggest: 'AI 제안',
+    base: '/naesinPlaner', theme: 'cm-theme-naesin', label: '내신', suggest: '학습 제안',
     changeTitle: '시험 범위 진도가 이렇게 바뀌었어요', changeSub: '지난주 체크 결과와 남은 시험 범위로 다시 계산했어요',
     aiKey: 'naesin', newLabel: '새 범위',
   },
   JEONGSI: {
-    base: '/jeongsiPlaner', theme: 'cm-theme-jeongsi', label: '정시', suggest: 'AI 제안',
+    base: '/jeongsiPlaner', theme: 'cm-theme-jeongsi', label: '정시', suggest: '학습 제안',
     changeTitle: '학습 진도가 이렇게 바뀌었어요', changeSub: '지난주 체크 결과로 다시 계산했어요',
     aiKey: 'jeongsi', newLabel: '새 항목',
   },

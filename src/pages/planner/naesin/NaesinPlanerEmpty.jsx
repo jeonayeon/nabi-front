@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../../components/common/Modal';
-import { useAtom } from 'jotai';
-import { tokenAtom } from '../../../atoms';
+import { useAtom, useSetAtom } from 'jotai';
+import { naesinMake1Atom, naesinMake2Atom, naesinMake3Atom, naesinMake4Atom, naesinMake5Atom, tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
 
 /**
@@ -54,11 +54,21 @@ function GuideModal({ onClose }) {
   );
 }
 
+const PAST_LIMIT = 5; // 종료된 플랜은 5개까지만 보여주고 나머지는 더보기
+
 export default function NaesinPlanerEmpty() {
   const navigate = useNavigate();
   const [modal, setModal] = useState(null); // 열린 팝업 이름
   const [token, setToken] = useAtom(tokenAtom);
   const [pastPlanList, setPastPlanList] = useState([]);
+  const [showAll, setShowAll] = useState(false); // 종료된 플랜을 전부 펼쳤는지
+  const clearMake = [useSetAtom(naesinMake1Atom), useSetAtom(naesinMake2Atom), useSetAtom(naesinMake3Atom), useSetAtom(naesinMake4Atom), useSetAtom(naesinMake5Atom)];
+
+  // 만들다가 나간 값이 남아 있으면 지우고 처음부터 시작한다 (만들기 안의 [이전]과 새로고침은 이 버튼을 거치지 않아 값이 남는다)
+  const startMake = () => {
+    clearMake.forEach(set => set(null));
+    navigate('/naesinPlaner/make');
+  };
   
   useEffect(()=>{
     if(token==null) return;
@@ -104,7 +114,7 @@ export default function NaesinPlanerEmpty() {
             국어·영어·수학을 한 번에 짜는 내신 플랜을 만들어 보세요. 플랜 기간·목표 시험과 지금 하는 공부만 알려 주면 AI가 초안을 만들어요.
           </div>
           <div className="cm-muted" style={{ marginBottom: "20px" }}>총 4단계 · 약 3분이면 돼요</div>
-          <button className="cm-btn cm-primary" onClick={() => navigate('/naesinPlaner/make')}>+ 새 플랜 만들기</button>
+          <button className="cm-btn cm-primary" onClick={startMake}>+ 새 플랜 만들기</button>
         </div>
         <div className="cm-flex-between" style={{ marginTop: "22px" }}>
           <div className="cm-section-title" style={{ margin: "0" }}>
@@ -115,7 +125,7 @@ export default function NaesinPlanerEmpty() {
         </div>
         <div className="cm-card" style={{ padding: "6px 22px", marginTop: "10px" }}>
           {pastPlanList.length === 0 && <div className="cm-muted" style={{ padding: "16px 0" }}>끝난 플랜이 아직 없어요.</div>}
-          {pastPlanList.map((p) => (
+          {(showAll ? pastPlanList : pastPlanList.slice(0, PAST_LIMIT)).map((p) => (
             <div key={p.planId} className="cm-ritem pl-pastrow" onClick={() => navigate(`/naesinPlaner/past/${p.planId}`)}>
               <span>
                 <span className="cm-badge">종료</span>
@@ -130,6 +140,12 @@ export default function NaesinPlanerEmpty() {
             </div>
           ))}
         </div>
+        {pastPlanList.length > PAST_LIMIT && (
+          <button className="cm-btn cm-sm cm-ghost" style={{ width: "100%", marginTop: "8px" }} type="button"
+            onClick={() => setShowAll(prev => !prev)}>
+            {showAll ? '접기 ▲' : `더보기 (${pastPlanList.length - PAST_LIMIT}) ▼`}
+          </button>
+        )}
       </div>
       {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
     </>
