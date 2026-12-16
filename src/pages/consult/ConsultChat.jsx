@@ -119,8 +119,8 @@ function ReportModal({ onClose }) {
   );
 }
 
-/* 팝업: 상담을 끝낼까요? ✕ 지금까지 대화를 모아 최종 요약을 만들어요. 끝낸  */
-function EndPlanModal({ onClose }) {
+/* 팝업: 상담을 끝낼까요? - 끝내기 누르면 요약 만드는 동안 버튼 잠금 */
+function EndPlanModal({ onClose, onEnd, ending, endErr }) {
   return (
     <>
     <div className="cm-modal-back">
@@ -129,16 +129,132 @@ function EndPlanModal({ onClose }) {
           <div>
             <h2>상담을 끝낼까요?</h2>
           </div>
-          <button aria-label="닫기" className="cm-modal-x" type="button" onClick={onClose}>✕</button>
+          <button aria-label="닫기" className="cm-modal-x" type="button"
+           disabled={ending} onClick={onClose}>✕</button>
         </div>
         <div className="cm-modal-body">
           <p className="cm-small">지금까지 대화를 모아 최종 요약을 만들어요.</p>
           <p className="cm-tiny cm-muted" style={{ marginTop: "6px" }}>끝낸 상담에는 더 질문할 수 없어요 · 요약은 이 상담에서 언제든 다시 볼 수 있고, 로드맵 만들 때 쓰여요.</p>
+          {/* 실패 문구 */}
+          {endErr &&
+            <p className="cm-tiny cm-red" style={{ marginTop: "6px" }}>{endErr}</p>}
         </div>
         <div className="cm-modal-foot">
-          <button className="cm-btn" type="button" onClick={onClose}>계속 상담하기</button>
-          <button className="cm-btn cm-dark" type="button"
-            onClick={onClose}>끝내고 요약 보기</button>
+          <button className="cm-btn" type="button"
+            disabled={ending} onClick={onClose}>계속 상담하기</button>
+          <button className="cm-btn cm-dark" type="button" disabled={ending} onClick={onEnd}>
+            {ending ? '요약 만드는 중...' : '끝내고 요약 보기'}
+          </button>
+        </div>
+      </section>
+    </div>
+    </>
+  );
+}
+
+/* 팝업: 최종 상담 요약 - 기준 성적 · 목표 · 성적 분석 · 대학별 판정 · 세특/노력 방향 */
+function SummaryModal({ summary, endedAt, turnCnt, baseChips, goalChips, onRoadmap, onClose }) {
+  // "2026-12-16T10:51:23" → "12월 16일 10:51"
+  const d = endedAt ? new Date(endedAt) : null;
+  const endText = d
+    ? `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+    : '';
+
+  return (
+    <>
+    <div className="cm-modal-back">
+      <section aria-label="최종 상담 요약" aria-modal="true" className="cm-modal cm-lg" role="dialog"
+        style={{ width: "min(800px, 94vw)", maxWidth: "none" }}>
+        <div className="cm-modal-head">
+          <div>
+            <h2>최종 상담 요약</h2>
+            <p className="cm-desc">대화 {turnCnt}번을 모두 요약했어요 · {endText}</p>
+          </div>
+          <button aria-label="닫기" className="cm-modal-x" type="button" onClick={onClose}>✕</button>
+        </div>
+        <div className="cm-modal-body">
+          <div className="cm-stack">
+            {/* 1. 기준 성적 - 상담 종류 · 내신 */}
+            {baseChips.length > 0 && (
+              <div>
+                <h4 style={{ margin: "0px 0px 6px" }}>기준 성적</h4>
+                <div className="cm-row" style={{ gap: "6px" }}>
+                  {baseChips.map((c, i) => <span key={i} className="cm-tag">{c}</span>)}
+                </div>
+              </div>
+            )}
+
+            {/* 2. 목표 - 희망 계열 · 학교 · 학과 */}
+            {goalChips.length > 0 && (
+              <div>
+                <h4 style={{ margin: "0px 0px 6px" }}>목표 · 희망 계열 · 학교 · 학과</h4>
+                <div className="cm-row" style={{ gap: "6px" }}>
+                  {goalChips.map((c, i) => <span key={i} className="cm-tag">{c}</span>)}
+                </div>
+              </div>
+            )}
+
+            {/* 3. 성적 분석 */}
+            {summary.scoreAnalysis && (
+              <div>
+                <h4 style={{ margin: "0px 0px 6px" }}>성적 분석</h4>
+                <p className="cm-small">{summary.scoreAnalysis}</p>
+              </div>
+            )}
+
+            {/* 4. 대학별 판정 - 대학 · 학과 / 전형 / 판정 / 수능 최저 */}
+            {summary.univVerdict?.length > 0 && (
+              <div>
+                <h4 style={{ margin: "0px 0px 6px" }}>대학별 판정</h4>
+                <div className="cm-tablebox" style={{ overflowX: "auto" }}>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>대학 · 학과</th>
+                        <th>전형</th>
+                        <th>판정</th>
+                        <th>수능 최저</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {summary.univVerdict.map((it, i) => (
+                        <tr key={i}>
+                          <td style={{ whiteSpace: "nowrap" }}><b>{it.univ} {it.major}</b></td>
+                          <td className="cm-small" style={{ whiteSpace: "nowrap" }}>
+                            {it.method}</td>
+                          <td style={{ whiteSpace: "nowrap" }}>
+                            <span className={`cm-verdict ${VERDICT_CLASS[it.verdict] ?? ''}`}>{it.verdict}</span>
+                          </td>
+                          <td className="cm-small">{it.minRule || '-'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* 5. 세특 방향 · 노력 방향 - 두 칸 나란히 */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+              <div className="cm-hint-box">
+                <b>세특 방향</b>
+                <ul style={{ margin: "6px 0px 0px", paddingLeft: "18px" }}>
+                  {(summary.seteukDirection ?? []).map((line, i) => <li key={i} className="cm-small">{line}</li>)}
+                </ul>
+              </div>
+              <div className="cm-hint-box">
+                <b>노력 방향</b>
+                <ul style={{ margin: "6px 0px 0px", paddingLeft: "18px" }}>
+                  {(summary.effortDirection ?? []).map((line, i) => <li key={i} className="cm-small">{line}</li>)}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="cm-modal-foot">
+          <span className="cm-grow"></span>
+          <button className="cm-btn" type="button" onClick={onRoadmap}>로드맵 만들러 가기</button>
+          <button className="cm-btn cm-primary" type="button" onClick={onClose}>닫기</button>
         </div>
       </section>
     </div>
@@ -147,7 +263,7 @@ function EndPlanModal({ onClose }) {
 }
 
 // 판정 글자 → 배지 색 class (표 그릴때 사용)
-const VERDICT_CLASS = { '안정': 'cm-v-safe', '적정': 'cm-v-fit', '소신': 'cm-v-try', '상향': 'cm-v-try' };
+const VERDICT_CLASS = { '안정': 'cm-v-safe', '적정': 'cm-v-fit', '소신': 'cm-v-try', '상향': 'cm-v-up' };
 // 전형 code → 화면 글자
 const TRACK_LABEL = { GYOGWA: '교과', JONGHAP: '종합', NONSUL: '논술' };
 const FIELD_LABEL = {
@@ -481,7 +597,7 @@ export default function ConsultChat() {
   const send = (text) => {
     const q = (text ?? input).trim();
     // 빈질문, 이미 보내는 중, 첫 답변 없으면 안보냄
-    if(!q || sending || loading || err) return;
+    if(!q || sending || loading || err || ended) return;
 
     // 1. 내 말풍선 화면에 먼저 추가 (턴 번호 = 마지막 + 1)
     const nextTurn = (messages.length > 0 ? messages[messages.length - 1].turnNo : 1) + 1;
@@ -528,6 +644,37 @@ export default function ConsultChat() {
     }).then((res) => setList(res.data ?? []))
     .catch((err) => console.log('상담 목록 오류', err));
   }, [token, tab]);
+
+
+  // 상담 끝내기
+  const [ending, setEnding] = useState(false); // 요약 만드는 중
+  const [endErr, setEndErr] = useState('');
+  const ended = !!detail?.endedAt; // 끝난 상담인지
+
+  const endConsult = () => {
+    if(ending) return;
+    setEnding(true);
+    setEndErr('');
+
+    // 요약 만드는 데 오래 걸림
+    kaxios(token, setToken).post(`/consult/end/${consultNum}`, null, {
+      timeout: 180000
+    }).then((res) => {
+      // 화면 상세에 끝난 시간 요약 넣기 ended가 true 되면 입력창 바뀜
+      setDetail((prev) => ({...prev, endedAt: res.data.endedAt, summary: res.data.summary}));
+      // 왼쪽 목록에도 끝남 표시
+      setList((prev) => prev.map((it) =>
+        String(it.consultId) === consultNum ? {...it, endedAt: res.data.endedAt} : it));
+      // 끝내기 팝업 닫고 바로 요약 팝업
+      setModal('SummaryModal');
+    }).catch((err) => {
+      console.log('상담 끝내기 오류', err);
+      setEndErr(err.response?.status === 409
+          ? '요약을 만드는 중이에요 · 잠시 기다려 주세요'
+          : '요약을 만들지 못했어요 · 다시 시도해 주세요');
+    }).finally(() => setEnding(false));
+  };
+
 
   // 상담 상세 불러오기
   useEffect(() => {
@@ -612,6 +759,20 @@ export default function ConsultChat() {
   // 없이 상담이면 학교 안 보임
   const goalUniv = target.useGoal ? (target.univ ?? []) : [];
 
+  // 요약 팝업 - 기준 성적 칩 ("수시 · 학생부교과 · 학생부종합", "내신 2.10")
+  const TRACK_FULL = { GYOGWA: '학생부교과', JONGHAP: '학생부종합', NONSUL: '논술' };
+  const summaryBase = !detail ? [] : [
+    detail.type === 'SUSI'
+      ? ['수시', ...(detail.tracks ?? []).map((c) => TRACK_FULL[c]).filter(Boolean)].join(' · ')
+      : '정시',
+    ...(detail.type === 'SUSI' && detail.naesinAvg != null ? [`내신 ${Number(detail.naesinAvg).toFixed(2)}`] : []),
+  ];
+  // 요약 팝업 - 목표 칩 (희망 계열 + 학교 학과)
+  const summaryGoal = [
+    ...(target.fields ?? []).map((code) => FIELD_LABEL[code] ?? code),
+    ...goalUniv.map((u) => [u.univ, u.major].filter(Boolean).join(' ')),
+  ];
+
   return (
     <PremiumLock locked={!IS_PREMIUM} title="입시 컨설팅">
         <div className="cm-root cs-area cm-screen">
@@ -677,8 +838,18 @@ export default function ConsultChat() {
 
               <section className="cs-chat-main">
                 <div className="cs-chat-top">
-                  {/* 상담 제목만 */}
+                  {/* 상담 제목 */}
                   {title && <b style={{ fontSize: "16px" }}>{title}</b>}
+                  {/* 끝난 상담이면 오른쪽에 배지 + 요약 팝업 버튼 */}
+                  {ended && (
+                    <div className="cm-row" style={{ gap: "8px", marginLeft: "auto" }}>
+                      <span className="cm-badge cm-b-dash">끝난 상담</span>
+                      {detail?.summary && (
+                        <button className="cm-btn cm-sm cm-primary" type="button"
+                          onClick={() => setModal('SummaryModal')}>최종 요약 보기</button>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <div className="cs-chat-goal">
                   {/* 묶음마다 같은 형식: 작은 이름표 + 태그 */}
@@ -800,43 +971,59 @@ export default function ConsultChat() {
                         </div>
                       </div>                      
                     )}
-                  </div>
+                </div>
 
                 <div className="cs-chat-input">
-                  {/* 추천 질문 누르면 바로 보내기 */}
-                  <div className="cm-row" style={{ gap: "6px" }}>
-                    <span className="cm-tiny cm-muted">추천 질문</span>
-                    {suggest.map((q, i) => (
-                      <button key={i} className="cm-chip cm-sm" type="button"
-                        disabled={sending || loading}
-                        onClick={() => send(q)}>{q}</button>
-                    ))}
-                  </div>
-                  {/* 입력창 - 엔터로도 가능 */}
-                  <div className="cm-row cm-nowrap">
-                    <input className="cm-input" placeholder="성적, 학교, 전형에 대해 물어보세요"
-                      value={input} onChange={(e) => setInput(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && send()}
-                      disabled={sending || loading} />
-                    <button className="cm-btn cm-dark" type="button"
-                      disabled={sending || loading || !input.trim()} onClick={() => send()}>
-                        {sending ? '보내는 중' : '보내기'}
-                      </button>
-                  </div>
-                  {chatErr && <p className='cm-tiny cm-red'>{chatErr}</p>}
+                  {ended ? (
+                    // 끝난 상담
+                    <p className="cm-small cm-muted">끝난 상담이에요 · 더 물어보려면 왼쪽 [+ 새 상담]으로 시작해 주세요</p>                    
+                  ) : (
+                    <>
+                      {/* 추천 질문 누르면 바로 보내기 */}
+                      <div className="cm-row" style={{ gap: "6px" }}>
+                        <span className="cm-tiny cm-muted">추천 질문</span>
+                        {suggest.map((q, i) => (
+                          <button key={i} className="cm-chip cm-sm" type="button"
+                            disabled={sending || loading}
+                            onClick={() => send(q)}>{q}</button>
+                        ))}
+                      </div>
+                      {/* 입력창 - 엔터로도 가능 */}
+                      <div className="cm-row cm-nowrap">
+                        <input className="cm-input" placeholder="성적, 학교, 전형에 대해 물어보세요"
+                          value={input} onChange={(e) => setInput(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && send()}
+                          disabled={sending || loading} />
+                        <button className="cm-btn cm-dark" type="button"
+                          disabled={sending || loading || !input.trim()} onClick={() => send()}>
+                            {sending ? '보내는 중' : '보내기'}
+                          </button>
+                      </div>
+                      {chatErr && <p className='cm-tiny cm-red'>{chatErr}</p>}
 
-                  <div className="cm-row" style={{ justifyContent: "flex-end" }}>
-                    <button className="cm-btn cm-sm cm-primary" type="button"
-                    onClick={() => setModal('EndPlanModal')}>상담 끝내기</button>
-                  </div>
+                      <div className="cm-row" style={{ justifyContent: "flex-end" }}>
+                        <button className="cm-btn cm-sm cm-primary" type="button"
+                        onClick={() => setModal('EndPlanModal')}>상담 끝내기</button>
+                      </div>                    
+                    </>
+                  )}
                 </div>
               </section>
             </div>
           </div>
+          {/* 요약 팝업 - 판정 색 CSS가 cs-area 안에서만 먹어서 root 안에서 그림 */}
+          {modal === 'SummaryModal' && detail?.summary &&
+            <SummaryModal summary={detail.summary} endedAt={detail.endedAt}
+              turnCnt={(detail.question ? 1 : 0) + messages.filter((m) => m.role === 'USER').length}
+              baseChips={summaryBase} goalChips={summaryGoal}
+              onRoadmap={() => navigate('/consult/roadmap')}
+              onClose={() => setModal(null)} />}
         </div>
         {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
         {modal === 'ReportModal' && <ReportModal onClose={() => setModal(null)} />}
-        {modal === 'EndPlanModal' && <EndPlanModal onClose={() => setModal(null)} />}
+        {modal === 'EndPlanModal' &&
+          <EndPlanModal onClose={() => !ending && setModal(null)}
+            onEnd={endConsult} ending={ending} endErr={endErr} />}
     </PremiumLock>
   );
 }
