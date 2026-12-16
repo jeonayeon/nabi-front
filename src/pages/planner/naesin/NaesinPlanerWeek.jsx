@@ -25,6 +25,13 @@ const CHECK_URL = '/naesinPlaner/check';
 const DAY_NAMES = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 // 시험 표시 (초안 화면의 '시험 일정' 색과 같게)
 const EXAM_TAG_STYLE = { background: 'var(--bad-bg)', color: 'var(--bad)' };
+// 레벨테스트 학습 제안 배지
+const LEVEL_TEST_TAG_STYLE = {
+    background: '#EFE8F8',
+    color: '#7953A4',
+    borderColor: '#D9C8ED',
+    whiteSpace: 'nowrap'
+};
 const examText = (e) => `${e.examName}${SUBJECT_INFO[e.subject] ? ` · ${SUBJECT_INFO[e.subject].name}` : ''}`;
 
 /* ---------- 날짜/시간 도우미 ---------- */
@@ -195,7 +202,21 @@ function DayModal({ onClose, day, onToggle }) {
                 <span className={`pl-check${t.checked ? ' cm-on' : ''}`} role="checkbox" aria-checked={t.checked}
                   onClick={(e) => { e.stopPropagation(); onToggle(t); }}>{t.checked ? '✓' : ''}</span>
                 {' '}
-                {t.category === 'SUGGEST' && <span className="pl-tag" style={{ margin: "0" }}>AI 제안</span>}
+                {t.category === 'SUGGEST' && (
+                  <span
+                      className="pl-tag"
+                      style={{
+                          margin: "0",
+                          ...(t.originType === 'LEVEL_TEST'
+                              ? LEVEL_TEST_TAG_STYLE
+                              : {})
+                      }}
+                  >
+                      {t.originType === 'LEVEL_TEST'
+                          ? '레벨테스트'
+                          : 'AI 제안'}
+                  </span>
+                )}
                 {' '}
                 <span style={{ flex: 1, ...(t.checked ? { textDecoration: "line-through", color: "var(--muted)" } : {}) }}>
                   <span style={{ color: info.text, fontWeight: 650 }}>{info.name}</span>
@@ -579,7 +600,18 @@ export default function NaesinPlanerWeek() {
                             <span style={{ color: info.text, fontWeight: 650 }}>{info.name}</span>
                             <span>· {fmtMin(x.estMinutes)}</span>
                             {x.category === 'SUGGEST' && (
-                              <span className="pl-tag">AI 제안</span>
+                              <span
+                                  className="pl-tag"
+                                  style={
+                                      x.originType === 'LEVEL_TEST'
+                                          ? LEVEL_TEST_TAG_STYLE
+                                          : undefined
+                                  }
+                              >
+                                  {x.originType === 'LEVEL_TEST'
+                                      ? '레벨테스트'
+                                      : 'AI 제안'}
+                              </span>
                             )}
                           </div>
                         </div>

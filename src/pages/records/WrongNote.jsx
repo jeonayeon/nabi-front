@@ -1,6 +1,8 @@
-
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import {
+    useNavigate,
+    useLocation
+} from 'react-router-dom';
 
 import Modal from '../../components/common/Modal';
 import WrongNoteRetryModal from '../../components/common/WrongNoteRetryModal';
@@ -21,10 +23,11 @@ const TAB_LIST = [
 ];
 
 const SOURCE_LIST = [
-  { value: 'ALL', label: '전체' },
-  { value: 'NAESIN', label: '내신' },
-  { value: 'JEONGSI', label: '수능' },
-  { value: 'GENERAL', label: '일반' },
+    { value: 'ALL', label: '전체' },
+    { value: 'NAESIN', label: '내신' },
+    { value: 'JEONGSI', label: '수능' },
+    { value: 'GENERAL', label: '일반' },
+    { value: 'LEVEL_TEST', label: '레벨테스트' },
 ];
 
 const SUBJECT_LIST = [
@@ -47,9 +50,10 @@ const SUBJECT_NAMES = {
 };
 
 const SOURCE_NAMES = {
-  NAESIN: '내신',
-  JEONGSI: '수능',
-  GENERAL: '일반',
+    NAESIN: '내신',
+    JEONGSI: '수능',
+    GENERAL: '일반',
+    LEVEL_TEST: '레벨테스트',
 };
 
 const REASON_NAMES = {
@@ -194,6 +198,7 @@ function GuideModal({ onClose }) {
 export default function WrongNote() {
 
   const navigate = useNavigate();
+  const location = useLocation();
 
   // ========================================
   // 5-1. 상태 관리
@@ -210,10 +215,22 @@ export default function WrongNote() {
     useState('ALL');
 
   const [subjectCode, setSubjectCode] =
-    useState('ALL');
+    useState(() =>
+        ['MATH', 'KOR', 'ENG'].includes(
+            location.state?.subjectCode
+        )
+            ? location.state.subjectCode
+            : 'ALL'
+    );
 
   const [status, setStatus] =
-    useState('ALL');
+    useState(() =>
+        ['ACTIVE', 'RESOLVED'].includes(
+            location.state?.status
+        )
+            ? location.state.status
+            : 'ALL'
+    );  
 
   const [wrongNotes, setWrongNotes] = useState([]);
 
@@ -227,6 +244,111 @@ export default function WrongNote() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadCount, setReloadCount] = useState(0);
+
+  // ========================================
+// 외부 페이지에서 전달받은 상태 처리
+// 풀이내역 / 약점 분석
+// ========================================
+useEffect(() => {
+
+    const incomingState = location.state;
+
+    if (!incomingState) {
+        return;
+    }
+
+    const nextState = { ...incomingState };
+
+    let handled = false;
+
+
+    // ========================================
+    // 1. 약점 분석에서 전달된 과목
+    // ========================================
+    if (
+        ['MATH', 'KOR', 'ENG'].includes(
+            incomingState.subjectCode
+        )
+    ) {
+
+        setSubjectCode(
+            incomingState.subjectCode
+        );
+
+        delete nextState.subjectCode;
+
+        handled = true;
+    }
+
+
+    // ========================================
+    // 2. 약점 분석에서 전달된 해결 상태
+    // ========================================
+    if (
+        ['ACTIVE', 'RESOLVED'].includes(
+            incomingState.status
+        )
+    ) {
+
+        setStatus(
+            incomingState.status
+        );
+
+        delete nextState.status;
+
+        handled = true;
+    }
+
+
+    // ========================================
+    // 3. 풀이내역에서 전달된 오답노트 ID
+    // ========================================
+    const wrongNoteId =
+        Number(incomingState.wrongNoteId);
+
+    if (
+        Number.isSafeInteger(wrongNoteId)
+        && wrongNoteId > 0
+    ) {
+
+        setSelectedWrongNoteId(wrongNoteId);
+
+        setModal('ExplanationModal');
+
+        delete nextState.wrongNoteId;
+
+        handled = true;
+    }
+
+
+    // ========================================
+    // 4. 처리한 이동 상태 제거
+    // ========================================
+    if (handled) {
+
+        navigate(
+            {
+                pathname: location.pathname,
+                search: location.search,
+                hash: location.hash
+            },
+            {
+                replace: true,
+                state:
+                    Object.keys(nextState).length > 0
+                        ? nextState
+                        : null
+            }
+        );
+    }
+
+}, [
+    location.state,
+    location.pathname,
+    location.search,
+    location.hash,
+    navigate
+]);
 
   // ========================================
   // 5-2. 검색어 입력 지연 처리
@@ -753,6 +875,8 @@ const handleWrongNoteUpdated = () => {
                     : note.learningType === 'JEONGSI'
                       ? 'cm-badge cm-badge-soft'
                       : 'cm-badge';
+                
+                const isLevelTest = note.learningType === 'LEVEL_TEST';
 
                 return (
                   <div
@@ -764,10 +888,17 @@ const handleWrongNoteUpdated = () => {
                     {/* 출처 및 날짜 */}
                     <div className="cm-flex-between">
 
-                      <span className={sourceBadgeClass}>
+                      <span
+                        className={sourceBadgeClass}
+                        style={isLevelTest ? {
+                            backgroundColor: '#F0EAF9',
+                            color: '#7555A5',
+                            borderColor: '#DDD0EF'
+                        } : undefined}
+                    >
                         {SOURCE_NAMES[note.learningType]
-                          || '기타'}
-                      </span>
+                            || '기타'}
+                    </span>
 
                       <span className="cm-muted">
                         {formatDate(note.createdAt)}

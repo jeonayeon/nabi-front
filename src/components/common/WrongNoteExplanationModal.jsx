@@ -239,6 +239,29 @@ export default function WrongNoteExplanationModal({
   // ========================================
 
   const renderAnswer = (answer) => {
+    // 레벨테스트 모르겠어요 표시
+    if (
+        detail?.learningType === 'LEVEL_TEST'
+        && answer === 'UNKNOWN'
+    ) {
+        return (
+            <span className="cm-muted">
+                모르겠어요
+            </span>
+        );
+    }
+
+    // 레벨테스트 미응답 표시
+    if (
+        detail?.learningType === 'LEVEL_TEST'
+        && (answer == null || String(answer).trim() === '')
+    ) {
+        return (
+            <span className="cm-muted">
+                미응답
+            </span>
+        );
+    }
 
     if (
       answer == null

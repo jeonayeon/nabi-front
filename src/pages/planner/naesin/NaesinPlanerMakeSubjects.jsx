@@ -131,6 +131,17 @@ export default function NaesinPlanerMakeSubjects() {
       offWeekdays: naesinMake3?.offWeekdays ?? [],
       offRanges: naesinMake3?.offRanges ?? [],
       subjects,
+
+      // 레벨테스트 학습 제안 반영 여부
+      appliedData: {
+          levelTest: naesinMake1?.levelTest === true
+      },
+
+      // 반영할 과목별 학년 및 학습 범위
+      levelTestSelection:
+          naesinMake1?.levelTest === true
+              ? naesinMake1?.levelTestSelection ?? {}
+              : {}
     };
   };
 

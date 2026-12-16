@@ -1,6 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
+
+import {
+    getWeaknessAnalysis
+} from '../../api/weaknessAnalysisApi';
 
 /**
  * 과목별 약점 분석 (REC-05)
@@ -16,19 +20,71 @@ const TAB_LIST = [
   { on: true, to: "/records/weakness", tab: "약점 분석" },
   { on: false, to: "/records/grades", tab: "성적 분석" },
 ];
-const STAT_BOX_LIST = [
-  { desc: "분석한 문제", fontSize: null, number: "126문제" },
-  { desc: "평균 정답률", fontSize: null, number: "64%" },
-  { desc: "보강 완료율", fontSize: null, number: "42%" },
-  { desc: "가장 많은 오답 원인", fontSize: "17px", number: "개념 이해 부족" },
+// ========================================
+// 과목 목록
+// ========================================
+const SUBJECT_LIST = [
+    { code: "MATH", name: "수학" },
+    { code: "KOR", name: "국어" },
+    { code: "ENG", name: "영어" }
 ];
-const LOCKBOX_LIST = [
-  { margin: "10px 0 6px", title: "1. 이차방정식 · 판별식", width: "42%", desc: "오답 7회 · 주된 원인 개념 이해 부족", title2: "42%" },
-  { margin: "14px 0 6px", title: "2. 삼각함수 · 그래프", width: "51%", desc: "오답 5회 · 주된 원인 문제 해석 오류", title2: "51%" },
-  { margin: "14px 0 6px", title: "3. 이차함수 · 최댓값·최솟값", width: "48%", desc: "오답 6회 · 주된 원인 계산 실수", title2: "48%" },
-  { margin: "14px 0 6px", title: "4. 도형의 방정식 · 원의 방정식", width: "44%", desc: "오답 5회 · 주된 원인 공식 적용 오류", title2: "44%" },
-  { margin: "14px 0 6px", title: "5. 수열 · 점화식", width: "40%", desc: "오답 4회 · 주된 원인 개념 이해 부족", title2: "40%" },
-];
+
+
+// ========================================
+// 과목명 변환
+// ========================================
+const SUBJECT_NAMES = {
+    MATH: "수학",
+    KOR: "국어",
+    ENG: "영어"
+};
+
+
+// ========================================
+// 백분율 표시
+// ========================================
+function formatPercentage(value) {
+
+    if (value == null) {
+        return "-";
+    }
+
+    return `${Number(value)}%`;
+}
+
+
+// ========================================
+// 그래프 너비 변환
+// ========================================
+function getBarWidth(value) {
+
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) {
+        return "0%";
+    }
+
+    return `${Math.min(100, Math.max(0, number))}%`;
+}
+// ========================================
+// 정답률에 따른 그래프 색상
+// ========================================
+function getAccuracyColor(value) {
+
+    if (value == null) {
+        return "#D1D5DB";
+    }
+
+    if (value < 50) {
+        return "#D64545";
+    }
+
+    if (value < 70) {
+        return "#B7791F";
+    }
+
+    return "#45966B";
+}
 const STEPS_LIST = [
   { no: "1", title: "약점 단원 순위", desc: "정답률이 낮은 단원부터 순서대로 보여줘요." },
   { no: "2", title: "오답 원인 비율", desc: "자주 틀리는 원인을 비율로 확인해요." },
@@ -71,8 +127,165 @@ function GuideModal({ onClose }) {
 }
 
 export default function WeaknessAnalysis() {
-  const navigate = useNavigate();
-  const [modal, setModal] = useState(null); // 열린 팝업 이름
+    const navigate = useNavigate();
+    // ========================================
+    // 1. 팝업 상태
+    // ========================================
+    const [modal, setModal] = useState(null);
+    // ========================================
+    // 2. 선택 과목
+    // ========================================
+    const [subjectCode, setSubjectCode] =
+        useState("MATH");
+    // ========================================
+    // 3. 약점 분석 데이터
+    // ========================================
+    const [analysis, setAnalysis] =
+        useState(null);
+    // ========================================
+    // 4. 로딩 및 오류 상태
+    // ========================================
+    const [loading, setLoading] =
+        useState(true);
+    const [error, setError] =
+        useState("");
+    // ========================================
+    // 5. 재조회 상태
+    // ========================================
+    const [reloadKey, setReloadKey] =
+        useState(0);
+    // ========================================
+    // 6. 과목별 약점 분석 조회
+    // ========================================
+    useEffect(() => {
+        const controller = new AbortController();
+        const loadAnalysis = async () => {
+            setLoading(true);
+            setError("");
+            setAnalysis(null);
+            try {
+                const data =
+                    await getWeaknessAnalysis(
+                        subjectCode,
+                        controller.signal
+                    );
+                if (controller.signal.aborted) {
+                    return;
+                }
+                if (
+                    data?.success !== true
+                    || data.subjectCode !== subjectCode
+                ) {
+                    throw new Error(
+                        data?.message ||
+                        "약점 분석 조회에 실패했습니다."
+                    );
+                }
+                setAnalysis(data);
+            } catch (err) {
+                if (controller.signal.aborted) {
+                    return;
+                }
+                console.error(
+                    "약점 분석 조회 실패:",
+                    err
+                );
+                setAnalysis(null);
+                setError(
+                    "약점 분석 데이터를 불러오지 못했습니다."
+                );
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
+            }
+        };
+        loadAnalysis();
+        return () => controller.abort();
+    }, [subjectCode, reloadKey]);
+    // ========================================
+    // 7. 과목 변경
+    // ========================================
+    const handleSubjectChange = (code) => {
+        if (subjectCode === code) {
+            return;
+        }
+        setAnalysis(null);
+        setError("");
+        setLoading(true);
+        setSubjectCode(code);
+    };
+    // ========================================
+    // 8. API 재조회
+    // ========================================
+    const handleReload = () => {
+        setError("");
+        setLoading(true);
+        setReloadKey(prev => prev + 1);
+    };
+    // ========================================
+    // 9. 화면 표시용 데이터
+    // ========================================
+    const subjectName =
+        SUBJECT_NAMES[subjectCode];
+    const summary =
+        analysis?.summary;
+    const weakUnits =
+        analysis?.weakUnits ?? [];
+    const wrongReasons =
+        analysis?.wrongReasons ?? [];
+    const reinforcement =
+        analysis?.reinforcement;
+    const unresolvedCount =
+        reinforcement?.unresolvedCount ?? 0;
+    // ========================================
+    // 10. 상단 요약 통계 구성
+    // ========================================
+    const statBoxList = [
+        {
+            desc: "분석한 문제",
+            fontSize: null,
+            number: loading
+                ? "-"
+                : `${summary?.analyzedCount ?? 0}문제`
+        },
+        {
+            desc: "평균 정답률",
+            fontSize: null,
+            number: formatPercentage(
+                summary?.accuracy
+            )
+        },
+        {
+            desc: "보강 완료율",
+            fontSize: null,
+            number: formatPercentage(
+                summary?.completionRate
+            )
+        },
+        {
+            desc: "가장 많은 오답 원인",
+            fontSize: "17px",
+            number:
+                summary?.topReasonLabel || "-"
+        }
+    ];
+    // ========================================
+    // 11. 미해결 오답노트 이동
+    // ========================================
+    const handleOpenWrongNotes = () => {
+
+        if (unresolvedCount === 0) {
+            return;
+        }
+
+        navigate("/records/wrong-notes", {
+            state: {
+                subjectCode,
+                status: "ACTIVE"
+            }
+        });
+    };
   return (
     <>
       <div className="cm-pagehead">
@@ -106,86 +319,403 @@ export default function WeaknessAnalysis() {
           ))}
         </div>
         <div className="cm-subtab">
-          <div className="cm-st cm-on">수학</div>
-          <div className="cm-st">국어</div>
-          <div className="cm-st">영어</div>
-        </div>
-        <div className="cm-muted" style={{ margin: "-4px 0 14px" }}>업로드한 문제를 채점·분석한 결과가 쌓여서 만들어져요 · 매주 월요일에 새로 업데이트돼요</div>
-        <div className="cm-grid3" style={{ gridTemplateColumns: "repeat(4,1fr)", gap: "16px", marginBottom: "16px" }}>
-          {STAT_BOX_LIST.map((it, i) => (
-            <div key={i} className="cm-stat-box">
-              <div className="cm-muted">{it.desc}</div>
-              <div className="cm-number" style={{ fontSize: it.fontSize }}>{it.number}</div>
-            </div>
+
+          {SUBJECT_LIST.map((subject) => (
+
+              <button
+                  type="button"
+                  key={subject.code}
+                  className={`cm-st${
+                      subjectCode === subject.code
+                          ? " cm-on"
+                          : ""
+                  }`}
+                  onClick={() =>
+                      handleSubjectChange(subject.code)
+                  }
+                  aria-pressed={
+                      subjectCode === subject.code
+                  }
+                  style={{
+                      cursor: "pointer",
+                      background: "transparent",
+                      border: "none",
+                      borderBottom:
+                          subjectCode === subject.code
+                              ? "2px solid #DC806B"
+                              : "2px solid transparent",
+                      fontFamily: "inherit",
+                      fontSize: "inherit"
+                  }}
+                  >
+                  {subject.name}
+              </button>
+
           ))}
+
+        </div>
+        <div className="cm-muted" style={{ margin: "-4px 0 14px" }}>
+          업로드한 문제를 채점·분석한 결과가 쌓여서 만들어져요 · 조회 시 최신 학습 기록이 반영돼요
+        </div>
+        {/* 약점 분석 조회 상태 */}
+        {loading ? (
+
+            <div
+                className="cm-muted"
+                style={{
+                    padding: "60px 20px",
+                    textAlign: "center"
+                }}
+            >
+                약점 분석 데이터를 불러오는 중입니다.
+            </div>
+
+        ) : error ? (
+
+            <div
+                style={{
+                    padding: "60px 20px",
+                    textAlign: "center"
+                }}
+            >
+                <p>{error}</p>
+
+                <button
+                    type="button"
+                    className="cm-btn cm-btn-outline"
+                    onClick={handleReload}
+                >
+                    다시 조회
+                </button>
+            </div>
+
+        ) : (
+
+            <>
+        <div
+            className="cm-grid3"
+            style={{
+                gridTemplateColumns: "repeat(4,1fr)",
+                gap: "16px",
+                marginBottom: "16px"
+            }}
+        >
+            {statBoxList.map((it) => (
+                <div key={it.desc} className="cm-stat-box">
+                    <div className="cm-muted">
+                        {it.desc}
+                    </div>
+
+                    <div
+                        className="cm-number"
+                        style={{ fontSize: it.fontSize }}
+                    >
+                        {it.number}
+                    </div>
+                </div>
+            ))}
         </div>
         <div className="cm-row" style={{ alignItems: "stretch", gap: "16px" }}>
           <div className="cm-col" style={{ flex: 1.3, display: "flex", flexDirection: "column" }}>
             <div className="cm-card cm-lockbox" style={{ flex: 1, margin: "0" }}>
               <div className="cm-flex-between">
-                <b>약점 단원 · 수학</b>
+                <b>약점 단원 · {subjectName}</b>
                 <span className="cm-muted">정답률 낮은 순</span>
               </div>
-              {LOCKBOX_LIST.map((it, i) => (
-                <div key={i} style={{ margin: it.margin }}>
-                  <b>{it.title}</b>
-                  <div className="cm-bar-bg" style={{ margin: "6px 0" }}>
-                    <div className="cm-bar-fill" style={{ width: it.width }}></div>
+              {weakUnits.length === 0 ? (
+
+              <div
+                  className="cm-muted"
+                  style={{
+                      textAlign: "center",
+                      padding: "40px 16px"
+                  }}
+              >
+
+                  {summary?.analyzedCount === 0
+                      ? "아직 분석할 풀이 기록이 없어요."
+                      : summary?.incorrectCount === 0
+                          ? "현재 확인된 약점 단원이 없어요."
+                          : "아직 분류된 약점 단원이 없어요."}
+
+              </div>
+
+          ) : (
+
+              weakUnits.map((unit, index) => (
+
+                  <div
+                      key={unit.unitName}
+                      style={{
+                          margin:
+                              index === 0
+                                  ? "10px 0 6px"
+                                  : "20px 0 6px"
+                      }}
+                  >
+
+                      {/* 단원 순위 및 단원명 */}
+                      <b>
+                          {unit.rank}. {unit.unitName}
+                      </b>
+
+
+                      {/* 정답률 그래프 */}
+                      <div
+                          className="cm-bar-bg"
+                          style={{
+                              margin: "8px 0"
+                          }}
+                      >
+
+                          <div
+                              className="cm-bar-fill"
+                              style={{
+                                  width: getBarWidth(
+                                      unit.accuracy
+                                  ),
+
+                                  backgroundColor:
+                                      getAccuracyColor(
+                                          unit.accuracy
+                                      )
+                              }}
+                          ></div>
+
+                      </div>
+
+
+                      {/* 오답 수 및 정답률 */}
+                      <div className="cm-flex-between">
+
+                          <span className="cm-muted">
+
+                              오답 {unit.incorrectCount}개
+                              {" / "}
+                              전체 {unit.solvedCount}문제
+
+                          </span>
+
+                          <b
+                              style={{
+                                  color: getAccuracyColor(
+                                      unit.accuracy
+                                  )
+                              }}
+                          >
+                              {formatPercentage(
+                                  unit.accuracy
+                              )}
+                          </b>
+
+                      </div>
+
+
+                      {/* 가장 많은 오답 원인 */}
+                      <div
+                          className="cm-muted"
+                          style={{
+                              marginTop: "4px",
+                              fontSize: "13px"
+                          }}
+                      >
+
+                          주된 원인: {
+                              unit.topReasonLabel ||
+                              "분석된 원인 없음"
+                          }
+
+                      </div>
+
                   </div>
-                  <div className="cm-flex-between">
-                    <span className="cm-muted">{it.desc}</span>
-                    <b>{it.title2}</b>
-                  </div>
-                </div>
-              ))}
+
+              ))
+
+          )}
             </div>
           </div>
           <div className="cm-col" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-            <div className="cm-card" style={{ margin: "0" }}>
-              <b>오답 원인 · 수학</b>
-              <div className="cm-flex-between" style={{ margin: "10px 0 4px" }}>
-                <span>개념 이해 부족</span>
-                <span>38%</span>
-              </div>
-              <div className="cm-bar-bg">
-                <div className="cm-bar-fill" style={{ width: "38%" }}></div>
-              </div>
-              <div className="cm-flex-between" style={{ margin: "10px 0 4px" }}>
-                <span>계산 실수</span>
-                <span>24%</span>
-              </div>
-              <div className="cm-bar-bg">
-                <div className="cm-bar-fill" style={{ width: "24%" }}></div>
-              </div>
-              <div className="cm-flex-between" style={{ margin: "10px 0 4px" }}>
-                <span>문제 해석 오류</span>
-                <span>18%</span>
-              </div>
-              <div className="cm-bar-bg">
-                <div className="cm-bar-fill" style={{ width: "18%" }}></div>
-              </div>
-              <div className="cm-flex-between" style={{ margin: "10px 0 4px" }}>
-                <span>공식 적용 오류</span>
-                <span>12%</span>
-              </div>
-              <div className="cm-bar-bg">
-                <div className="cm-bar-fill" style={{ width: "12%" }}></div>
-              </div>
-              <div className="cm-flex-between" style={{ margin: "10px 0 4px" }}>
-                <span>시간 부족</span>
-                <span>8%</span>
-              </div>
-              <div className="cm-bar-bg">
-                <div className="cm-bar-fill" style={{ width: "8%" }}></div>
-              </div>
+            <div
+                className="cm-card"
+                style={{ margin: "0" }}
+            >
+
+                <b>오답 원인 · {subjectName}</b>
+
+
+                {wrongReasons.length === 0 ? (
+
+                    <div
+                        className="cm-muted"
+                        style={{
+                            textAlign: "center",
+                            padding: "30px 12px"
+                        }}
+                    >
+
+                        아직 분석된 오답 원인이 없어요.
+
+                    </div>
+
+                ) : (
+
+                    wrongReasons.map((reason) => (
+
+                        <div key={reason.reasonType}>
+
+                            {/* 오답 원인 및 비율 */}
+                            <div
+                                className="cm-flex-between"
+                                style={{
+                                    margin: "14px 0 4px",
+                                    gap: "8px"
+                                }}
+                            >
+
+                                <span>
+                                    {reason.reasonLabel}
+                                </span>
+
+                                <span>
+                                    {formatPercentage(
+                                        reason.percentage
+                                    )}
+                                </span>
+
+                            </div>
+
+
+                            {/* 오답 원인 비율 그래프 */}
+                            <div className="cm-bar-bg">
+
+                                <div
+                                    className="cm-bar-fill"
+                                    style={{
+                                        width: getBarWidth(
+                                            reason.percentage
+                                        )
+                                    }}
+                                ></div>
+
+                            </div>
+
+
+                            {/* 오답 원인별 개수 */}
+                            <div
+                                className="cm-muted"
+                                style={{
+                                    fontSize: "12px",
+                                    marginTop: "4px"
+                                }}
+                            >
+                                {reason.count}개
+                            </div>
+
+                        </div>
+
+                    ))
+
+                )}
+
             </div>
-            <div className="cm-card" style={{ margin: "0", flex: 1 }}>
-              <b>보강 현황</b>
-              <div className="cm-muted" style={{ margin: "6px 0" }}>틀린 문제 24개 중 10개 해결</div>
-              <button className="cm-btn cm-sm cm-btn-outline" onClick={() => navigate('/records/wrong-notes')}>미해결 오답 14개 보기</button>
-            </div>
+            <div
+            className="cm-card"
+            style={{ margin: "0", flex: 1 }}
+            >
+
+                  <b>보강 현황</b>
+
+
+                  {/* 해결 현황 */}
+                  <div
+                      className="cm-muted"
+                      style={{ margin: "10px 0" }}
+                  >
+
+                      {(reinforcement?.totalWrongCount ?? 0) === 0
+                          ? "아직 보강할 오답노트가 없어요."
+
+                          : `오답노트 ${reinforcement.totalWrongCount}개 중 ${reinforcement.resolvedCount}개 해결`
+                      }
+
+                  </div>
+
+
+                  {/* 보강 완료율 그래프 */}
+                  <div
+                      className="cm-bar-bg"
+                      style={{ margin: "8px 0" }}
+                  >
+
+                      <div
+                          className="cm-bar-fill"
+                          style={{
+                              width: getBarWidth(
+                                  reinforcement?.completionRate
+                              ),
+                              backgroundColor: "#45966B"
+                          }}
+                      ></div>
+
+                  </div>
+
+
+                  {/* 보강 완료율 */}
+                  <div
+                      className="cm-flex-between"
+                      style={{ marginBottom: "14px" }}
+                  >
+
+                      <span className="cm-muted">
+                          보강 완료율
+                      </span>
+
+                      <b style={{ color: "#45966B" }}>
+
+                          {formatPercentage(
+                              reinforcement?.completionRate
+                          )}
+
+                      </b>
+
+                  </div>
+
+
+                  {/* 미해결 오답노트 이동 */}
+                  <button
+                      type="button"
+                      className="cm-btn cm-sm cm-btn-outline"
+                      disabled={unresolvedCount === 0}
+                      onClick={handleOpenWrongNotes}
+                      style={{
+                          cursor:
+                              unresolvedCount === 0
+                                  ? "not-allowed"
+                                  : "pointer",
+
+                          opacity:
+                              unresolvedCount === 0
+                                  ? 0.5
+                                  : 1
+                      }}
+                  >
+
+                      {unresolvedCount === 0
+
+                          ? (reinforcement?.totalWrongCount ?? 0) === 0
+                              ? "미해결 오답 없음"
+                              : "모든 오답 해결 완료"
+
+                          : `미해결 오답 ${unresolvedCount}개 보기`
+                      }
+
+                  </button>
+
+              </div>
           </div>
         </div>
+        </>
+        )}
       </div>
       {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
     </>

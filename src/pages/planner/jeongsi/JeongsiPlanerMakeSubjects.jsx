@@ -132,6 +132,17 @@ export default function JeongsiPlanerMakeSubjects() {
       offWeekdays: jeongsiMake3?.offWeekdays ?? [],
       offRanges: jeongsiMake3?.offRanges ?? [],
       subjects,
+
+      // 레벨테스트 학습 제안 반영 여부
+      appliedData: {
+          levelTest: jeongsiMake1?.levelTest === true
+      },
+
+      // 반영할 과목별 학년 및 학습 범위
+      levelTestSelection:
+          jeongsiMake1?.levelTest === true
+              ? jeongsiMake1?.levelTestSelection ?? {}
+              : {}
     };
   };
 
