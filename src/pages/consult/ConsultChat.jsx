@@ -24,7 +24,7 @@ const DEFAULT_SUGGEST = {
 };
 const LI_LIST = [
   { no: "1", title: "상담 고르기", desc: "왼쪽 목록에서 지난 상담을 골라 이어서 물어봐요." },
-  { no: "2", title: "목표로 등록", desc: "답변 표에서 마음에 드는 학교를 목표로 바로 등록해요." },
+  { no: "2", title: "이어서 물어보기", desc: "아래 입력창이나 추천 질문으로 학교 · 전형을 더 물어봐요." },
   { no: "3", title: "상담 끝내기", desc: "끝내면 최종 요약이 만들어지고 로드맵에 쓸 수 있어요." },
 ];
 const CHIP_LIST_M = [
@@ -346,7 +346,6 @@ const TableBlock = ({ tables }) => {
                   <th>평가 방식</th>
                   <th>내신 (70% 컷)</th>
                   <th>수능 최저</th>
-                  <th></th>
                 </tr>
               </thead>
               <tbody>
@@ -370,10 +369,6 @@ const TableBlock = ({ tables }) => {
                     </td>
                     {/* 5. 수능 최저 */}
                     <MinCell row={it} />
-                    {/* 6. 목표로 등록 */}
-                    <td style={{ whiteSpace: "nowrap" }}>
-                      <button className="cm-btn cm-xs" type="button">목표로 등록</button>
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -398,7 +393,6 @@ const TableBlock = ({ tables }) => {
                   <th>세특 연결도</th>
                   <th>내신 (합격자 범위)</th>
                   <th>수능 최저</th>
-                  <th></th>
                 </tr>
               </thead>
               <tbody>
@@ -425,10 +419,6 @@ const TableBlock = ({ tables }) => {
                     </td>
                     {/* 5. 수능 최저 */}
                     <MinCell row={it} />
-                    {/* 6. 목표로 등록 */}
-                    <td style={{ whiteSpace: "nowrap" }}>
-                      <button className="cm-btn cm-xs" type="button">목표로 등록</button>
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -453,7 +443,6 @@ const TableBlock = ({ tables }) => {
                   <th>반영 비율</th>
                   <th>내 점수 / 컷</th>
                   <th>차이</th>
-                  <th></th>
                 </tr>
               </thead>
               <tbody>
@@ -479,10 +468,6 @@ const TableBlock = ({ tables }) => {
                     {/* 5. 차이 */}
                     <td className="cm-small" style={{ whiteSpace: "nowrap" }}>
                       {it.gapText}</td>
-                    {/* 6. 목표로 등록 */}
-                    <td style={{ whiteSpace: "nowrap" }}>
-                      <button className="cm-btn cm-xs" type="button">목표로 등록</button>
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -507,7 +492,6 @@ const TableBlock = ({ tables }) => {
                   <th>평가 방식</th>
                   <th>논술 유형 · 시험</th>
                   <th>수능 최저</th>
-                  <th></th>
                 </tr>
               </thead>
               <tbody>
@@ -530,9 +514,6 @@ const TableBlock = ({ tables }) => {
                       </div>
                     </td>
                     <MinCell row={it} />
-                    <td style={{ whiteSpace: "nowrap" }}>
-                      <button className="cm-btn cm-xs" type="button">목표로 등록</button>
-                    </td>
                   </tr>
                 ))}
               </tbody>

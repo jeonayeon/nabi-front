@@ -530,8 +530,14 @@ export default function ConsultRoadMap() {
     box.scrollLeft = cur ? Math.max(cur.offsetLeft - 16, 0) : 0;
   }, [data?.roadmap?.roadmapId, data?.nowSem]);
 
-  // 화면에 그릴 카드 - 색은 시안 순서대로, 지금보다 앞 학기가 된 카드는 past(흐리게)
-  const cards = semesters.map((s, i) => ({
+  // 화면에 그릴 카드 - 지난 학기 + 저장된 학기별 할 일
+  // 지난 학기 카드: 할 일 없이 성적만 (고3처럼 남은 학기가 1~2개면 길이 너무 비어 보여서 지나온 길도 같이 보여 줌)
+  //   저장된 할 일에 이미 있는 학기는 빼고 (예전에 만든 로드맵이면 지난 학기 할 일이 들어 있음)
+  const pastSems = nowOrder > 0
+    ? ALL_SEMS.slice(0, nowOrder).filter((sem) => !semesters.some((s) => s.sem === sem))
+    : [];
+  // 색은 시안 순서대로, 지금보다 앞 학기는 past(흐리게)
+  const cards = [...pastSems.map((sem) => ({ sem, todos: [] })), ...semesters].map((s, i) => ({
     ...s,
     color: CARD_COLOR[i % CARD_COLOR.length],
     past: nowOrder >= 0 && ALL_SEMS.indexOf(s.sem) < nowOrder,
@@ -825,7 +831,9 @@ export default function ConsultRoadMap() {
                     <div ref={cardScroll}
                       style={{
                         overflowX: "auto",
-                        paddingBottom: "6px",
+                        overflowY: "hidden",   // 세로 스크롤바 안 생기게 (가로만 넘김)
+                        paddingTop: "12px",     // 지금 카드가 위로 떠 있어서 윗부분 안 잘리게
+                        paddingBottom: "34px",  // 핀 밑 "지금 여기" 말풍선 안 잘리게
                         scrollbarWidth: "thin",                       // 목표 학교 목록과 같은 얇은 스크롤바
                         scrollbarColor: "var(--cm-line) transparent",
                       }}>
@@ -835,7 +843,7 @@ export default function ConsultRoadMap() {
                       <div className="rv-a-cards" style={{ gridTemplateColumns: `repeat(${cards.length}, 1fr)` }}>
                         {cards.map((s, i) => {
                           const isNow = s.sem === data?.nowSem; // 지금 학기 카드 - rv-cur로 띄워짐
-                          const vac = vacLabel(s.sem);
+                          const vac = s.past ? '' : vacLabel(s.sem); // 지난 학기는 방학 표시 안 함
                           // 위 굵은 줄 - 목표 숫자 · 이 학기 핵심 (시안 "내신 1.8등급 · 국수영 합 7" 모양)
                           const goal = [goalText(s.sem), s.focus].filter(Boolean).join(' · ');
                           return (
@@ -855,6 +863,10 @@ export default function ConsultRoadMap() {
                                 <ul>
                                   {(s.todos ?? []).map((t, j) => <li key={j}>{t}</li>)}
                                 </ul>
+                                {/* 지난 학기 카드 - 할 일 대신 한 줄 */}
+                                {s.past && (s.todos ?? []).length === 0 && (
+                                  <p className="cm-tiny cm-muted">지난 학기예요</p>
+                                )}
                               </div>
                               <div className="rv-a-foot">
                                 {/* 방학 할 일 - 방학이 있고 할 일이 있을 때만 */}
