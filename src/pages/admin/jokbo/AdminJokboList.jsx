@@ -54,8 +54,10 @@ export default function AdminJokboList() {
 
 
 
-  const statusLabel = (v) => ({ PENDING: '대기', APPROVED: '승인', REJECT: '반려' }[v] || v);
-  const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
+
+  const statusLabel = (v) => ({ PENDING: '승인대기', APPROVED: '승인', REJECTED: '반려' }[v] || v);
+  const statusClass = (v) => ({ PENDING: '', APPROVED: 'cm-badge-good', REJECTED: 'cm-badge-bad' }[v] || '');
+
 
 
 
@@ -132,8 +134,9 @@ export default function AdminJokboList() {
                 <td style={{ whiteSpace: 'nowrap' }}>
                   <span className={`cm-badge ${statusClass(jokbo.status)}`}>{statusLabel(jokbo.status)}</span>
                 </td>
+
                 <td style={{ maxWidth: '200px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {jokbo.status === 'REJECT' ? (jokbo.rejectReason || '-') : '—'}
+                  {jokbo.status === 'REJECTED' ? (jokbo.rejectReason || '-') : '—'}
                 </td>
               </tr>
             ))}

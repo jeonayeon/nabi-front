@@ -14,8 +14,6 @@ import JokboAnswerKey from './JokboAnswerKey';
 
 /* ---------- 더미 데이터 ---------- */
 // 시험 종류 code → 짧은 글자
-const EXAM_SHORT = { MIDTERM: '중간', FINAL: '기말' };
-
 const EXAM_LABEL = { MIDTERM: '중간고사', FINAL: '기말고사' }; // 카드 제목용 (다른 탭과 같은 형식)
 
 const PER = 4; // 보기 팝업 한 화면에 보여줄 쪽 수
@@ -27,18 +25,6 @@ const dayText = (s) => {
   return `${d.getMonth() + 1}월 ${d.getDate()}일`;
 };
 
-
-const TR_LIST = [
-  { title: "수학 시험지 4장", text: "○○고 · 2025 2학기 중간", desc: "10월 18일", hasBInk: true, hasBMute: false },
-  { title: "영어 시험지 3장", text: "○○고 · 2025 2학기 중간", desc: "10월 18일", hasBInk: false, hasBMute: true },
-  { title: "수학 시험지 5장", text: "○○고 · 2025 1학기 기말", desc: "7월 6일", hasBInk: true, hasBMute: false },
-];
-const HINT_BOX_LIST = [
-  { hintBox: "1쪽" },
-  { hintBox: "2쪽" },
-  { hintBox: "3쪽" },
-  { hintBox: "4쪽" },
-];
 
 /* 팝업: 수학 시험지 4장 ○○고 · 2025 2학기 중간 업로드 원본 이미지예요 */
 /* 팝업: 올린 시험지 원본 이미지 - 4장씩 격자, 누르면 크게 */
@@ -71,7 +57,8 @@ function ConfirmModal({ item, onClose }) {
 
     Promise.all(
       nos.map((n) =>
-        kaxios(token, setToken).get(`/jokbo/view/${item.jokboId}/${n}`, { responseType: 'blob' })
+        kaxios(token, setToken).get(`/jokbo/view/${item.jokboId}/${n}`,
+          { responseType: 'blob' })
       )
     ).then((resList) => {
       urls = resList.map((res) => URL.createObjectURL(res.data));
@@ -112,13 +99,16 @@ function ConfirmModal({ item, onClose }) {
         </div>
         <div className="cm-modal-body">
           <div className="cm-stack cm-s12">
-            {/* 시험지 / 답지 전환 - 필터 칩과 같은 모양 */}
-            <div className="cm-chips">
-              <button type="button" className={`cm-chip cm-sm${view === 'paper' ? ' cm-on' : ''}`}
-                onClick={() => setView('paper')}>시험지</button>
-              <button type="button" className={`cm-chip cm-sm${view === 'answer' ? ' cm-on' : ''}`}
-                onClick={() => setView('answer')}>답지</button>
-            </div>
+            {/* 시험지 / 답지 전환 - 답지(정답)가 있는 족보만 보여줌
+                답지가 없으면 칩 없이 시험지만 (view는 처음 값 'paper' 그대로) */}
+            {item.hasAnswerKey && (
+              <div className="cm-chips">
+                <button type="button" className={`cm-chip cm-sm${view === 'paper' ? ' cm-on' : ''}`}
+                  onClick={() => setView('paper')}>시험지</button>
+                <button type="button" className={`cm-chip cm-sm${view === 'answer' ? ' cm-on' : ''}`}
+                  onClick={() => setView('answer')}>답지</button>
+              </div>
+            )}
 
             {view === 'answer' ? (
               /* 답지 - 내가 확인 화면에서 넣은 정답 */
@@ -206,12 +196,12 @@ export default function JokboMine() {
     }).catch((err) => console.log('내가 올린 자료 불러오기 오류', err));
   }, [token, page]);
 
+
   // 페이지 버튼 번호
   const pageBtn = [];
   if(pageInfo) {
     for(let i = pageInfo.startPage; i <= pageInfo.endPage; i++) pageBtn.push(i);
   }
-  
   
   return (
     <>
