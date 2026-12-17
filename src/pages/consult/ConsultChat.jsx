@@ -658,7 +658,7 @@ export default function ConsultChat() {
 
     // 요약 만드는 데 오래 걸림
     kaxios(token, setToken).post(`/consult/end/${consultNum}`, null, {
-      timeout: 180000
+      timeout: 0
     }).then((res) => {
       // 화면 상세에 끝난 시간 요약 넣기 ended가 true 되면 입력창 바뀜
       setDetail((prev) => ({...prev, endedAt: res.data.endedAt, summary: res.data.summary}));
@@ -712,7 +712,7 @@ export default function ConsultChat() {
     // tries - 몇 번째 다시 묻는 중인지 - 409일때 늘어남
     const load = (tries) => {
       // 답변 만드는데 오래걸림, 이 요청만 3분까지 기다림
-      kaxios(token, setToken).post(`/consult/report/${consultNum}`, null, { timeout: 180000 })
+      kaxios(token, setToken).post(`/consult/report/${consultNum}`, null, { timeout: 0 })
         .then((res) => { // 받은 {answer, tables} 저장
           setReport(res.data); 
           if(res.data?.title) {
