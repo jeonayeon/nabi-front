@@ -40,6 +40,7 @@ export default function AdminSchoolDetail() {
     })
   }
 
+
   useEffect(() => {
     submit()
   }, [])
@@ -64,11 +65,14 @@ export default function AdminSchoolDetail() {
 
   const levelLabel = (v) => ({ MIDDLE: '중학교', HIGH: '고등학교' }[v] || v || '-');
 
-  const statusLabel = (v) => ({ PENDING: '대기', APPROVE: '승인', REJECT: '반려' }[v] || v);
-  const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVE: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
+  const statusLabel = (v) => ({ PENDING: '대기', APPROVED: '승인', REJECT: '반려' }[v] || v);
+  const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
 
-  const approveCount = jokboList.filter(j => j.status === 'APPROVE').length;
+  const approveCount = jokboList.filter(j => j.status === 'APPROVED').length;
   const pendingCount = jokboList.filter(j => j.status === 'PENDING').length;
+
+
+
 
 
   return (

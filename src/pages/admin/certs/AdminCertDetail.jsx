@@ -89,6 +89,7 @@ export default function AdminCertDetail() {
   // 이미지 미리보기
   useEffect(() => {
     if (!cert?.captureFile) return
+    
     kaxios(token, setToken)
       .get(`/consult/result/capture/${proofId}`, { responseType: 'blob' })
       .then(res => setImgUrl(URL.createObjectURL(res.data)))

@@ -64,14 +64,11 @@ export default function AdminProblemDetail() {
 
   //
   const reject = () => {
-    if (!rejectReason.trim()) { alert("반려 사유를 입력하세요"); return; }
-    if (!window.confirm("이 문제를 반려할까요?")) return;
     kaxios(token, setToken).post("/admin/questionReject", null, {
       params: {questionId, rejectReason}
     }).then(res=> {
       return res.data
     }).then(data=> {
-      alert("반려 완료");
       submit()
     }).catch(err=> {
       console.log(err)
@@ -79,13 +76,11 @@ export default function AdminProblemDetail() {
   }
 
   const approve = () => {
-    if (!window.confirm("이 문제를 승인할까요?")) return;
     kaxios(token, setToken).post("/admin/questionApprove", null, {
       params: {questionId}
     }).then(res=> {
       return res.data
     }).then(data=> {
-      alert("승인 완료");
       submit()
     }).catch(err=> {
       console.log(err)

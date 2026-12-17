@@ -113,7 +113,7 @@ export default function AdminSubscriberList() {
                 <td>프리미엄</td>
                 <td>{fmtDate(membership.startAt)}</td>
                 <td>{fmtDate(membership.nextPayAt)}</td>
-                <td>{membership.membershipPrice}원</td>
+                <td>{membership.membershipPrice?.toLocaleString()}원</td>
                 <td>
                   {membership.status === 'SUCCESS' && (
                     <span className="cm-badge cm-badge-good">정상</span>

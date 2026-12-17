@@ -4,6 +4,8 @@ import { kaxios } from '../../../config';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
 
+
+
 /**
  * 족보 상세 + 승인/반려 처리
  * URL: /admin/jokbo/detail
@@ -22,6 +24,8 @@ export default function AdminJokboDetail() {
   const [jokbo, setJokbo] = useState(null)
   const [rejectReason, setRejectReason] = useState('')
   const [point, setPoint] = useState(50)
+
+  const [imgUrls, setImgUrls] = useState([])
 
   const navigate = useNavigate()
 
@@ -83,6 +87,24 @@ export default function AdminJokboDetail() {
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   };
+
+  // 이미지 미리보기
+  useEffect(() => {
+    if (!jokbo?.fileName) return
+
+    const pages = JSON.parse(jokbo.fileName)
+
+    Promise.all(
+      pages.map((_, i) =>
+        kaxios(token, setToken)
+          .get(`/jokbo/view/${jokboId}/${i + 1}`, { responseType: 'blob' })
+          .then(res => URL.createObjectURL(res.data))
+      )
+    ).then(urls => setImgUrls(urls))
+      .catch(err => console.log(err))
+  }, [jokbo])
+
+
 
   if (!jokbo) return null;   // 데이터 오기 전엔 빈 화면
 
@@ -202,7 +224,7 @@ const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good
         <div style={{ display: 'flex', gap: '8px', overflowX: 'auto' }}>
           {JSON.parse(jokbo.fileName).map((name, i) => (
             <div key={i} className="cm-card" style={{ width: '160px', height: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f5f5f5', border: '1px solid #eee', flexShrink: 0, overflow: 'hidden', padding: 0 }}>
-              <img src={`/dupload/${name}`} alt={`${i+1}쪽`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+              <img src={imgUrls[i]} alt={`${i+1}쪽`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} onClick={() => window.open(imgUrls[i], '_blank')} />
             </div>
           ))}
         </div>
