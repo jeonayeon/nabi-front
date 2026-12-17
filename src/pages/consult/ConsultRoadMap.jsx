@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
@@ -488,9 +488,11 @@ export default function ConsultRoadMap() {
   // 할 일은 만들 때 한 번 만든 것 고정 - 어느 학교를 눌러도 같음
   // 카드 굵은 줄의 숫자(목표 등급)는 goalText가 누른 학교 기준으로 따로 계산함
   const semesters = roadmap?.content?.semesters ?? [];
-  // 할 일을 만든 기준 학교 - 제목 줄에 씀 (예전 버전엔 planIdx가 없어서 baseIdx로)
-  const planIdx = roadmap?.content?.planIdx ?? roadmap?.content?.baseIdx ?? -1;
-  const planT = planIdx >= 0 ? targets[planIdx] : null;
+  // 할 일을 만든 기준 - 제목 줄에 씀
+  // 새 버전: 희망 학과 (planFocus.majors) / 예전 버전: 저장된 기준 학교의 학과
+  const planMajor = roadmap?.content?.planFocus?.majors?.join(' · ')
+    ?? targets[roadmap?.content?.planIdx ?? roadmap?.content?.baseIdx ?? -1]?.major
+    ?? '';
 
   const nowOrder = ALL_SEMS.indexOf(data?.nowSem); // 지금 학기 순서 (0 ~ 5)
 
@@ -517,6 +519,16 @@ export default function ConsultRoadMap() {
     const v = nowScore + (end - nowScore) * (o - nowOrder) / total;
     return o === 5 ? `수능 백분위 ${pText(end)} 목표` : `백분위 ${pText(v)} 목표`;
   };
+
+  // 카드 가로 스크롤 칸 - 처음 열 때 "지금" 카드가 보이게 옮기려고 잡아 둠
+  const cardScroll = useRef(null);
+  useEffect(() => {
+    const box = cardScroll.current;
+    if(!box) return;
+    const cur = box.querySelector('.rv-cur'); // 지금 학기 카드
+    // 지금 카드를 왼쪽 끝 근처로 (앞에 지난 카드가 조금 보이게 16px 여유)
+    box.scrollLeft = cur ? Math.max(cur.offsetLeft - 16, 0) : 0;
+  }, [data?.roadmap?.roadmapId, data?.nowSem]);
 
   // 화면에 그릴 카드 - 색은 시안 순서대로, 지금보다 앞 학기가 된 카드는 past(흐리게)
   const cards = semesters.map((s, i) => ({
@@ -797,8 +809,8 @@ export default function ConsultRoadMap() {
                   <div className="cm-row" style={{ marginBottom: "12px" }}>
                     <h2 className="cm-sec-title" style={{ margin: "0px" }}>학기별 로드맵</h2>
                     <span className="cm-small cm-muted">
-                      {/* 할 일은 고정이라 "누른 학교 기준"이 아니라 "만든 기준 학교"를 보여 줌 */}
-                      {planT ? `목표 학교 공통 · ` : ''}
+                      {/* 할 일은 고정이라 "누른 학교 기준"이 아니라 희망 학과 기준임을 보여 줌 */}
+                      {planMajor ? `목표 학교 공통 · ${planMajor} 기준 · ` : ''}
                       {JS ? '학기마다 올릴 백분위와 챙길 것' : '학기마다 올릴 등급과 챙길 것'}</span>
                   </div>
 
@@ -806,10 +818,19 @@ export default function ConsultRoadMap() {
                     // 할 일이 없는 로드맵 (남은 학기가 없을 때 등)
                     <div className="cm-empty-box cm-small">학기별 할 일이 없어요</div>
                   ) : (
-                    /* 묶음 너비 = 카드 수 ÷ 시안 5칸 → 카드 한 장은 시안 크기 그대로, 묶음은 가운데
-                       (도로 · 핀도 이 안에 있어서 카드 길이에서 끝남) */
+                    /* 가로 스크롤 칸 - 카드가 5장(시안 한 화면)보다 많으면 옆으로 넘겨서 봄
+                       묶음 너비 = 카드 수 ÷ 5 → 카드 한 장은 시안 크기 그대로
+                       5장 이하면 100% 안에 들어가서 스크롤 없이 가운데, 6장이면 120%라 옆으로 넘김
+                       (도로 · 핀도 묶음 안에 있어서 카드와 같이 움직임) */
+                    <div ref={cardScroll}
+                      style={{
+                        overflowX: "auto",
+                        paddingBottom: "6px",
+                        scrollbarWidth: "thin",                       // 목표 학교 목록과 같은 얇은 스크롤바
+                        scrollbarColor: "var(--cm-line) transparent",
+                      }}>
                     <div className="rv-a"
-                      style={{ width: `${(Math.min(cards.length, 5) / 5) * 100}%`, margin: "0px auto" }}>
+                      style={{ width: `${(cards.length / 5) * 100}%`, margin: "0px auto" }}>
                       {/* 카드 수만큼 칸을 나눔 */}
                       <div className="rv-a-cards" style={{ gridTemplateColumns: `repeat(${cards.length}, 1fr)` }}>
                         {cards.map((s, i) => {
@@ -872,6 +893,7 @@ export default function ConsultRoadMap() {
                           })}
                         </div>
                       </div>
+                    </div>
                     </div>
                   )}
                 </section>
