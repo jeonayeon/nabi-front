@@ -22,6 +22,8 @@ export default function AdminCertDetail() {
   const [rejectReason, setRejectReason] = useState("")
   const [modal, setModal] = useState(null)   // { type: 'approve' | 'reject' }
 
+  const [imgUrl, setImgUrl] = useState(null)
+
   const [token, setToken] = useAtom(tokenAtom)
 
   const navigate = useNavigate();
@@ -54,8 +56,6 @@ export default function AdminCertDetail() {
   return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   };
 
-  if (!cert) return null;   // 데이터 오기 전엔 빈 화면
-
 
   const approve = () => {
     kaxios(token, setToken).post("/admin/certApprove", null, {
@@ -86,6 +86,16 @@ export default function AdminCertDetail() {
     submit()
   }
 
+  // 이미지 미리보기
+  useEffect(() => {
+    if (!cert?.captureFile) return
+    kaxios(token, setToken)
+      .get(`/consult/result/capture/${proofId}`, { responseType: 'blob' })
+      .then(res => setImgUrl(URL.createObjectURL(res.data)))
+      .catch(err => console.log(err))
+  }, [cert])
+
+  if (!cert) return null;   // 데이터 오기 전엔 빈 화면
 
 
   /* ── 테이블 행 스타일 (구분선) ── */
@@ -189,7 +199,8 @@ export default function AdminCertDetail() {
               <tbody>
                 <tr>
                   <td style={tdLabel}>결과</td>
-                  <td style={tdValue}>{cert.result}</td>
+                  {cert.result === 'PASS' && <td style={tdValue}>합격</td>}
+                  {cert.result === 'FAIL' && <td style={tdValue}>불합격</td>}
                 </tr>
                 <tr>
                   <td style={tdLabel}>지원 학교·학과</td>
@@ -216,11 +227,11 @@ export default function AdminCertDetail() {
                 overflow: "hidden", background: "#fafafa"
               }}>
                 <img
-                  src={`/dupload/${cert.captureFile}`}
-                  alt="증빙 이미지"
-                  style={{ width: "100%", display: "block", cursor: "pointer" }}
-                  onClick={() => window.open(`/uploads/${cert.captureFile}`, '_blank')}
-                />
+                    src={imgUrl}
+                    alt="증빙 이미지"
+                    style={{ width: "100%", display: "block", cursor: "pointer" }}
+                    onClick={() => window.open(imgUrl, '_blank')}
+                  />
                 <div style={{
                   padding: "8px 12px", fontSize: "12px", color: "#888",
                   borderTop: "1px solid #eee", textAlign: "center"

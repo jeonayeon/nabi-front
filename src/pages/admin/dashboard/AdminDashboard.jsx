@@ -1,10 +1,17 @@
-import { useState } from 'react';
+import { useAtom } from 'jotai';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { tokenAtom } from '../../../atoms';
+import { kaxios } from '../../../config';
+
 
 /**
  * 관리자 대시보드
  * URL: /admin/dashboard
  */
+
+
+
 
 /* ========== 탭 설정 (상수 — 변경 없음) ========== */
 const TAB_CONFIG = [
@@ -15,73 +22,22 @@ const TAB_CONFIG = [
   { key: "aiError",  title: "AI 오류 미처리",   to: "/admin/aiUsage/errors" },
 ];
 
-/* ========== 더미 데이터 (나중에 API 연결 시 삭제) ========== */
-const DUMMY_STATS = [
-  { label: "전체 회원 수", value: "127명" },
-  { label: "등록 문제 수", value: "1,842문제" },
-  { label: "등록 학교 수", value: "24교" },
-  { label: "AI 총 사용 비용", value: "₩18,240" },
-];
+/* ========== AI 기능 코드 → 한글 라벨 / 색상 매핑 ==========
+   feature_policy의 feature_code 기준. 색상은 dataviz 팔레트 검증 통과한 값. */
+const FEATURE_META = {
+  GRADING:    { label: "AI 채점",         color: "#C97B6D" },
+  OCR:        { label: "이미지·PDF 인식", color: "#3D6FB0" },
+  WEAKNESS:   { label: "약점 분석",       color: "#C9A23D" },
+  RECOMMEND:  { label: "맞춤 문제 추천",  color: "#2E9A6E" },
+  PLANNER:    { label: "플래너 생성",     color: "#8B5FC9" },
+  CONSULTING: { label: "입시 컨설팅",     color: "#B5602E" },
+};
 
-const DUMMY_DONUT = [
-  { label: "AI 채점",       value: 48, color: "#D4968A" },
-  { label: "이미지·PDF 인식", value: 32, color: "#E8B4A6" },
-  { label: "약점 분석",      value: 18, color: "#A8C5DA" },
-  { label: "맞춤 문제 추천",  value: 9,  color: "#B8D4BE" },
-  { label: "플래너 생성",     value: 6,  color: "#D4C5A0" },
-  { label: "입시 컨설팅",     value: 4,  color: "#C0B0D4" },
-];
-
-const DUMMY_DAILY = [
-  { day: "12/8",  count: 14 },
-  { day: "12/9",  count: 22 },
-  { day: "12/10", count: 18 },
-  { day: "12/11", count: 31 },
-  { day: "12/12", count: 25 },
-  { day: "12/13", count: 19 },
-  { day: "12/14", count: 27 },
-];
-
-const DUMMY_PENDING = {
-  inquiry: {
-    count: 3,
-    items: [
-      { id: 12, label: "AI 채점 결과가 이상해요", sub: "박지민 · 프리미엄", date: "12/14 14:22", tag: "AI 오류" },
-      { id: 11, label: "플래너 일정 수정이 안됩니다", sub: "이수현 · 베이직", date: "12/13 19:05", tag: "기능 문의" },
-      { id: 10, label: "결제했는데 프리미엄 적용이 안돼요", sub: "최유진 · 프리미엄", date: "12/13 11:30", tag: "결제" },
-    ],
-  },
-  jokbo: {
-    count: 5,
-    items: [
-      { id: 44, label: "2026 1학기 수학 기말", sub: "한영고 · 3페이지 · 김OO 등록", date: "12/14 09:41" },
-      { id: 43, label: "2026 1학기 영어 중간", sub: "대일고 · 5페이지 · 박OO 등록", date: "12/13 16:12" },
-      { id: 42, label: "2026 1학기 국어 기말", sub: "반포고 · 4페이지 · 정OO 등록", date: "12/12 21:33" },
-    ],
-  },
-  problem: {
-    count: 12,
-    items: [
-      { id: 231, label: "미적분 — 함수의 연속성", sub: "수학 · 3문항 · 난이도 상", date: "12/14 10:15", tag: "수학" },
-      { id: 228, label: "빈칸추론 모의고사형", sub: "영어 · 5문항 · 난이도 중", date: "12/13 15:48", tag: "영어" },
-      { id: 225, label: "비문학 독해 — 과학 지문", sub: "국어 · 4문항 · 난이도 중", date: "12/12 13:20", tag: "국어" },
-    ],
-  },
-  cert: {
-    count: 2,
-    items: [
-      { id: 8, label: "김OO — 서울대 경영학과", sub: "수시 · 합격증 첨부 · 쿠폰 미지급", date: "12/13 17:50" },
-      { id: 7, label: "이OO — 연세대 컴퓨터공학과", sub: "정시 · 합격증 첨부 · 쿠폰 미지급", date: "12/11 09:22" },
-    ],
-  },
-  aiError: {
-    count: 4,
-    items: [
-      { id: 97, label: "AI 채점 — 응답 타임아웃", sub: "callId: 97 · 사용자: 박지민 · 비용 ₩280", date: "12/14 14:18", tag: "TIMEOUT" },
-      { id: 93, label: "약점 분석 — JSON 파싱 실패", sub: "callId: 93 · 사용자: 이수현 · 비용 ₩360", date: "12/13 18:45", tag: "PARSE_ERROR" },
-      { id: 88, label: "이미지 인식 — 외부 API 500", sub: "callId: 88 · 사용자: 최유진 · 비용 ₩120", date: "12/12 11:02", tag: "API_ERROR" },
-    ],
-  },
+/* ========== 문제 review_status → 한글 라벨 ========== */
+const QUESTION_TYPE_LABEL = {
+  MULTIPLE_CHOICE: "객관식",
+  SHORT_ANSWER: "단답형",
+  ESSAY: "서술형",
 };
 
 
@@ -89,6 +45,11 @@ const DUMMY_PENDING = {
 
 /** 도넛 차트 */
 function DonutChart({ data, size = 180 }) {
+  // fetch 완료 전(빈 배열) 렌더 시 total=0 → NaN 방지용 가드
+  if (!data || data.length === 0) {
+    return <div style={{ color: "#bbb", fontSize: 12.5 }}>데이터 없음</div>;
+  }
+
   const total = data.reduce((s, d) => s + d.value, 0);
   const cx = size / 2, cy = size / 2, r = 68, strokeW = 32;
   let cumulative = 0;
@@ -131,16 +92,25 @@ function DonutChart({ data, size = 180 }) {
   );
 }
 
-/** 라인 차트 (최근 7일 호출 추이) */
+/** 라인 차트 (최근 7일 호출 추이) — data: [{label, value}] */
 function LineChart({ data, width = 380, height = 170 }) {
+  // fetch 완료 전(빈 배열) 렌더 시 pts[-1].x 참조로 터지는 것 방지용 가드
+  if (!data || data.length === 0) {
+    return (
+      <div style={{ width, height, display: "flex", alignItems: "center", justifyContent: "center", color: "#bbb", fontSize: 12.5 }}>
+        데이터 없음
+      </div>
+    );
+  }
+
   const padL = 36, padR = 16, padT = 16, padB = 28;
   const w = width - padL - padR, h = height - padT - padB;
-  const max = Math.max(...data.map(d => d.count));
+  const max = Math.max(...data.map(d => d.value));
   const ceil = Math.ceil(max / 10) * 10;
 
   const pts = data.map((d, i) => ({
     x: padL + (i / (data.length - 1)) * w,
-    y: padT + h - (d.count / ceil) * h,
+    y: padT + h - (d.value / ceil) * h,
     ...d,
   }));
 
@@ -165,12 +135,239 @@ function LineChart({ data, width = 380, height = 170 }) {
       {pts.map((p, i) => (
         <g key={i}>
           <circle cx={p.x} cy={p.y} r="4" fill="#fff" stroke="#D4968A" strokeWidth="2" />
-          <text x={p.x} y={padT + h + 18} textAnchor="middle" fontSize="10.5" fill="#999">{p.day}</text>
+          {/* "2026-12-10" → "12-10"만 표시 (겹침 방지) */}
+          <text x={p.x} y={padT + h + 18} textAnchor="middle" fontSize="10.5" fill="#999">{p.label?.slice(5)}</text>
         </g>
       ))}
     </svg>
   );
 }
+
+
+
+
+/* ========== 메인 컴포넌트 ========== */
+export default function AdminDashboard() {
+
+  const [token, setToken] = useAtom(tokenAtom)
+
+  const [memberCount, setMemberCount] = useState(0)
+  const [questionCount, setQuestionCount] = useState(0)
+  const [schoolCount, setSchoolCount] = useState(0)
+  const [aiCost, setAiCost] = useState(0)
+
+  const [donutData, setDonutData] = useState([])
+  const [lineData, setLineData] = useState([])
+
+  const [inquiryPending, setInquiryPending] = useState([])
+  const [jokboPending, setJokboPending] = useState([])
+  const [questionPending, setQuestionPending] = useState([])
+  const [certPending, setCertPending] = useState([])
+  const [aiErrorPending, setAiErrorPending] = useState([])
+
+  const navigate = useNavigate();
+
+  const [activeTab, setActiveTab] = useState(0);
+  const currentTab = TAB_CONFIG[activeTab];
+
+  // 탭 카운트 표시용 — TAB_CONFIG의 key와 매칭
+  const pendingCounts = {
+    inquiry: inquiryPending.length,
+    jokbo: jokboPending.length,
+    problem: questionPending.length,
+    cert: certPending.length,
+    aiError: aiErrorPending.length,
+  };
+
+
+  useEffect(() => {
+    const fetchAll = async () => {
+      const [member, question, school, cost, donut, line, aiError, inquiry, jokbo, questionPendingRes, cert] =
+        await Promise.all([
+          kaxios(token, setToken).get("/admin/dashboard/memberCount"),
+          kaxios(token, setToken).get("/admin/dashboard/questionCount"),
+          kaxios(token, setToken).get("/admin/dashboard/schoolCount"),
+          kaxios(token, setToken).get("/admin/dashboard/aiCallLogCost"),
+          kaxios(token, setToken).get("/admin/dashboard/aiCallLogDonutChart"),
+          kaxios(token, setToken).get("/admin/dashboard/aiCallLogLineChart"),
+          kaxios(token, setToken).get("/admin/dashboard/aiCallLogError"),
+          kaxios(token, setToken).get("/admin/dashboard/inquiryPending"),
+          kaxios(token, setToken).get("/admin/dashboard/jokboPending"),
+          kaxios(token, setToken).get("/admin/dashboard/questionPending"),
+          kaxios(token, setToken).get("/admin/dashboard/admissionResultPending"),
+        ]);
+
+      setMemberCount(member.data)
+      setQuestionCount(question.data)
+      setSchoolCount(school.data)
+      setAiCost(cost.data)
+
+      // 도넛: 백엔드는 {label: 기능코드, value: 개수}만 줌 → 한글 라벨 + 색상 입히기
+      setDonutData(
+        donut.data.map((d) => {
+          const meta = FEATURE_META[d.label] ?? { label: d.label, color: "#999" };
+          return { label: meta.label, value: d.value, color: meta.color };
+        })
+      )
+      setLineData(line.data.slice(-7))   // 최근 7개만 사용 (x축 겹침 방지)
+
+      setInquiryPending(inquiry.data)
+      setJokboPending(jokbo.data)
+      setQuestionPending(questionPendingRes.data)
+      setCertPending(cert.data)
+      setAiErrorPending(aiError.data)
+    };
+    fetchAll();
+  }, []);
+
+
+  return (
+    <>
+      <div className="cm-pagehead">
+        <div className="ph-main">
+          <div className="ph-row">
+            <h1>
+              <span className="cm-icon">
+                <svg aria-hidden="true" fill="none" height="22" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="22">
+                  <rect className="cm-i-fill" height="8" width="3" x="5" y="11" />
+                  <rect className="cm-i-fill" height="12" width="3" x="14" y="7" />
+                  <path d="M3 20h18M5 19v-8h3v8M9.5 19V4h3v15M14 19V7h3v12" />
+                </svg>
+              </span>
+              대시보드
+            </h1>
+          </div>
+          <p>서비스 전체 운영 현황을 한눈에 확인합니다.</p>
+        </div>
+      </div>
+
+      {/* ── 1행: 핵심 지표 카드 ── */}
+      <div style={S.statGrid}>
+        <div style={S.statCard}>
+          <div style={S.statLabel}>전체 회원 수</div>
+          <div style={S.statValue}>{memberCount}명</div>
+        </div>
+        <div style={S.statCard}>
+          <div style={S.statLabel}>등록 문제 수</div>
+          <div style={S.statValue}>{questionCount}문제</div>
+        </div>
+        <div style={S.statCard}>
+          <div style={S.statLabel}>등록 학교 수</div>
+          <div style={S.statValue}>{schoolCount}교</div>
+        </div>
+        <div style={S.statCard}>
+          <div style={S.statLabel}>AI 총 사용 비용</div>
+          <div style={S.statValue}>₩{aiCost}</div>
+        </div>
+      </div>
+
+      {/* ── 2행: 도넛차트 + 라인차트 ── */}
+      <div style={S.chartRow}>
+        <div style={S.chartCard}>
+          <div style={S.chartTitle}>AI 기능별 사용 비율</div>
+          <DonutChart data={donutData} />
+        </div>
+        <div style={S.chartCard}>
+          <div style={S.chartTitle}>최근 7일 AI 호출 추이</div>
+          <LineChart data={lineData} />
+        </div>
+      </div>
+
+      {/* ── 3행: 처리 대기 현황 (탭 + 리스트) ── */}
+      <div className="cm-card" style={S.pendingSection}>
+        <div className="cm-section-title">처리 대기 현황</div>
+
+        {/* 탭 5개 */}
+        <div style={S.tabRow}>
+          {TAB_CONFIG.map((tab, i) => (
+            <div
+              key={tab.key}
+              style={activeTab === i ? S.tabActive : S.tab}
+              onMouseEnter={() => setActiveTab(i)}
+            >
+              <div style={{ ...S.tabCount, color: activeTab === i ? "#D4968A" : "#333" }}>
+                {pendingCounts[tab.key] ?? 0}
+              </div>
+              <div style={{ ...S.tabLabel, color: activeTab === i ? "#D4968A" : "#555" }}>
+                {tab.title}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* 선택된 탭의 리스트 — 탭별로 DTO가 달라서 각자 따로 렌더 */}
+        <div style={S.listArea}>
+
+          {currentTab.key === "inquiry" && inquiryPending.map((item, i) => (
+            <div key={item.id ?? i} style={i < inquiryPending.length - 1 ? S.listItem : S.listItemLast}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={S.listLabel}>{item.title}</div>
+                <div style={S.listSub}>{item.content}</div>
+              </div>
+              <span style={S.listTag}>{item.category}</span>
+              <span style={S.listDate}>{item.createdAt}</span>
+            </div>
+          ))}
+
+          {currentTab.key === "jokbo" && jokboPending.map((item, i) => (
+            <div key={item.id ?? i} style={i < jokboPending.length - 1 ? S.listItem : S.listItemLast}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={S.listLabel}>{item.subject}</div>
+                <div style={S.listSub}>{item.fileName}</div>
+              </div>
+              {/* <span style={S.listTag}>{item.???}</span> */}
+              <span style={S.listDate}>{item.createdAt}</span>
+            </div>
+          ))}
+
+          {/* 문제 — QuestionDto: title, questionText, subjectCode, createdAt */}
+          {currentTab.key === "problem" && questionPending.map((item, i) => (
+            <div key={item.id ?? i} style={i < questionPending.length - 1 ? S.listItem : S.listItemLast}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={S.listLabel}>{item.title}</div>
+                <div style={S.listSub}>{item.questionText}</div>
+              </div>
+              <span style={S.listTag}>
+                {QUESTION_TYPE_LABEL[item.questionType] ?? item.subjectCode}
+              </span>
+              <span style={S.listDate}>{item.createdAt}</span>
+            </div>
+          ))}
+
+          {/* 합격인증 — AdmissionResultDto: univName, majorName, admType, createdAt */}
+          {currentTab.key === "cert" && certPending.map((item, i) => (
+            <div key={item.id ?? i} style={i < certPending.length - 1 ? S.listItem : S.listItemLast}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={S.listLabel}>{item.univName} · {item.majorName}</div>
+                <div style={S.listSub}>{item.admType}</div>
+              </div>
+              <span style={S.listTag}>{item.track}</span>
+              <span style={S.listDate}>{item.createdAt}</span>
+            </div>
+          ))}
+
+          {/* AI 오류 — AiCallLogDto: aiFnId, errorType, errorMessage, createdAt */}
+          {currentTab.key === "aiError" && aiErrorPending.map((item, i) => (
+            <div key={item.id ?? i} style={i < aiErrorPending.length - 1 ? S.listItem : S.listItemLast}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={S.listLabel}>{FEATURE_META[item.aiFnId]?.label ?? item.aiFnId}</div>
+                <div style={S.listSub}>{item.errorMessage}</div>
+              </div>
+              <span style={S.listTag}>{item.errorType}</span>
+              <span style={S.listDate}>{item.createdAt}</span>
+            </div>
+          ))}
+
+          <span style={S.listMore} onClick={() => navigate(currentTab.to)}>
+            전체 보기 →
+          </span>
+        </div>
+      </div>
+    </>
+  );
+}
+
+
 
 
 /* ========== 스타일 ========== */
@@ -233,103 +430,3 @@ const S = {
     marginTop: 12, cursor: "pointer", padding: "4px 0",
   },
 };
-
-
-/* ========== 메인 컴포넌트 ========== */
-export default function AdminDashboard() {
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState(0);
-
-  /* ── state: 나중에 API 연결 시 useEffect로 교체 ── */
-  const [stats] = useState(DUMMY_STATS);
-  const [donutData] = useState(DUMMY_DONUT);
-  const [dailyCalls] = useState(DUMMY_DAILY);
-  const [pendingData] = useState(DUMMY_PENDING);
-
-  const currentTab = TAB_CONFIG[activeTab];
-  const currentPending = pendingData[currentTab.key];
-
-  return (
-    <>
-      <div className="cm-pagehead">
-        <div className="ph-main">
-          <div className="ph-row">
-            <h1>
-              <span className="cm-icon">
-                <svg aria-hidden="true" fill="none" height="22" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="22">
-                  <rect className="cm-i-fill" height="8" width="3" x="5" y="11" />
-                  <rect className="cm-i-fill" height="12" width="3" x="14" y="7" />
-                  <path d="M3 20h18M5 19v-8h3v8M9.5 19V4h3v15M14 19V7h3v12" />
-                </svg>
-              </span>
-              대시보드
-            </h1>
-          </div>
-          <p>서비스 전체 운영 현황을 한눈에 확인합니다.</p>
-        </div>
-      </div>
-
-      {/* ── 1행: 핵심 지표 카드 ── */}
-      <div style={S.statGrid}>
-        {stats.map((s, i) => (
-          <div key={i} style={S.statCard}>
-            <div style={S.statLabel}>{s.label}</div>
-            <div style={S.statValue}>{s.value}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* ── 2행: 도넛차트 + 라인차트 ── */}
-      <div style={S.chartRow}>
-        <div style={S.chartCard}>
-          <div style={S.chartTitle}>AI 기능별 사용 비율</div>
-          <DonutChart data={donutData} />
-        </div>
-        <div style={S.chartCard}>
-          <div style={S.chartTitle}>최근 7일 AI 호출 추이</div>
-          <LineChart data={dailyCalls} />
-        </div>
-      </div>
-
-      {/* ── 3행: 처리 대기 현황 (탭 + 리스트) ── */}
-      <div className="cm-card" style={S.pendingSection}>
-        <div className="cm-section-title">처리 대기 현황</div>
-
-        {/* 탭 5개 */}
-        <div style={S.tabRow}>
-          {TAB_CONFIG.map((tab, i) => (
-            <div
-              key={tab.key}
-              style={activeTab === i ? S.tabActive : S.tab}
-              onMouseEnter={() => setActiveTab(i)}
-            >
-              <div style={{ ...S.tabCount, color: activeTab === i ? "#D4968A" : "#333" }}>
-                {pendingData[tab.key]?.count ?? 0}
-              </div>
-              <div style={{ ...S.tabLabel, color: activeTab === i ? "#D4968A" : "#555" }}>
-                {tab.title}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* 선택된 탭의 리스트 */}
-        <div style={S.listArea}>
-          {currentPending?.items.map((item, ii) => (
-            <div key={item.id} style={ii < currentPending.items.length - 1 ? S.listItem : S.listItemLast}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={S.listLabel}>{item.label}</div>
-                <div style={S.listSub}>{item.sub}</div>
-              </div>
-              {item.tag && <span style={S.listTag}>{item.tag}</span>}
-              <span style={S.listDate}>{item.date}</span>
-            </div>
-          ))}
-          <span style={S.listMore} onClick={() => navigate(currentTab.to)}>
-            전체 보기 →
-          </span>
-        </div>
-      </div>
-    </>
-  );
-}
