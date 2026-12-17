@@ -14,8 +14,6 @@ import JokboAnswerKey from './JokboAnswerKey';
 
 /* ---------- 더미 데이터 ---------- */
 // 시험 종류 code → 짧은 글자
-const EXAM_SHORT = { MIDTERM: '중간', FINAL: '기말' };
-
 const EXAM_LABEL = { MIDTERM: '중간고사', FINAL: '기말고사' }; // 카드 제목용 (다른 탭과 같은 형식)
 
 const PER = 4; // 보기 팝업 한 화면에 보여줄 쪽 수
@@ -27,18 +25,6 @@ const dayText = (s) => {
   return `${d.getMonth() + 1}월 ${d.getDate()}일`;
 };
 
-
-const TR_LIST = [
-  { title: "수학 시험지 4장", text: "○○고 · 2025 2학기 중간", desc: "10월 18일", hasBInk: true, hasBMute: false },
-  { title: "영어 시험지 3장", text: "○○고 · 2025 2학기 중간", desc: "10월 18일", hasBInk: false, hasBMute: true },
-  { title: "수학 시험지 5장", text: "○○고 · 2025 1학기 기말", desc: "7월 6일", hasBInk: true, hasBMute: false },
-];
-const HINT_BOX_LIST = [
-  { hintBox: "1쪽" },
-  { hintBox: "2쪽" },
-  { hintBox: "3쪽" },
-  { hintBox: "4쪽" },
-];
 
 /* 팝업: 수학 시험지 4장 ○○고 · 2025 2학기 중간 업로드 원본 이미지예요 */
 /* 팝업: 올린 시험지 원본 이미지 - 4장씩 격자, 누르면 크게 */
@@ -71,7 +57,8 @@ function ConfirmModal({ item, onClose }) {
 
     Promise.all(
       nos.map((n) =>
-        kaxios(token, setToken).get(`/jokbo/view/${item.jokboId}/${n}`, { responseType: 'blob' })
+        kaxios(token, setToken).get(`/jokbo/view/${item.jokboId}/${n}`,
+          { responseType: 'blob' })
       )
     ).then((resList) => {
       urls = resList.map((res) => URL.createObjectURL(res.data));

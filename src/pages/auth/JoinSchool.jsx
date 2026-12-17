@@ -38,8 +38,8 @@ export default function JoinSchool() {
       formData.append("loginId", loginId)
       formData.append("email", email)
       formData.append("passwordHash", passwordHash)
-      formData.append("schoolId", schoolId)
-      formData.append("grade", grade)
+      if (schoolId) formData.append("schoolId", schoolId)
+      if (grade) formData.append("grade", grade)
 
       kaxios(null, null).post("/join", formData)
           .then(res=> {
@@ -89,6 +89,8 @@ export default function JoinSchool() {
 
     setSchoolId(null)
     setGrade(null)
+
+    submit(e)
   }
 
 

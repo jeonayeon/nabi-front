@@ -125,14 +125,15 @@ export default function AdminCertList() {
                   </div>
                 </td>
                 <td>{cert.admType}</td>
-                <td>{cert.result}</td>
+                {cert.result === 'PASS' && <td>합격</td>}
+                {cert.result === 'FAIL' && <td>불합격</td>}
                 <td>{cert.univName} · {cert.majorName}</td>
                 <td>{fmtDate(cert.createdAt)}</td>
                 <td>
                   {cert.verificationStatus === 'PENDING' && (
                     <span className="cm-badge cm-badge-soft">대기</span>
                   )}
-                  {cert.verificationStatus === 'APPROVE' && (
+                  {cert.verificationStatus === 'APPROVED' && (
                     <span className="cm-badge cm-badge-good">승인</span>
                   )}
                   {cert.verificationStatus === 'REJECT' && (

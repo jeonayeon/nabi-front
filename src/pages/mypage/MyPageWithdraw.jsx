@@ -1,3 +1,11 @@
+import { useAtom } from "jotai";
+import { kaxios } from "../../config";
+import { tokenAtom } from "../../atoms";
+import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+
+
+
 /**
  * 회원 탈퇴
  * URL: /mypage/withdraw
@@ -5,7 +13,36 @@
  * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
+
+
+
 export default function MyPageWithdraw() {
+
+  const [withdrawReason, setWithdrawReason] = useState('')
+  const [agreed, setAgreed] = useState(false)
+
+  const [token, setToken] = useAtom(tokenAtom)
+
+  const navigate = useNavigate()
+
+
+
+  const withdraw = () => {
+    kaxios(token, setToken).post("/withdraw", null, {
+      params: {withdrawReason}
+    }).then(res=> {
+      // 탈퇴 시, 자동 로그아웃 처리
+      setToken(null)
+      kaxios(null, null).get("/logout")
+      navigate("/")
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+
+
+
   return (
     <>
       <div className="cm-stack cm-s24">
@@ -37,7 +74,7 @@ export default function MyPageWithdraw() {
             <span className="cm-muted" style={{ fontWeight: 400 }}>선택</span>
           </b>
           {' '}
-          <select className="cm-input" style={{ marginTop: "6px" }}>
+          <select className="cm-input" style={{ marginTop: "6px" }} onChange={(e)=>setWithdrawReason(e.target.value)}>
             <option value="">선택 안 함</option>
             <option>서비스를 잘 이용하지 않아요</option>
             <option>원하는 기능이 없어요</option>
@@ -48,12 +85,12 @@ export default function MyPageWithdraw() {
         </div>
         <div className="cm-card">
           <label style={{ display: "flex", alignItems: "flex-start", gap: "10px", cursor: "pointer" }}>
-            <input style={{ marginTop: "3px" }} type="checkbox" />
+            <input style={{ marginTop: "3px" }} type="checkbox" checked={agreed} onChange={(e)=>setAgreed(e.target.checked)} />
             {' '}
             <span>위 내용을 모두 확인했으며, 탈퇴에 동의해요.</span>
           </label>
           <div style={{ textAlign: "right", marginTop: "16px" }}>
-            <button className="cm-btn cm-btn-outline" style={{ color: "var(--bad)" }}>회원 탈퇴</button>
+            <button className="cm-btn cm-btn-outline" style={{ color: "var(--bad)" }} onClick={withdraw} disabled={!agreed}>회원 탈퇴</button>
           </div>
         </div>
       </div>

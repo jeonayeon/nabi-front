@@ -60,8 +60,6 @@ export default function AdminInquiryDetail() {
 
   // 답변 등록
   const handleAnswer = () => {
-    if (!answer.trim()) { alert("답변을 입력하세요"); return; }
-    if (!window.confirm("답변을 등록할까요?")) return;
     kaxios(token, setToken).post("/admin/inquiryAnswer", null, {
       params: {inquiryId, answer}
     }).then(res=> {
