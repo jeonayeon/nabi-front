@@ -193,12 +193,12 @@ export default function JokboMine() {
     }).catch((err) => console.log('내가 올린 자료 불러오기 오류', err));
   }, [token, page]);
 
+
   // 페이지 버튼 번호
   const pageBtn = [];
   if(pageInfo) {
     for(let i = pageInfo.startPage; i <= pageInfo.endPage; i++) pageBtn.push(i);
   }
-  
   
   return (
     <>

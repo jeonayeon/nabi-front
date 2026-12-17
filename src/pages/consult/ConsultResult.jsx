@@ -483,7 +483,6 @@ export default function ConsultResult() {
                   <b style={{ fontSize: "17px" }}>결과를 올려 주면 커피 쿠폰을 드려요</b>
                   <p className="cm-small cm-muted">후배들이 볼 통계에 쓰여요 · 합격 · 불합격 모두 해당 · 지원한 곳을 모두 입력하고 결과가 확정되면 보내 드려요</p>
                 </div>
-                <span className="cm-badge cm-b-hl">[선물 종류 · 기간]</span>
               </section>
 
               {view === 'LIST' ? (

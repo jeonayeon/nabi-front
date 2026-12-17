@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
+import { useSearchParams } from 'react-router-dom';
 
 /**
  * 내 문의 (목록·답변 보기·추가 문의)
@@ -294,6 +295,26 @@ export default function MyPageInquiry() {
       console.log("오류 발생", err)
     })
   }
+
+  // 알림에서 넘어온 문의 번호 - /mypage/inquiry?inquiryId=2
+  // 주소의 ?뒤 값을 읽고 바꿀 수 있게 해 주는 훅
+  const [params, setParams] = useSearchParams();
+  const openId = params.get('inquiryId'); // 없으면 null
+
+  // 목록을 받은 뒤, 그 번호의 문의가 이번 페이지에 있으면 상세 팝업 열기
+  useEffect(() => {
+    if(!openId || list.length === 0) return; // 번호가 없거나 아직 목록을 못 받았으면 기다림
+    const found = list.find((it) => String(it.inquiryId) === openId); // 주소 값은 글자라 String으로 맞춰 비교
+    if(found) setSelectModal(found);
+
+    // 한 번 열었으면 주소에서 번호를 지움
+    // 안 지우면 팝업을 닫아도 다시 열리고, 새로고침할 때마다 또 열림
+    // replace: 뒤로 가기 기록을 새로 안 남김
+    const next = new URLSearchParams(params);
+    next.delete('inquiryId');
+    setParams(next, { replace: true });
+  }, [openId, list]);
+
   useEffect(()=> {
     if(!token) return;
 
