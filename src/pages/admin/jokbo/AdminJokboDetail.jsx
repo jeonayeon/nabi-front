@@ -87,8 +87,8 @@ export default function AdminJokboDetail() {
   if (!jokbo) return null;   // 데이터 오기 전엔 빈 화면
 
 
-const statusLabel = (v) => ({ PENDING: '대기', APPROVED: '승인', REJECT: '반려' }[v] || v);
-const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
+const statusLabel = (v) => ({ PENDING: '대기', APPROVED: '승인', REJECTED: '반려' }[v] || v);
+const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good', REJECTED: 'cm-badge-bad' }[v] || '');
 
 
 
@@ -190,7 +190,7 @@ const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good
 
 
         {/* 반려 사유 */}
-        {jokbo.status === 'REJECT' && jokbo.rejectReason && (
+        {jokbo.status === 'REJECTED' && jokbo.rejectReason && (
           <div className="cm-card" style={{ background: '#fff0f0', border: '1px solid #ffcdd2', marginTop: '14px' }}>
             <div className="cm-section-title" style={{ fontSize: '13px', margin: '0 0 6px 0', color: '#c62828' }}>반려 사유</div>
             <div style={{ color: '#c62828' }}>{jokbo.rejectReason}</div>

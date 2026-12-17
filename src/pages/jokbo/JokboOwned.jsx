@@ -33,7 +33,8 @@ const dayText = (s) => {
  */
 
 /* 팝업: 2023 2학기 기말고사 · 수학 ○○고등학교 · 시험지 7장 ✕ ‹ 시 */
-function PopupModal({ jokboId, onClose }) {
+// hasAnswerKey - 목록 카드에서 받은 답지 유무 (팝업이 부르는 /jokbo/view/{id}에는 이 값이 없어서 넘겨받음)
+function PopupModal({ jokboId, hasAnswerKey, onClose }) {
   const [token, setToken] = useAtom(tokenAtom);
 
   const [info, setInfo] = useState(null); // 제목 정보
@@ -87,17 +88,15 @@ function PopupModal({ jokboId, onClose }) {
         })
       )
     ).then((resList) => {
-        urls = resList.map((res) => 
-          // const를 쓰면 .then에서만 쓸 수 있음 그러니 제외하고 사용
-          // 받은 이미지 → 화면에서 쓸 주소          
-          urls = URL.createObjectURL(res.data));
-          // 이미 닫혔거나 넘어갔으면 화면에 넣지 말고 해제
-          if(cancel) {
-            urls.forEach((u) => 
-              URL.revokeObjectURL(u));
-              return;
-            }
-          setImgs(urls);                 
+        // 받은 이미지 → 화면에서 쓸 주소
+        // const로 새로 만들지 않고 바깥 urls에 담음 - 아래 정리 함수에서 해제하려고
+        urls = resList.map((res) => URL.createObjectURL(res.data));
+        // 이미 닫혔거나 넘어갔으면 화면에 넣지 말고 해제
+        if(cancel) {
+          urls.forEach((u) => URL.revokeObjectURL(u));
+          return;
+        }
+        setImgs(urls);
       }).catch((err) => {
         console.log('족보 이미지 오류', err);
         if(!cancel) setErr('족보 이미지를 불러오지 못했어요');
@@ -185,13 +184,16 @@ function PopupModal({ jokboId, onClose }) {
         </div>
         <div className="cm-modal-body">
           <div className="cm-stack cm-s12">
-            {/* 시험지 / 답지 전환 - 필터 칩과 같은 모양 */}
-            <div className="cm-chips">
-              <button type="button" className={`cm-chip cm-sm${view === 'paper' ? ' cm-on' : ''}`}
-                onClick={() => setView('paper')}>시험지</button>
-              <button type="button" className={`cm-chip cm-sm${view === 'answer' ? ' cm-on' : ''}`}
-                onClick={() => setView('answer')}>답지</button>
-            </div>
+            {/* 시험지 / 답지 전환 - 답지(정답)가 있는 족보만 보여줌
+                답지가 없으면 칩 없이 시험지만 (view는 처음 값 'paper' 그대로) */}
+            {hasAnswerKey && (
+              <div className="cm-chips">
+                <button type="button" className={`cm-chip cm-sm${view === 'paper' ? ' cm-on' : ''}`}
+                  onClick={() => setView('paper')}>시험지</button>
+                <button type="button" className={`cm-chip cm-sm${view === 'answer' ? ' cm-on' : ''}`}
+                  onClick={() => setView('answer')}>답지</button>
+              </div>
+            )}
 
             {view === 'answer' ? (
               /* 답지 - 정답표 (처음 누를 때 서버에서 받음) */
@@ -269,7 +271,8 @@ function PopupModal({ jokboId, onClose }) {
 }
 
 export default function JokboOwned() {
-  const [viewId, setViewId] = useState(null); // 보기 팝업 연 족보 번호, null이면 닫음
+  // 보기 팝업 연 족보 - 카드 하나 통째로 (번호 + 답지 유무를 팝업에 넘기려고), null이면 닫음
+  const [viewItem, setViewItem] = useState(null);
   const [token, setToken] = useAtom(tokenAtom);
 
   // 서버에서 받은 거
@@ -312,7 +315,7 @@ export default function JokboOwned() {
         {/* 족보 카드 - 누르면 보기 팝업 */}
         {list.map((it) => (
           <article key={it.jokboId} className="jb-card" style={{ cursor: "pointer" }}
-            onClick={() => setViewId(it.jokboId)}>
+            onClick={() => setViewItem(it)}>
             <div className="cm-grow">
               <h3>{titleOf(it)}</h3>
               <p className="cm-tiny cm-muted">
@@ -332,7 +335,9 @@ export default function JokboOwned() {
           <button disabled={page >= (pageInfo?.allPage ?? 1)} onClick={()=>setPage(page+1)}>›</button>
         </nav>
       )}
-      {viewId && <PopupModal jokboId={viewId} onClose={() => setViewId(null)} />}
+      {/* 팝업 - 카드의 번호와 답지 유무를 같이 넘김 */}
+      {viewItem && <PopupModal jokboId={viewItem.jokboId} hasAnswerKey={viewItem.hasAnswerKey}
+        onClose={() => setViewItem(null)} />}
     </>
   );
 }
