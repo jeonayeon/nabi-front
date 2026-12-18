@@ -98,13 +98,6 @@ function GoalItem({ goal, index }) {
 
       </div>
 
-
-      {/* 상담 판정 결과 연동 예정 */}
-
-      <span className="ag-verdict ag-verdict-none">
-        판정 전
-      </span>
-
     </div>
 
   );

@@ -937,60 +937,60 @@ if (loading) {
 
         {/* 과목별 학습량 */}
 
-        {selectedData.current !== null && (
+        <div className="tw-subject-detail">
 
-          <div className="tw-subject-detail">
+          {SUBJECTS.map(subject => (
 
-            {SUBJECTS.map(subject => (
+            <div
+              className="tw-subject-item"
+              key={subject.key}
+            >
 
-              <div
-                className="tw-subject-item"
-                key={subject.key}
-              >
+              <div className="tw-subject-label">
 
-                <div className="tw-subject-label">
+                <i style={{
+                  background: subject.color
+                }} />
 
-                  <i style={{
-                    background: subject.color
-                  }} />
-
-                  {subject.label}
-
-                </div>
-
-                <div className="tw-subject-value">
-
-                  {selectedData[subject.key] ?? 0}
-
-                  <span>문제</span>
-
-                </div>
+                {subject.label}
 
               </div>
 
-            ))}
+              <div className="tw-subject-value">
 
-            {selectedData.current >
+                {selectedData.current === null
+                  ? '—'
+                  : (selectedData[subject.key] ?? 0)
+                }
+
+                <span>문제</span>
+
+              </div>
+
+            </div>
+
+          ))}
+
+          {selectedData.current !== null &&
+            selectedData.current >
               selectedData.korean +
               selectedData.math +
               selectedData.english && (
 
-              <div className="tw-subject-other">
+            <div className="tw-subject-other">
 
-                미분류 과목 {
-                  selectedData.current -
-                  selectedData.korean -
-                  selectedData.math -
-                  selectedData.english
-                }문제
+              미분류 과목 {
+                selectedData.current -
+                selectedData.korean -
+                selectedData.math -
+                selectedData.english
+              }문제
 
-              </div>
+            </div>
 
-            )}
+          )}
 
-          </div>
-
-        )}
+        </div>
 
       </div>
 

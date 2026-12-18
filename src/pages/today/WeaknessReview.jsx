@@ -152,7 +152,10 @@ function WeaknessUnitCard({
 
       <div className="wr-unit-header">
 
-        <span className="wr-subject-chip">
+        <span
+          className="wr-subject-chip"
+          data-subject={unit.subjectCode}
+        >
 
           {getSubjectLabel(unit.subjectCode)}
 
@@ -330,13 +333,20 @@ export default function WeaknessReview() {
   // 7. 취약 단원 최대 3개 선택
   // ========================================
 
-  const weakUnits = (data?.units ?? [])
+  const weakUnits = ['KOR', 'ENG', 'MATH']
 
-    .filter(
-      unit => unit.unresolvedCount > 0
+  .map(subjectCode =>
+
+    (data?.units ?? []).find(unit =>
+
+      unit.subjectCode === subjectCode
+      && unit.unresolvedCount > 0
+
     )
 
-    .slice(0, 3);
+  )
+
+  .filter(Boolean);
 
 
   const totalSolvedCount =
@@ -670,20 +680,60 @@ export default function WeaknessReview() {
 
             <div className="wr-unit-list">
 
-              {weakUnits.map(unit => (
+              {['KOR', 'ENG', 'MATH'].map(subjectCode => {
 
-                <WeaknessUnitCard
-                  key={
-                    JSON.stringify([
+                const unit = weakUnits.find(
+                  item => item.subjectCode === subjectCode
+                );
+
+                if (!unit) {
+
+                  return (
+
+                    <div
+                      key={subjectCode}
+                      className="wr-unit-card"
+                    >
+
+                      <div className="wr-unit-header">
+
+                        <span
+                          className="wr-subject-chip"
+                          data-subject={subjectCode}
+                        >
+                          {getSubjectLabel(subjectCode)}
+                        </span>
+
+                        <b className="wr-unit-name">
+                          미해결 오답 없음
+                        </b>
+
+                      </div>
+
+                      <p className="cm-muted">
+                        복습이 필요한 단원이 없어요.
+                      </p>
+
+                    </div>
+
+                  );
+
+                }
+
+                return (
+
+                  <WeaknessUnitCard
+                    key={JSON.stringify([
                       unit.subjectCode,
-                      unit.unitName,
-                    ])
-                  }
-                  unit={unit}
-                  onRetry={handleOpenRetry}
-                />
+                      unit.unitName
+                    ])}
+                    unit={unit}
+                    onRetry={handleOpenRetry}
+                  />
 
-              ))}
+                );
+
+              })}
 
             </div>
 

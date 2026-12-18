@@ -540,3 +540,25 @@
   width: 140px;
   height: 16px;
 }
+
+/* ========================================
+   과목별 배지 색상
+   ======================================== */
+
+/* 국어 */
+.wr-subject-chip[data-subject="KOR"] {
+  background: #fbe9e1;
+  color: #bf6954;
+}
+
+/* 영어 */
+.wr-subject-chip[data-subject="ENG"] {
+  background: #e3f0e8;
+  color: #408867;
+}
+
+/* 수학 */
+.wr-subject-chip[data-subject="MATH"] {
+  background: #e5edf8;
+  color: #6088b7;
+}
