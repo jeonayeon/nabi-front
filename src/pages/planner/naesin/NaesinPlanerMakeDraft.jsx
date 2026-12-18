@@ -23,8 +23,8 @@ import { jokboName } from '../../../components/planner/suggestKind';
 
 /* ---------- 상수·헬퍼 ---------- */
 const SUBJECT_META = {
-  KOR: { name: '국어', color: '#d98fa8' },
-  ENG: { name: '영어', color: '#a99bd6' },
+  KOREAN: { name: '국어', color: '#d98fa8' },
+  ENGLISH: { name: '영어', color: '#a99bd6' },
   MATH: { name: '수학', color: '#8aa3d9' },
 };
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
@@ -224,6 +224,13 @@ export default function NaesinPlanerMakeDraft() {
             // 초안 생성 당시 레벨테스트 반영 여부 유지
             levelTest: draftBody.appliedData?.levelTest === true
         },
+
+        // 로드맵 목표: 고른 목표 학교 · 목표 내신 평균 · 과목별 목표 등급 (로드맵 반영을 끄면 서버가 저장하지 않는다)
+        roadmapGoal: naesinMake1?.roadMap && naesinMake1?.roadmapGoal ? {
+            roadmapId: naesinMake1.roadmapGoal.roadmapId ?? null,
+            gradeTarget: naesinMake1.roadmapGoal.gradeTarget ?? null,
+            subjects: naesinMake1.roadmapGoal.subjects ?? {},
+        } : null,
 
         aiRatioPct: naesinMake2?.ratio?.aiFailed
             ? null

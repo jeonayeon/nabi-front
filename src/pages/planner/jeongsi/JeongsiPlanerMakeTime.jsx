@@ -16,8 +16,8 @@ import { buildDraftBody, fetchPlanDays } from '../../../components/planner/planD
 
 /* ---------- 상수·헬퍼 ---------- */
 const SUBJECT_META = {
-  KOR: { name: '국어', color: '#d98fa8' },
-  ENG: { name: '영어', color: '#a99bd6' },
+  KOREAN: { name: '국어', color: '#d98fa8' },
+  ENGLISH: { name: '영어', color: '#a99bd6' },
   MATH: { name: '수학', color: '#8aa3d9' },
 };
 

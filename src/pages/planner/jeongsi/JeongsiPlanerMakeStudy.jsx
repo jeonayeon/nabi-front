@@ -593,14 +593,14 @@ export default function JeongsiPlanerMakeStudy() {
   const [ratioLoading, setRatioLoading] = useState(false)
   const [form, setForm] = useState({
     planType:'JEONGSI',
-    subject:["KOR","ENG","MATH"],
+    subject:["KOREAN","ENGLISH","MATH"],
     text:'',
     selectedSubjects:''
   })
 
   const subList = [
-    { code: "KOR", background: "#d98fa8", subtab: "국어" },
-    { code: "ENG", background: "#a99bd6", subtab: "영어" },
+    { code: "KOREAN", background: "#d98fa8", subtab: "국어" },
+    { code: "ENGLISH", background: "#a99bd6", subtab: "영어" },
     { code: "MATH", background: "#8aa3d9", subtab: "수학" },
   ];
   
@@ -652,8 +652,8 @@ export default function JeongsiPlanerMakeStudy() {
 
   // 처음 열 때 아톰에 저장된 값이 있으면 그것으로 시작 (이전 단계에서 돌아왔을 때 유지)
   const [books, setBooks] = useState(() => jeongsiMake2?.books ?? {
-    KOR:  { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
-    ENG:  { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
+    KOREAN:  { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
+    ENGLISH:  { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
     MATH: { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
   })
 
@@ -874,16 +874,19 @@ const goNext = () => {
 
   const payload = {
     planType: 'JEONGSI',
-    useRoadmap: false,   // 등급 데이터가 정해질 때까지 false
+    useRoadmap: !!(jeongsiMake1?.roadMap && jeongsiMake1?.roadmapGoal),   // 1단계 로드맵 목표: 지금 등급과 목표 등급을 비율 근거로 쓴다
     subjects: codes.map(code => {
       const sub = interp?.subjects?.find(s => s.subject === code)
       const examDate = jeongsiMake1?.exam?.subjects?.find(s => s.subjectCode === code)?.examDate ?? null
+      const goal = jeongsiMake1?.roadMap ? jeongsiMake1?.roadmapGoal : null
       return {
         subject: code,
         daysLeft: daysLeftOf(examDate),
         items: (sub?.items ?? []).map(({ itemType, name, scopeText, progressText }) =>
           ({ itemType, name, scopeText, progressText })),
         laterNotes: sub?.laterNotes ?? [],
+        nowGrade: goal?.now?.[code] ?? null,
+        targetGrade: goal?.subjects?.[code] ?? null,
       }
     }),
   }
@@ -919,8 +922,10 @@ const goNext = () => {
     <>
       <JeongsiPlanerMakeStudyReview interp={interp} setInterp={setInterp} subList={subList} onBack={() => goView('main')}
         onNext={goNext} nextLoading={ratioLoading} />
-      {ratioLoading && <AiWaiting jeongsi title="과목별 시간 비율을 정하고 있어요" desc="정리본의 학습량과 목표를 보고 과목마다 쓸 시간을 나눠요"
-        steps={['과목별 학습량 살피기', '목표 등급과 약점 반영', '시간 비율 정하기']} estSec={20} />}
+      {ratioLoading && <AiWaiting jeongsi title="과목별 시간 비율을 정하고 있어요"
+        // 비율 AI에 실제로 넣는 것: 학습량 · 시험일까지 남은 날 · (로드맵 목표를 반영하면) 지금·목표 등급. 약점은 아직 넣지 않는다
+        desc={jeongsiMake1?.roadMap && jeongsiMake1?.roadmapGoal ? '정리본의 학습량, 시험일, 목표 등급을 보고 과목마다 쓸 시간을 나눠요' : '정리본의 학습량과 시험일을 보고 과목마다 쓸 시간을 나눠요'}
+        steps={['과목별 학습량 살피기', jeongsiMake1?.roadMap && jeongsiMake1?.roadmapGoal ? '지금 등급과 목표 등급 비교하기' : '시험일까지 남은 날 보기', '시간 비율 정하기']} estSec={20} />}
     </>
   );
   if (noSubjects) return null   // 돌려보내는 동안 아무것도 그리지 않는다 (meta가 없어 아래 화면이 깨지므로)

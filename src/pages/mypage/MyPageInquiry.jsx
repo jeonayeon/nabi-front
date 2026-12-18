@@ -115,7 +115,7 @@ function SuccessModal({ onClose }) {
 }
 
 /* 팝업: 새 문의 남기기 답변은 보통 하루 안에 알림으로 드려요 ✕ 문의 유형 문 */
-function PopupModal({ onClose, fileRef, category, setCategory, title, setTitle, content, setContent, cateErr, setCateErr, titleErr, setTitleErr, downFile, setDownFile, submit}) {
+function PopupModal({ onClose, fileRef, category, setCategory, title, setTitle, content, setContent, cateErr, setCateErr, titleErr, setTitleErr, downFile, setDownFile, submit, sending}) {
   return (
     <>
     <div className="cm-modal-back">
@@ -192,9 +192,12 @@ function PopupModal({ onClose, fileRef, category, setCategory, title, setTitle, 
                 </div>
               </div>
               <div className="cm-row" style={{ justifyContent: "flex-end" }}>
-                <button className="cm-btn" type="button" onClick={onClose}>취소</button>
+                {/* 보내는 중에는 취소도 잠금 - 닫혀도 요청은 이미 나가서 등록되니까 */}
+                <button className="cm-btn" type="button" onClick={onClose}
+                  disabled={sending}>취소</button>
                 <button className="cm-btn cm-primary" type="button"
-                  onClick={submit}>문의 보내기</button>
+                  onClick={submit} disabled={sending}>
+                    {sending ? '보내는 중...' : '문의 보내기'}</button>
               </div>
             </div>
           </div>
@@ -217,6 +220,13 @@ export default function MyPageInquiry() {
 
   const [cateErr, setCateErr] = useState(false);
   const [titleErr, setTitleErr] = useState(false);
+
+  // 문의 보내는 중인지 확인 - 여러번 들어가는 거 방지
+  // - sendingRef: 바로 바뀌는 값이라 아주 빠르게 두 번 눌러도 두 번째는 막힘 (state는 다음 화면 그릴 때 바뀌어서 그 사이에 또 들어올 수 있음)
+  // - sending: 버튼 잠그고 글자 바꾸는 화면용
+  const sendingRef = useRef(false);
+  const [sending, setSending] = useState(false);
+
 
   const [list, setList] = useState([]);
   const [page, setPage] = useState(1);
@@ -243,6 +253,8 @@ export default function MyPageInquiry() {
   }
 
   const submit = () => {
+    if(sendingRef.current) return; // 이미 보내는 중이면 아무것도 안함
+
     setCateErr(!category); // cateErr의 현재 값을 반대로 바꿈
     setTitleErr(!title.trim()); // 제목 앞뒤의 공백을 제거한 뒤 비어 있는지 확인
 
@@ -260,6 +272,10 @@ export default function MyPageInquiry() {
       formData.append("dfile", downFile);
     }
 
+    // 여기서부터 보내는 중
+    sendingRef.current = true;
+    setSending(true);
+
     kaxios(token, setToken).post("/mypage/inquiry/write", formData)
       .then(res => {
         setModal('SuccessModal');
@@ -271,6 +287,10 @@ export default function MyPageInquiry() {
         }
       }).catch(err => {
         console.log("등록 실패", err);
+      }).finally(() => {
+        // 성공이든 실패든 다시 보낼 수 있도록 풀어주기
+        sendingRef.current = false;
+        setSending(false);
       })
   }
 
@@ -414,7 +434,6 @@ export default function MyPageInquiry() {
       )}
       {modal === 'SuccessModal' && (
         <SuccessModal onClose={()=>{
-          setModal(null)
           setModal(null);
           setCategory('');
           setTitle('');
@@ -450,6 +469,7 @@ export default function MyPageInquiry() {
         downFile={downFile}
         setDownFile={setDownFile}
         submit={submit}
+        sending={sending}
           />
           )}
     </>

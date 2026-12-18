@@ -14,7 +14,7 @@ import MarkedText from '../../components/common/MarkedText';
  * 정답은 문제마다 [해설 보기]를 누른 뒤에 보여 준다(그 전에는 다시 풀 수 있게 숨긴다)
  */
 
-const SUBJECT_NAME = { KOR: '국어', ENG: '영어', MATH: '수학' };
+const SUBJECT_NAME = { KOREAN: '국어', ENGLISH: '영어', MATH: '수학' };
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
 function shortDate(iso) {
   if (!iso) return '';

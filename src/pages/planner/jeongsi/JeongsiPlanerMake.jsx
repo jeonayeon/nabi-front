@@ -4,6 +4,7 @@ import { kaxios } from '../../../config';
 import Modal from '../../../components/common/Modal';
 import { useAtom } from 'jotai/react';
 import { jeongsiMake1Atom, tokenAtom } from '../../../atoms';
+import RoadmapGoal from '../../../components/planner/RoadmapGoal';
 
 /**
  * 정시 플랜 만들기 1단계 · 기간·목표 시험 (8번)
@@ -15,11 +16,7 @@ import { jeongsiMake1Atom, tokenAtom } from '../../../atoms';
 /* ---------- 더미 데이터 ---------- */
 
 
-const BADGE_LIST = [
-  { badge: "국어 상위 14% → 상위 8%" },
-  { badge: "영어 상위 22% → 상위 15%" },
-  { badge: "수학 상위 18% → 상위 10%" },
-];
+// 로드맵 목표 배지(BADGE_LIST)는 RoadmapGoal이 실제 로드맵·성적으로 보여 준다
 // 약점 분석 배지 (목업 그대로. 팀원 데이터가 오면 연결)
 const WEAK_BADGE_LIST = [
   { badge: "국어 · 비문학 추론 1위 · 문학 갈래 비교 2위" },
@@ -38,8 +35,8 @@ const TODAY = getToday();
 const PLAN_NAME_MAX = 30;   // 플랜 이름 입력 길이 (DB plan.name은 200자)
 
 const subject_list = [
-  { code: "KOR",  background: "#d98fa8", chip: "국어" },
-  { code: "ENG",  background: "#a99bd6", chip: "영어" },
+  { code: "KOREAN",  background: "#d98fa8", chip: "국어" },
+  { code: "ENGLISH",  background: "#a99bd6", chip: "영어" },
   { code: "MATH", background: "#8aa3d9", chip: "수학" },
 ];
 
@@ -470,11 +467,8 @@ export default function JeongsiPlanerMake() {
             {' '}
             <b>입시 로드맵 목표 반영</b>
           </label>
-          <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", marginTop: "10px" }}>
-            {BADGE_LIST.map((it, i) => (
-              <span key={i} className="cm-badge">{it.badge}</span>
-            ))}
-          </div>
+          <RoadmapGoal apiBase="/jeongsiPlaner" enabled={form.roadMap} subjects={form.subjects}
+            value={form.roadmapGoal} onChange={v => setForm(p => ({ ...p, roadmapGoal: v }))} />
           <div style={{ marginTop: "14px", paddingTop: "14px", borderTop: "1px solid var(--line)" }}>
             <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}>
               <input type="checkbox" checked={form.weakness ?? false}

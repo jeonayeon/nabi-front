@@ -106,7 +106,6 @@ function ReportModal({ onClose }) {
               </label>
               <textarea className="cm-input" placeholder="예: ◇◇대 수능 최저는 3개 합 7인데 6으로 나와요" />
             </div>
-            <p className="cm-hint-box">신고한 답변과 그때 쓴 기준 성적이 함께 전송돼요 · 확인되면 알림으로 알려 드려요</p>
           </div>
         </div>
         <div className="cm-modal-foot">
@@ -526,7 +525,8 @@ const TableBlock = ({ tables }) => {
 };
 
   // 대화 말풍선 하나
-  const ChatMsg = ({m}) =>
+  // onReport: 오류 신고 버튼을 눌렀을 때 실행할 함수
+  const ChatMsg = ({m, onReport}) =>
     m.role === 'USER' ? (
       <div className="cs-bubble-me">{m.content}</div>
     ) : (
@@ -538,9 +538,20 @@ const TableBlock = ({ tables }) => {
           .map((line, j) => <AnswerLine key={j} line={line} />)}
         {/* 표가 있으면 표도 출력 */}
         {m.tables?.length > 0 && <TableBlock tables={m.tables} />}
+
+        {/* AI 답변 아래 오류 신고 버튼 */}
+        <div className="cm-row" style={{
+          justifyContent: "flex-end",
+          borderTop: "1px dashed var(--cm-line)",
+          paddingTop: "8px"
+        }}>
+          <button className='cm-ulink cm-tiny' type='button' onClick={onReport}>
+            ⚑ AI 오류 신고
+          </button>
         </div>                      
       </div>
-    )
+    </div>
+  );
 
 
 
@@ -929,20 +940,14 @@ export default function ConsultChat() {
 
                           {/* 마무리 인사 - 표를 다 본 다음에 */}
                           {ans.last && <p>{boldText(ans.last)}</p>}
-
-                          {/* 맨 아래 한 줄: 왼쪽 안내 문구, 오른쪽 오류 신고 */}
-                          <div className="cm-row" style={{ justifyContent: "space-between", borderTop: "1px dashed var(--cm-line)", paddingTop: "8px" }}>
-                            <span className="cm-tiny cm-muted">입결·수능최저는 AI 추정치예요 · 최신 모집요강을 꼭 확인해 주세요</span>
-                            <button className="cm-ulink cm-tiny" type="button"
-                            onClick={() => setModal('ReportModal')}>⚑ AI 오류 신고</button>
-                          </div>                         
+                      
                         </>
                       )}
                     </div>
                   </div>
 
                     {/* 이어지는 대화 - 전부, 대화 영역 안에서 스크롤 */}
-                    {messages.map((m, i) => <ChatMsg key={i} m={m} />)}       
+                    {messages.map((m, i) => <ChatMsg key={i} m={m} onReport={() => setModal('ReportModal')} />)}       
                     {/* 답 기다리는 동안 */}
                     {sending && (
                       <div className="cs-ai-row">

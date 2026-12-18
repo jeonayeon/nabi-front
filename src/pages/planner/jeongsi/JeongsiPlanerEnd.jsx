@@ -14,7 +14,7 @@ import { kaxios } from '../../../config';
  * 비율은 진행한 날까지의 할 일로 센다 (일찍 끝내면 오지 않은 날의 할 일은 빠진다)
  */
 
-const SUBJECT_COLOR = { KOR: "#d98fa8", ENG: "#a99bd6", MATH: "#8aa3d9" };
+const SUBJECT_COLOR = { KOREAN: "#d98fa8", ENGLISH: "#a99bd6", MATH: "#8aa3d9" };
 const DAY_KO = ['일', '월', '화', '수', '목', '금', '토'];
 // "2026-12-11" → "12월 11일(금)"
 const mdw = (s) => {

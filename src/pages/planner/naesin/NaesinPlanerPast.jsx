@@ -19,11 +19,11 @@ import { suggestKindName, suggestTagClass } from '../../../components/planner/su
 // 레벨테스트 학습 제안 배지 (주간 보기와 같게)
 const LEVEL_TEST_TAG_STYLE = { background: '#EFE8F8', color: '#7953A4', borderColor: '#D9C8ED', whiteSpace: 'nowrap' };
 const SUBJECT_INFO = {
-  KOR: { name: '국어', bg: '#d98fa8', text: '#b5577a' },
-  ENG: { name: '영어', bg: '#a99bd6', text: '#7a68b8' },
+  KOREAN: { name: '국어', bg: '#d98fa8', text: '#b5577a' },
+  ENGLISH: { name: '영어', bg: '#a99bd6', text: '#7a68b8' },
   MATH: { name: '수학', bg: '#8aa3d9', text: '#4f71b8' },
 };
-const SUBJECT_COLOR = { KOR: SUBJECT_INFO.KOR.bg, ENG: SUBJECT_INFO.ENG.bg, MATH: SUBJECT_INFO.MATH.bg };
+const SUBJECT_COLOR = { KOREAN: SUBJECT_INFO.KOREAN.bg, ENGLISH: SUBJECT_INFO.ENGLISH.bg, MATH: SUBJECT_INFO.MATH.bg };
 const DAY_NAMES = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 const fmtMin = (m) => {
   const h = Math.floor(m / 60);
