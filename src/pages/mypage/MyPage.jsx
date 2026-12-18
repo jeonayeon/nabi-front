@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router-dom';
 import MyPageSidebar from './MyPageSidebar';
-
+ 
 /**
  * 마이페이지 메인 — 사이드바 + 메뉴 화면을 끼워 넣는 틀
  * URL: /mypage (들어오면 /mypage/profile로 보냄)
