@@ -102,10 +102,6 @@ import AdminPointEarnRules from './pages/admin/points/AdminPointEarnRules';
 import AdminPointAdjust from './pages/admin/points/AdminPointAdjust';
 import AdminCertList from './pages/admin/certs/AdminCertList';
 import AdminCertDetail from './pages/admin/certs/AdminCertDetail';
-import AdminSettingPolicies from './pages/admin/settings/AdminSettingPolicies';
-import AdminSettingWrongNote from './pages/admin/settings/AdminSettingWrongNote';
-import AdminSettingJokbo from './pages/admin/settings/AdminSettingJokbo';
-import AdminSettingConsulting from './pages/admin/settings/AdminSettingConsulting';
 import AdminSettingLevelTest from './pages/admin/settings/AdminSettingLevelTest';
 import AdminSettingAiFunctions from './pages/admin/settings/AdminSettingAiFunctions';
 import AdminSchoolList from './pages/admin/school/AdminSchoolList';
@@ -138,6 +134,7 @@ import { useState, useEffect } from 'react'
 import { resisterServiceWorker, firebaseReqPermission } from '../src/firebaseconfig'
 import { fcmMessageAtom } from './atoms'
 import { useSetAtom } from 'jotai/react'
+import AdminSettingLimits from './pages/admin/settings/AdminSettingLimits';
 
 
 
@@ -288,12 +285,8 @@ export default function App() {
           <Route path="points/adjust" element={<AdminPointAdjust />} />
           <Route path="certs/list" element={<AdminCertList />} />
           <Route path="certs/detail" element={<AdminCertDetail />} />
-          <Route path="settings/policies" element={<AdminSettingPolicies />} />
-          <Route path="settings/wrongNote" element={<AdminSettingWrongNote />} />
-          <Route path="settings/jokbo" element={<AdminSettingJokbo />} />
-          <Route path="settings/consulting" element={<AdminSettingConsulting />} />
+          <Route path="settings/limits" element={<AdminSettingLimits />} />
           <Route path="settings/levelTest" element={<AdminSettingLevelTest />} />
-          <Route path="settings/aiFunctions" element={<AdminSettingAiFunctions />} />
           <Route path="school/list" element={<AdminSchoolList />} />
           <Route path="school/list/regist" element={<AdminSchoolRegist />} />
           <Route path="jokbo/list" element={<AdminJokboList />} />
