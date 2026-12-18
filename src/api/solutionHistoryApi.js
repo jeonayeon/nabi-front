@@ -31,7 +31,6 @@ export const getSolutionHistory = async (
         date,
         learningType,
         subjectCode,
-        planType,
         keyword,
         page = 0,
         size = 20
@@ -45,7 +44,6 @@ export const getSolutionHistory = async (
                 date,
                 learningType,
                 subjectCode,
-                planType,
                 keyword,
                 page,
                 size

@@ -1213,3 +1213,109 @@ font-size: 13px;
   outline: 2px solid var(--task-accent) !important;
   outline-offset: 3px;
 }
+
+/* ========================================
+   과목별 주간 학습 통계
+======================================== */
+
+/* 범례 */
+
+.tw-legend {
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+
+/* 선택한 요일 상세 정보 */
+
+.tw-day-detail {
+    flex-wrap: wrap;
+}
+
+
+/* 과목별 학습량 영역 */
+
+.tw-subject-detail {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    flex: 0 0 100%;
+    grid-column: 1 / -1;
+
+    width: 100%;
+    box-sizing: border-box;
+
+    gap: 12px;
+
+    margin-top: 12px;
+    padding-top: 16px;
+
+    border-top: 1px solid var(--line, #E8E5DF);
+}
+
+
+/* 개별 과목 */
+
+.tw-subject-item {
+    min-width: 0;
+    padding: 4px 8px;
+}
+
+
+/* 과목명 */
+
+.tw-subject-label {
+    display: flex;
+    align-items: center;
+
+    gap: 7px;
+
+    font-size: 13px;
+    color: var(--muted, #777);
+}
+
+
+/* 과목별 색상 표시 */
+
+.tw-subject-label i {
+    display: inline-block;
+
+    width: 10px;
+    height: 10px;
+
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+
+/* 과목별 문제 수 */
+
+.tw-subject-value {
+    margin-top: 6px;
+
+    font-size: 22px;
+    font-weight: 800;
+}
+
+
+/* 문제 단위 */
+
+.tw-subject-value span {
+    margin-left: 4px;
+
+    font-size: 12px;
+    font-weight: 500;
+
+    color: var(--muted, #777);
+}
+
+
+/* 미분류 문항 안내 */
+
+.tw-subject-other {
+    grid-column: 1 / -1;
+
+    font-size: 12px;
+    color: var(--muted, #777);
+}
+

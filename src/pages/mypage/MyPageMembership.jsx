@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 import {
@@ -505,92 +504,6 @@ function CreditCard({ membership }) {
 }
 
 // ========================================
-// 7. 이미지 · PDF 업로드 사용량 카드
-// ========================================
-function UploadUsageCard({ membership }) {
-  const complete =
-    membership.uploadUsageComplete === true &&
-    membership.usedUploadPages != null &&
-    membership.remainingUploadPages != null;
-
-  return (
-    <section className="cm-card cm-strong cm-stack cm-s12">
-      <div className="cm-between">
-        <div>
-          <b className="mpm-card-title">
-            이미지 · PDF 업로드
-          </b>
-
-          <p className="cm-small cm-muted">
-            이미지 1장과 PDF 1페이지를 각각 1페이지로
-            계산해요.
-          </p>
-        </div>
-
-        <span className="cm-badge cm-b-mute">
-          월 {formatNumber(membership.monthlyUploadLimit)}페이지
-        </span>
-      </div>
-
-      {complete ? (
-        <>
-          <div className="mpm-credit-amount">
-            <strong>
-              {formatNumber(membership.usedUploadPages)}
-            </strong>
-
-            <span className="cm-muted">
-              / {formatNumber(membership.monthlyUploadLimit)}
-              페이지 사용
-            </span>
-          </div>
-
-          <UsageProgress
-            used={membership.usedUploadPages}
-            total={membership.monthlyUploadLimit}
-            label="월 업로드 사용률"
-          />
-
-          <div className="cm-between cm-small">
-            <span className="cm-muted">
-              다음 갱신일{" "}
-              {formatDate(membership.creditPeriodEnd)}
-            </span>
-
-            <b>
-              남은 업로드{" "}
-              {formatNumber(membership.remainingUploadPages)}
-              페이지
-            </b>
-          </div>
-        </>
-      ) : (
-        <div className="mpm-usage-notice">
-          <b>사용량 확인 필요</b>
-
-          <p className="cm-small cm-muted">
-            전체 업로드 페이지 수를 아직 정확하게
-            확인할 수 없어요.
-          </p>
-
-          {membership.unknownUploadFileCount > 0 && (
-            <p className="cm-tiny cm-muted">
-              페이지 수 미확인 파일{" "}
-              {membership.unknownUploadFileCount}개
-            </p>
-          )}
-        </div>
-      )}
-
-      <p className="cm-tiny cm-muted">
-        직접 입력한 문제는 이미지·PDF 업로드 사용량에
-        포함되지 않아요.
-      </p>
-    </section>
-  );
-}
-
-// ========================================
 // 8. 서비스 이용 한도 카드
 // ========================================
 function ServiceLimitCard({ membership }) {
@@ -603,27 +516,15 @@ function ServiceLimitCard({ membership }) {
     },
     {
       title: "PDF 업로드",
-      value: `파일당 최대 ${formatNumber(
+      value: `1회 합산 최대 ${formatNumber(
         membership.pdfPageLimit
       )}페이지`,
     },
     {
-      title: "이미지 파일 크기",
+      title: "파일당 최대 크기",
       value: `파일당 최대 ${formatNumber(
         membership.imageSizeLimit
       )}MB`,
-    },
-    {
-      title: "AI 채점",
-      value: `1회 최대 ${formatNumber(
-        membership.gradingQuestionLimit
-      )}문제`,
-    },
-    {
-      title: "다시 풀기",
-      value: `문제당 최대 ${formatNumber(
-        membership.retryLimit
-      )}회`,
     },
   ];
 
@@ -1065,9 +966,6 @@ export default function MyPageMembership() {
 
             {/* AI 크레딧 */}
             <CreditCard membership={membership} />
-
-            {/* 월 업로드 사용량 */}
-            <UploadUsageCard membership={membership} />
 
             {/* 회원 등급별 이용 한도 */}
             <ServiceLimitCard membership={membership} />

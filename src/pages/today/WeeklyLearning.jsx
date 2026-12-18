@@ -19,7 +19,85 @@ const EMPTY_WEEKLY_DATA = DAY_LABELS.map(day => ({
   day,
   current: null,
   previous: 0,
+  korean: 0,
+  math: 0,
+  english: 0,
 }));
+
+
+// 과목별 그래프 색상
+
+const SUBJECTS = [
+  {
+    key: 'korean',
+    label: '국어',
+    color: '#E58168'
+  },
+  {
+    key: 'math',
+    label: '수학',
+    color: '#7195C9'
+  },
+  {
+    key: 'english',
+    label: '영어',
+    color: '#79AF96'
+  }
+];
+
+// 과목별 누적 막대 색상 계산
+
+function getSubjectBarBackground(item) {
+
+  const parts = SUBJECTS.map(subject => ({
+    color: subject.color,
+    count: Number(item[subject.key] ?? 0)
+  })).filter(part => part.count > 0);
+
+  const subjectTotal = parts.reduce(
+    (sum, part) => sum + part.count,
+    0
+  );
+
+  // 과목 정보가 누락된 기존 데이터 처리
+  const remaining = Math.max(
+    0,
+    Number(item.current ?? 0) - subjectTotal
+  );
+
+  if (remaining > 0) {
+    parts.push({
+      color: '#B9B9B5',
+      count: remaining
+    });
+  }
+
+  const total = subjectTotal + remaining;
+
+  if (total === 0) {
+    return 'transparent';
+  }
+
+  if (parts.length === 1) {
+    return parts[0].color;
+  }
+
+  let offset = 0;
+
+  const stops = parts.map(part => {
+
+    const start = offset / total * 100;
+
+    offset += part.count;
+
+    const end = offset / total * 100;
+
+    return `${part.color} ${start}% ${end}%`;
+
+  });
+
+  return `linear-gradient(to top, ${stops.join(', ')})`;
+}
 
 // ========================================
 // 2. 숫자 카운트업 Hook
@@ -178,8 +256,6 @@ const elapsedDays = todayIndex + 1;
 const summary = statistics?.summary;
 
 
-// 요일별 실제 학습 데이터
-
 const currentWeekData =
   Array.isArray(statistics?.weekly) &&
   statistics.weekly.length === 7
@@ -195,6 +271,14 @@ const currentWeekData =
           : Number(item.current ?? 0),
 
         previous: Number(item.previous ?? 0),
+
+        // 과목별 학습 문제 수
+
+        korean: Number(item.korean ?? 0),
+
+        math: Number(item.math ?? 0),
+
+        english: Number(item.english ?? 0),
 
       }))
 
@@ -262,27 +346,34 @@ const bestDays = maxCurrent > 0
   // 7. Y축 최대값 자동 계산
   // ========================================
 
-  const maxValue = Math.max(
-    ...currentWeekData.flatMap(item => [
-      item.current ?? 0,
-      item.previous
-    ]),
-    5
-  );
+  // 그래프 표시 최대 문항 수
+const MAX_CHART_VALUE = 150;
 
-  const axisStep = Math.max(
-    1,
-    Math.ceil(maxValue / 3)
-  );
+const maxValue = Math.max(
+  ...currentWeekData.flatMap(item => [
+    item.current ?? 0,
+    item.previous
+  ]),
+  5
+);
 
-  const chartMax = axisStep * 3;
+// Y축 간격 자동 계산 및 상한 적용
+const axisStep = Math.min(
+  MAX_CHART_VALUE / 3,
+  Math.max(
+    10,
+    Math.ceil(maxValue / 30) * 10
+  )
+);
 
-  const axisValues = [
-    chartMax,
-    axisStep * 2,
-    axisStep,
-    0,
-  ];
+const chartMax = axisStep * 3;
+
+const axisValues = [
+  chartMax,
+  axisStep * 2,
+  axisStep,
+  0,
+];
 
   // ========================================
   // 8. 숫자 카운트업
@@ -602,15 +693,34 @@ if (loading) {
 
         <div className="tw-legend">
 
-          <span>
-            <i className="tw-legend-current" />
-            이번 주
-          </span>
+          {SUBJECTS.map(subject => (
+
+            <span key={subject.key}>
+
+              <i style={{
+                background: subject.color
+              }} />
+
+              {subject.label}
+
+            </span>
+
+          ))}
 
           <span>
             <i className="tw-legend-previous" />
             지난주
           </span>
+
+          {currentWeekData.some(item =>
+            Number(item.current ?? 0) >
+            item.korean + item.math + item.english
+          ) && (
+            <span>
+              <i style={{ background: '#B9B9B5' }} />
+              미분류
+            </span>
+          )}
 
         </div>
 
@@ -704,11 +814,14 @@ if (loading) {
                     className="tw-bar tw-bar-previous"
                     style={{
                       height:
-                        `${item.previous / chartMax * 100}%`,
+                        `${Math.min(item.previous / chartMax * 100, 100)}%`,
                     }}
+                    title={`지난주 ${item.previous}문제${
+                      item.previous > chartMax ? ' · 표시 상한 초과' : ''
+                    }`}
                   />
 
-                  {/* 이번 주 막대 */}
+                  {/* 이번 주 과목별 누적 막대 */}
 
                   {item.current !== null && (
 
@@ -716,12 +829,25 @@ if (loading) {
                       className="tw-bar tw-bar-current"
                       style={{
                         height:
-                          `${item.current / chartMax * 100}%`,
+                          `${Math.min(item.current / chartMax * 100, 100)}%`,
+
+                        background:
+                          getSubjectBarBackground(item),
                       }}
+
+                      title={
+                        `국어 ${item.korean}문제 · ` +
+                        `수학 ${item.math}문제 · ` +
+                        `영어 ${item.english}문제`
+                      }
                     >
 
-                      <span className="tw-bar-value">
+                      <span
+                        className="tw-bar-value"
+                        style={{ whiteSpace: 'nowrap' }}
+                      >
                         {item.current}
+                        {item.current > chartMax ? ' ↑' : ''}
                       </span>
 
                     </div>
@@ -749,6 +875,19 @@ if (loading) {
         </div>
 
       </div>
+
+      {maxValue > chartMax && (
+      <div
+        className="cm-muted"
+        style={{
+          fontSize: '12px',
+          textAlign: 'right',
+          marginBottom: '12px'
+        }}
+      >
+        표시 상한 {chartMax}문제 · 초과 문항은 실제 수치로 표시
+      </div>
+    )}
 
       {/* 선택한 요일 상세 정보 */}
 
@@ -780,17 +919,78 @@ if (loading) {
 
         </div>
 
+
         {selectedDifference !== null && (
-        <div
-          className={
-            selectedDifference > 0
-              ? 'tw-detail-difference tw-positive'
-              : 'tw-detail-difference'
-          }
-        >
-          {formatDifference(selectedDifference)}문제
+
+          <div
+            className={
+              selectedDifference > 0
+                ? 'tw-detail-difference tw-positive'
+                : 'tw-detail-difference'
+            }
+          >
+            {formatDifference(selectedDifference)}문제
+          </div>
+
+        )}
+
+
+        {/* 과목별 학습량 */}
+
+        <div className="tw-subject-detail">
+
+          {SUBJECTS.map(subject => (
+
+            <div
+              className="tw-subject-item"
+              key={subject.key}
+            >
+
+              <div className="tw-subject-label">
+
+                <i style={{
+                  background: subject.color
+                }} />
+
+                {subject.label}
+
+              </div>
+
+              <div className="tw-subject-value">
+
+                {selectedData.current === null
+                  ? '—'
+                  : (selectedData[subject.key] ?? 0)
+                }
+
+                <span>문제</span>
+
+              </div>
+
+            </div>
+
+          ))}
+
+          {selectedData.current !== null &&
+            selectedData.current >
+              selectedData.korean +
+              selectedData.math +
+              selectedData.english && (
+
+            <div className="tw-subject-other">
+
+              미분류 과목 {
+                selectedData.current -
+                selectedData.korean -
+                selectedData.math -
+                selectedData.english
+              }문제
+
+            </div>
+
+          )}
+
         </div>
-      )}
 
       </div>
 

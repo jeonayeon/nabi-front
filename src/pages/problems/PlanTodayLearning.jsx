@@ -4,7 +4,6 @@ import { useAtomValue } from 'jotai';
 
 import { memberAtom } from '../../atoms';
 
-import PremiumLock from '../../components/common/PremiumLock';
 
 import {
   getTodayDate,
@@ -50,16 +49,6 @@ const LEVEL_TEST_TAG_STYLE = {
     borderColor: '#D9C8ED',
     whiteSpace: 'nowrap'
 };
-
-// ========================================
-// 개발 환경 전용 프리미엄 테스트 설정
-// 실제 구독 API 연동 이후 제거 예정
-// ========================================
-
-const DEV_PREMIUM_TEST =
-  import.meta.env.DEV &&
-  import.meta.env.VITE_DEV_PREMIUM_TEST === 'true';
-
 
 // ========================================
 // 2. D-Day 계산
@@ -145,10 +134,14 @@ function isProblemTask(item) {
   ).toUpperCase();
 
   const supportedSubject = [
-    'KOR', 'ENG', 'MATH'
+    'KOREAN',
+    'ENGLISH',
+    'KOR',
+    'ENG',
+    'MATH'
   ].includes(item.subject);
 
-  if (!supportedSubject) return false;
+if (!supportedSubject) return false;
 
   // 기존 문제풀이 분류 기준
   if (category) {
@@ -909,7 +902,7 @@ function PlanLearningContent({ kind }) {
 
 
 // ========================================
-// 13. 프리미엄 회원 접근 처리
+// 13. 로그인 회원 접근 처리
 // ========================================
 
 export default function PlanTodayLearning({ kind }) {
@@ -917,18 +910,6 @@ export default function PlanTodayLearning({ kind }) {
   const navigate = useNavigate();
 
   const member = useAtomValue(memberAtom);
-
-  const config = PLAN_CONFIG[kind];
-
-  // 실제 DB 값 확인 후 최종 확정
-  const membership = String(
-    member?.membership ?? ''
-  ).trim().toUpperCase();
-
-  const isPremium =
-  DEV_PREMIUM_TEST ||
-  membership === 'PREMIUM' ||
-  membership === 'PREMINUM';
 
   if (!member) {
 
@@ -947,42 +928,6 @@ export default function PlanTodayLearning({ kind }) {
         </button>
 
       </div>
-
-    );
-
-  }
-
-  // 무료 회원에게 실제 학습 API를 호출하지 않음
-  if (!isPremium) {
-
-    return (
-
-      <PremiumLock
-        locked={true}
-        title={config.title}
-      >
-
-        <div className="ptl-page">
-
-          <div className="cm-card ptl-lock-preview">
-            <h1>{config.title}</h1>
-          </div>
-
-          <div className="cm-card ptl-lock-preview">
-            진행 중인 플랜
-          </div>
-
-          <div className="cm-card ptl-lock-preview">
-            오늘의 할 일
-          </div>
-
-          <div className="cm-card ptl-lock-preview">
-            최근 3일간 못한 일
-          </div>
-
-        </div>
-
-      </PremiumLock>
 
     );
 

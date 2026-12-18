@@ -43,10 +43,14 @@ const STATUS_LIST = [
   { value: 'RESOLVED', label: '해결' },
 ];
 
+const PAGE_SIZE = 9;
+
 const SUBJECT_NAMES = {
   MATH: '수학',
   KOR: '국어',
   ENG: '영어',
+  KOREAN: '국어',
+  ENGLISH: '영어',
 };
 
 const SOURCE_NAMES = {
@@ -80,7 +84,7 @@ const STEPS_LIST = [
   {
     no: '3',
     title: '다시 풀고 해결하기',
-    desc: '정답과 해설을 바로 확인할 수 있고, 틀린 문제는 최대 3회까지 다시 풀 수 있어요.',
+    desc: '정답과 해설을 바로 확인할 수 있고, 틀린 문제는 횟수 제한 없이 다시 풀 수 있어요.',
   },
 ];
 
@@ -233,6 +237,8 @@ export default function WrongNote() {
     );  
 
   const [wrongNotes, setWrongNotes] = useState([]);
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
 
   const [summary, setSummary] = useState({
     totalCount: 0,
@@ -271,6 +277,7 @@ useEffect(() => {
         )
     ) {
 
+        setPage(0);
         setSubjectCode(
             incomingState.subjectCode
         );
@@ -290,6 +297,7 @@ useEffect(() => {
         )
     ) {
 
+        setPage(0);
         setStatus(
             incomingState.status
         );
@@ -356,12 +364,16 @@ useEffect(() => {
   useEffect(() => {
 
     const timer = setTimeout(() => {
-      setSearchKeyword(keyword.trim());
+      const nextKeyword = keyword.trim();
+      if (nextKeyword !== searchKeyword) {
+        setPage(0);
+        setSearchKeyword(nextKeyword);
+      }
     }, 350);
 
     return () => clearTimeout(timer);
 
-  }, [keyword]);
+  }, [keyword, searchKeyword]);
 
   // ========================================
   // 5-3. 오답노트 목록 조회
@@ -378,7 +390,7 @@ useEffect(() => {
 
       try {
 
-        const filters = {};
+        const filters = { page, size: PAGE_SIZE };
 
         if (searchKeyword) {
           filters.keyword = searchKeyword;
@@ -406,6 +418,9 @@ useEffect(() => {
         if (
           result?.success !== true
           || !Array.isArray(result.wrongNotes)
+          || !Number.isSafeInteger(result.page)
+          || !Number.isSafeInteger(result.totalPages)
+          || result.page < 0 || result.totalPages < 0
         ) {
           throw new Error(
             '오답노트 목록 데이터가 올바르지 않아요.'
@@ -413,6 +428,9 @@ useEffect(() => {
         }
 
         setWrongNotes(result.wrongNotes);
+        setTotalPages(result.totalPages);
+        // 마지막 페이지의 오답을 해결·필터링하면 서버가 유효한 페이지로 보정
+        if (result.page !== page) setPage(result.page);
 
         setSummary({
           totalCount: result.totalCount ?? 0,
@@ -454,6 +472,7 @@ useEffect(() => {
     subjectCode,
     status,
     reloadCount,
+    page,
   ]);
 
 // ========================================
@@ -501,6 +520,7 @@ const handleWrongNoteUpdated = () => {
   // ========================================
   const handleResetFilters = () => {
 
+    setPage(0);
     setKeyword('');
     setSearchKeyword('');
     setLearningType('ALL');
@@ -573,7 +593,7 @@ const handleWrongNoteUpdated = () => {
             {error
               ? '오답노트 조회 오류'
               : loading
-                ? '오답노트를 불러오는 중이에요.'
+                ? ''
                 : `미해결 ${summary.unresolvedCount} · 해결 ${summary.resolvedCount}`}
           </p>
         </div>
@@ -650,9 +670,10 @@ const handleWrongNoteUpdated = () => {
                         : ''
                     }`
                   }
-                  onClick={() =>
-                    setLearningType(item.value)
-                  }
+                  onClick={() => {
+                    setPage(0);
+                    setLearningType(item.value);
+                  }}
                   aria-pressed={
                     learningType === item.value
                   }
@@ -674,9 +695,10 @@ const handleWrongNoteUpdated = () => {
             <select
               className="cm-input"
               value={subjectCode}
-              onChange={(e) =>
-                setSubjectCode(e.target.value)
-              }
+              onChange={(e) => {
+                setPage(0);
+                setSubjectCode(e.target.value);
+              }}
             >
               {SUBJECT_LIST.map((item) => (
                 <option
@@ -686,23 +708,6 @@ const handleWrongNoteUpdated = () => {
                   {item.label}
                 </option>
               ))}
-            </select>
-
-            {/* 플랜: 추후 연동 */}
-            <span
-              className="cm-f-k"
-              style={{ marginLeft: '12px' }}
-            >
-              플랜
-            </span>
-
-            <select
-              className="cm-input"
-              value="ALL"
-              disabled
-              title="플랜 필터 연동 준비 중"
-            >
-              <option value="ALL">전체</option>
             </select>
 
             {/* 상태 */}
@@ -716,9 +721,10 @@ const handleWrongNoteUpdated = () => {
             <select
               className="cm-input"
               value={status}
-              onChange={(e) =>
-                setStatus(e.target.value)
-              }
+              onChange={(e) => {
+                setPage(0);
+                setStatus(e.target.value);
+              }}
             >
               {STATUS_LIST.map((item) => (
                 <option
@@ -761,26 +767,6 @@ const handleWrongNoteUpdated = () => {
             </span>
           </b>
         </div>
-
-        {/* 로딩 화면 */}
-        {loading && (
-          <div
-            className="cm-card"
-            role="status"
-            style={{
-              minHeight: '180px',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '12px',
-            }}
-          >
-            <b>오답노트를 불러오고 있어요.</b>
-
-            <progress style={{ width: '50%' }} />
-          </div>
-        )}
 
         {/* 오류 화면 */}
         {!loading && error && (
@@ -857,17 +843,13 @@ const handleWrongNoteUpdated = () => {
                 const retryCount =
                   note.retryCount ?? 0;
 
-                const maxRetryCount =
-                  note.maxRetryCount ?? 3;
-
                 const answerVisible =
                   note.answerVisible === true;
 
                 // 재풀이 가능 여부
                 const canRetry =
                   note.canRetry === true
-                  && note.resolved !== true
-                  && retryCount < maxRetryCount;
+                  && note.resolved !== true;
 
                 const sourceBadgeClass =
                   note.learningType === 'NAESIN'
@@ -970,20 +952,9 @@ const handleWrongNoteUpdated = () => {
                       </span>
 
                       <b>
-                        {retryCount} / {maxRetryCount}회
+                        {retryCount}회
                       </b>
                     </div>
-
-                    <progress
-                      value={
-                        Math.min(retryCount, maxRetryCount)
-                      }
-                      max={Math.max(1, maxRetryCount)}
-                      style={{
-                        width: '100%',
-                        margin: '6px 0 12px',
-                      }}
-                    />
 
                     {/* 카드 하단 버튼 */}
                     <div
@@ -1013,19 +984,15 @@ const handleWrongNoteUpdated = () => {
                         title={
                           note.resolved
                             ? '이미 해결된 문항이에요.'
-                            : retryCount >= maxRetryCount
-                              ? '재풀이 가능 횟수를 모두 사용했어요.'
-                              : canRetry
-                                ? '문제 다시 풀기'
-                                : '현재 재풀이할 수 없는 문항이에요.'
+                            : canRetry
+                              ? '문제 다시 풀기'
+                              : '현재 재풀이할 수 없는 문항이에요.'
                         }
                       >
 
                         {note.resolved
                           ? '해결 완료'
-                          : retryCount >= maxRetryCount
-                            ? '재풀이 완료'
-                            : '다시 풀기'}
+                          : '다시 풀기'}
 
                       </button>
 
@@ -1065,9 +1032,7 @@ const handleWrongNoteUpdated = () => {
 
                         {note.resolved
                           ? '다시 풀어서 해결한 문항이에요.'
-                          : retryCount >= maxRetryCount
-                            ? '재풀이 가능 횟수를 모두 사용했어요.'
-                            : '현재 재풀이할 수 없는 문항이에요.'}
+                          : '현재 재풀이할 수 없는 문항이에요.'}
 
                       </div>
                     )}
@@ -1076,6 +1041,81 @@ const handleWrongNoteUpdated = () => {
               })}
             </div>
           )}
+
+        {/* 족보 공통 페이징 UI */}
+        {/* 페이지 선택 */}
+        {!loading && !error && totalPages > 0 && (
+          <nav
+            aria-label="오답노트 페이지 이동"
+            className="cm-pager"
+          >
+
+            {/* 첫 페이지 */}
+            <button
+              type="button"
+              aria-label="첫 페이지"
+              title="첫 페이지"
+              disabled={page === 0}
+              onClick={() => setPage(0)}
+            >
+              «
+            </button>
+
+            {/* 이전 페이지 */}
+            <button
+              type="button"
+              aria-label="이전 페이지"
+              disabled={page === 0}
+              onClick={() => setPage(p => Math.max(0, p - 1))}
+            >
+              ‹
+            </button>
+
+            {/* 페이지 번호 최대 9개 */}
+            {Array.from(
+              { length: Math.min(9, totalPages) },
+              (_, i) =>
+                Math.max(
+                  0,
+                  Math.min(page - 4, totalPages - 9)
+                ) + i
+            ).map(p => (
+              <button
+                type="button"
+                key={p}
+                className={p === page ? 'cm-on' : ''}
+                aria-current={p === page ? 'page' : undefined}
+                onClick={() => setPage(p)}
+              >
+                {p + 1}
+              </button>
+            ))}
+
+            {/* 다음 페이지 */}
+            <button
+              type="button"
+              aria-label="다음 페이지"
+              disabled={page >= totalPages - 1}
+              onClick={() =>
+                setPage(p => Math.min(totalPages - 1, p + 1))
+              }
+            >
+              ›
+            </button>
+
+            {/* 마지막 페이지 */}
+            <button
+              type="button"
+              aria-label="마지막 페이지"
+              title="마지막 페이지"
+              disabled={page >= totalPages - 1}
+              onClick={() => setPage(totalPages - 1)}
+            >
+              »
+            </button>
+
+          </nav>
+        )}
       </div>
 
       {/* 이용 방법 팝업 */}

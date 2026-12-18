@@ -33,6 +33,22 @@ const NumInput = ({ value, max, onChange, width = '64px' }) => (
 
 const AREA_LIST = ['국어', '수학', '영어', '한국사', '통합사회', '통합과학', '제2외국어']; // 영역 고정 목록
 
+// 과목 이름 → 과목 코드 (DB subject 테이블: KOREAN, MATH, ENGLISH)
+// "수학Ⅰ", "확률과 통계", "문학"처럼 세부 과목 이름에 들어 있는 글자로 큰 과목을 정함
+// 국어·수학·영어가 아니면 null (통합사회, 물리학 등)
+const SUBJECT_KEYS = [
+  // 영어를 맨 먼저 봄 → "영어 독해와 작문"(작문), "영미 문학 읽기"(문학)가 국어로 잡히지 않게
+  { code: 'ENGLISH', keys: ['영어', '영미'] },
+  { code: 'MATH',    keys: ['수학', '대수', '미적분', '확률', '통계', '기하'] },
+  { code: 'KOREAN',  keys: ['국어', '문학', '독서', '화법', '작문', '언어', '매체', '고전'] },
+];
+
+const subjectCodeOf = (name) => {
+  const n = (name ?? '').replace(/\s/g, ''); // 띄어쓰기 지우기 → "확률과 통계"도 "확률과통계"로 비교
+  const hit = SUBJECT_KEYS.find((s) => s.keys.some((k) => n.includes(k))); // 글자가 하나라도 들어 있는 첫 과목
+  return hit ? hit.code : null;
+};
+
 // 표 빈 줄 하나
 const newRow = () => ({
   id: Date.now() + Math.random(),
@@ -708,6 +724,8 @@ export default function MyPageGradeReg() {
       schoolGrade,
       semester,
       subject: r.subject.trim(),
+      subject: r.subject.trim(),
+      subjectCode: subjectCodeOf(r.subject), // 과목 코드 - 백엔드가 이 코드로 과목 테이블과 연결      
       subjectType: r.subjectType || null,
       credit: toNum(r.credit),
       rawScore: etc ? null : toNum(r.rawScore),

@@ -205,6 +205,19 @@ export default function RecognitionReview({ kind = 'naesin' }) {
   const [grading, setGrading] = useState(false);
   const [gradingMessage, setGradingMessage] = useState('');
   const [gradingError, setGradingError] = useState('');
+
+  // 기존 채점 결과 존재 여부
+  const [gradingCheck, setGradingCheck] = useState({
+    submissionId: null,
+    status: 'CHECKING'
+  });
+
+  const gradingCheckStatus =
+    gradingCheck.submissionId === submissionId
+      ? gradingCheck.status
+      : 'CHECKING';
+
+  const isGraded = gradingCheckStatus === 'COMPLETED';
   // 문제풀이 크레딧 정책
   const [creditPolicy, setCreditPolicy] = useState(null);
 
@@ -244,6 +257,59 @@ export default function RecognitionReview({ kind = 'naesin' }) {
     paymentLockRef.current = null;
     return () => { scope.active = false; };
   }, [submissionId]);
+
+  // 이미 완료된 채점 결과 확인
+useEffect(() => {
+
+  if (!submissionId) return;
+
+  const controller = new AbortController();
+
+  setGradingCheck({
+    submissionId,
+    status: 'CHECKING'
+  });
+
+  const checkGradingResult = async () => {
+
+    try {
+
+      const result = await getGradingResult(
+        submissionId,
+        controller.signal
+      );
+
+      if (controller.signal.aborted) return;
+
+      setGradingCheck({
+        submissionId,
+        status:
+          result?.success === true
+          && result.status === 'SUCCESS'
+            ? 'COMPLETED'
+            : 'ERROR'
+      });
+
+    } catch (err) {
+
+      if (controller.signal.aborted) return;
+
+      setGradingCheck({
+        submissionId,
+        status: err.response?.status === 404
+          ? 'NOT_GRADED'
+          : 'ERROR'
+      });
+
+    }
+
+  };
+
+  checkGradingResult();
+
+  return () => controller.abort();
+
+}, [submissionId]);
   // ========================================
   // 2. 현재 선택된 문항
   // ========================================
@@ -253,8 +319,13 @@ export default function RecognitionReview({ kind = 'naesin' }) {
   );
   // 현재 선택한 문항
   const selectedQuestion =
-    actualQuestions[selectedIndex] || null;
-    // 현재 문항 수정 모드 여부
+  actualQuestions[selectedIndex] || null;
+
+  // 학생 답안 미작성 여부
+  const isAnswerBlank =
+    selectedQuestion != null
+    && String(selectedQuestion.studentAnswer ?? '').trim() === '';
+  // 현재 문항 수정 모드 여부
   const isEditing =
     selectedQuestion != null
     && editingQuestionId === selectedQuestion.questionId;
@@ -890,6 +961,21 @@ export default function RecognitionReview({ kind = 'naesin' }) {
   // 8. 최종 확인 및 채점 버튼
   // ========================================
   const handleGrading = async () => {
+
+    // 채점 완료 문항은 추가 차감 없이 결과 페이지 이동
+    if (isGraded) {
+      navigate(
+        problemUrl(kind, `/results/${submissionId}`)
+      );
+      return;
+    }
+
+    // 채점 완료 여부 조회 전에는 신규 채점 방지
+    if (gradingCheckStatus !== 'NOT_GRADED') {
+      return;
+    }
+
+    // 이하 기존 코드 유지
     if (gradingLock.current || !submissionId || isEditing || savingQuestion
         || hasRetryInProgress || confirming || actualQuestions.length === 0) {
       return;
@@ -1445,20 +1531,18 @@ export default function RecognitionReview({ kind = 'naesin' }) {
               <div
                 className="cm-col"
                 style={{
+                  flex: "1 1 380px",
                   background: "var(--info-bg)",
                   borderRadius: "12px",
                   minHeight: "280px",
                   minWidth: 0,
                   display: "flex",
-                  alignItems: isTextInput
-                    ? "flex-start"
-                    : "center",
-                  justifyContent: isTextInput
-                    ? "flex-start"
-                    : "center",
+                  flexDirection: "column",
+                  alignItems: "stretch",
+                  justifyContent: "flex-start",
                   color: "var(--muted)",
                   overflow: "hidden",
-                  padding: "12px"
+                  padding: "16px"
                 }}
               >
                 {/* 파일 로딩 중 */}
@@ -1579,7 +1663,7 @@ export default function RecognitionReview({ kind = 'naesin' }) {
               <div
                 className="cm-col"
                 style={{
-                  flex: 2,
+                  flex: "1.15 1 420px",
                   minWidth: 0
                 }}
               >
@@ -1712,7 +1796,8 @@ export default function RecognitionReview({ kind = 'naesin' }) {
                       <div
                         style={{
                           display: "flex",
-                          flexWrap: "wrap",
+                          flexDirection: "column",
+                          alignItems: "stretch",
                           gap: "8px",
                           margin: "8px 0 14px"
                         }}
@@ -1732,6 +1817,18 @@ export default function RecognitionReview({ kind = 'naesin' }) {
                                   : ''
                               }`
                             }
+                            style={{
+                              width: "100%",
+                              boxSizing: "border-box",
+                              display: "block",
+                              textAlign: "left",
+                              whiteSpace: "pre-wrap",
+                              overflowWrap: "anywhere",
+                              height: "auto",
+                              padding: "12px 14px",
+                              borderRadius: "12px",
+                              lineHeight: 1.6
+                            }}
                           >
                             {getChoiceLabel(choice.no)}
                             {' '}
@@ -1751,14 +1848,21 @@ export default function RecognitionReview({ kind = 'naesin' }) {
                       style={{
                         margin: "6px 0 0",
                         padding: "12px",
-                        background: "var(--info-bg)",
+                        background: isAnswerBlank
+                          ? "#FFF3F3"
+                          : "var(--info-bg)",
+                        border: isAnswerBlank
+                          ? "2px solid #D64545"
+                          : "1px solid transparent",
+                        color: isAnswerBlank
+                          ? "#D64545"
+                          : "var(--ink)",
+                        borderRadius: "12px",
                         whiteSpace: "pre-wrap",
                         minHeight: "42px"
                       }}
                     >
-                      {selectedQuestion.studentAnswer != null
-                        && selectedQuestion.studentAnswer !== ''
-                        ? (
+                      {!isAnswerBlank ? (
                           selectedQuestion.questionType === 'MULTIPLE_CHOICE'
                             ? getChoiceLabel(
                                 selectedQuestion.studentAnswer
@@ -1768,8 +1872,11 @@ export default function RecognitionReview({ kind = 'naesin' }) {
                               />
                         )
                         : (
-                          <span className="cm-muted">
-                            답안 없음
+                          <span style={{
+                            color: "#D64545",
+                            fontWeight: 600
+                          }}>
+                            ⚠ 답안 없음
                           </span>
                         )
                       }
@@ -1859,9 +1966,45 @@ export default function RecognitionReview({ kind = 'naesin' }) {
             }}
           >
 
-            <strong>채점 크레딧 안내</strong>
+            <strong>
+              {isGraded ? '채점 완료' : '채점 크레딧 안내'}
+            </strong>
 
-            {creditPolicy ? (
+            {isGraded ? (
+
+              <>
+                <div>
+                  이미 채점이 완료된 문제예요.
+                </div>
+
+                <div className="cm-muted">
+                  추가 크레딧 차감 없이 기존 결과를 확인할 수 있어요.
+                </div>
+
+                <div
+                  style={{
+                    fontSize: '18px',
+                    fontWeight: 700,
+                    marginTop: '8px'
+                  }}
+                >
+                  추가 비용: 0C
+                </div>
+              </>
+
+            ) : gradingCheckStatus === 'CHECKING' ? (
+
+              <p className="cm-muted">
+                기존 채점 결과를 확인하고 있어요.
+              </p>
+
+            ) : gradingCheckStatus === 'ERROR' ? (
+
+              <p className="cm-muted">
+                채점 상태를 확인하지 못했어요. 새로고침해 주세요.
+              </p>
+
+            ) : creditPolicy ? (
 
               <>
                 <div>
@@ -1936,15 +2079,23 @@ export default function RecognitionReview({ kind = 'naesin' }) {
               className="cm-btn cm-primary"
               onClick={handleGrading}
               disabled={
-                grading
+                gradingCheckStatus === 'CHECKING'
+                || gradingCheckStatus === 'ERROR'
+                || grading
                 || isEditing
                 || savingQuestion
                 || hasRetryInProgress
                 || confirming
               }
             >
-              {grading
-                ? 'AI 채점 중...'
+              {isGraded
+                ? '채점 결과 보기 →'
+                : gradingCheckStatus === 'CHECKING'
+                  ? '채점 상태 확인 중...'
+                  : gradingCheckStatus === 'ERROR'
+                    ? '채점 상태 확인 실패'
+                    : grading
+                      ? 'AI 채점 중...'
                 : confirming
                 ? '확인 처리 중...'
                 : isConfirmed && gradingError && !gradingMessage
