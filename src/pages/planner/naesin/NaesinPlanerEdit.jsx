@@ -26,8 +26,8 @@ import { editChanges } from '../../../components/planner/editChanges';
 // 레벨테스트 학습 제안 배지 (주간 보기와 같게)
 const LEVEL_TEST_TAG_STYLE = { background: '#EFE8F8', color: '#7953A4', borderColor: '#D9C8ED', whiteSpace: 'nowrap' };
 const SUBJECT_INFO = {
-  KOR: { name: '국어', bg: '#d98fa8', text: '#b5577a' },
-  ENG: { name: '영어', bg: '#a99bd6', text: '#7a68b8' },
+  KOREAN: { name: '국어', bg: '#d98fa8', text: '#b5577a' },
+  ENGLISH: { name: '영어', bg: '#a99bd6', text: '#7a68b8' },
   MATH: { name: '수학', bg: '#8aa3d9', text: '#4f71b8' },
 };
 const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'];   // 서버 요일 이름과 같게
@@ -58,7 +58,7 @@ const NO_EDITS = {
   suggests: [],   // [{ key, suggestId, subject, title, studyDate, estMinutes, memo }] 넣은 제안
   minutes: {},    // { studyId: 분 } 시간을 맞춘 할 일
   items: [],      // [{ key, itemId, subject, itemType, name, scopeText, edited }] 범위를 고친 교재 · 새 교재 (할 일은 adds에 itemKey로)
-  paces: {},      // { "KOR|READ": 배율 } 공부 속도
+  paces: {},      // { "KOREAN|READ": 배율 } 공부 속도
 };
 
 /* ---------- 날짜/시간 도우미 (주간 화면과 같은 것) ---------- */
@@ -504,7 +504,7 @@ export default function NaesinPlanerEdit() {
   const [loadError, setLoadError] = useState(false);
   const [suggestError, setSuggestError] = useState(false);
   const [baseDate, setBaseDate] = useState(new Date());      // 처음엔 오늘
-  const [subjectFilter, setSubjectFilter] = useState('ALL'); // 할 일 과목: ALL / KOR / ENG / MATH
+  const [subjectFilter, setSubjectFilter] = useState('ALL'); // 할 일 과목: ALL / KOREAN / ENGLISH / MATH
   const [sgFilter, setSgFilter] = useState('ALL');           // 학습 제안 과목
   const [edits, setEdits] = useState(held?.edits ?? NO_EDITS);   // 아직 저장하지 않은 수정
   const [selDate, setSelDate] = useState(null);              // 하루 보기·할 일 추가 팝업을 연 날짜

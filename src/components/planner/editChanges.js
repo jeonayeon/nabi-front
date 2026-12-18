@@ -3,7 +3,7 @@
  * 한 줄: { key, tag, title, where, drop }
  *   drop(edits): 그 수정 하나만 뺀 새 edits. null이면 하나만 뺄 수 없다 ([↶ 되돌리기]로만 취소)
  */
-const SUBJECT_NAMES = { KOR: '국어', ENG: '영어', MATH: '수학' };
+const SUBJECT_NAMES = { KOREAN: '국어', ENGLISH: '영어', MATH: '수학' };
 const PACE_NAMES = { PROBLEM: '문제 풀기', READ: '읽기·외우기' };   // SituationModal과 같게
 
 export function editChanges(edits, studyList, mdw, fmtMin) {

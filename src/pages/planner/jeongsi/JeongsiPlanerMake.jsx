@@ -35,8 +35,8 @@ const TODAY = getToday();
 const PLAN_NAME_MAX = 30;   // 플랜 이름 입력 길이 (DB plan.name은 200자)
 
 const subject_list = [
-  { code: "KOR",  background: "#d98fa8", chip: "국어" },
-  { code: "ENG",  background: "#a99bd6", chip: "영어" },
+  { code: "KOREAN",  background: "#d98fa8", chip: "국어" },
+  { code: "ENGLISH",  background: "#a99bd6", chip: "영어" },
   { code: "MATH", background: "#8aa3d9", chip: "수학" },
 ];
 

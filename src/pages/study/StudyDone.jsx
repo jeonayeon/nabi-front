@@ -23,7 +23,7 @@ function shortDate(iso) {
   const [y, m, d] = iso.split('-').map(Number);
   return `${m}/${d} (${WEEKDAY[new Date(y, m - 1, d).getDay()]})`;
 }
-const SUBJECT_NAME = { KOR: '국어', ENG: '영어', MATH: '수학' };
+const SUBJECT_NAME = { KOREAN: '국어', ENGLISH: '영어', MATH: '수학' };
 
 export default function StudyDone() {
   const navigate = useNavigate();

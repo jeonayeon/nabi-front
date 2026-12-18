@@ -12,8 +12,8 @@ import { SITUATION_LIST } from './situationEdits';
  */
 
 const SUBJECT_INFO = {
-  KOR: { name: '국어', bg: '#d98fa8', text: '#b5577a' },
-  ENG: { name: '영어', bg: '#a99bd6', text: '#7a68b8' },
+  KOREAN: { name: '국어', bg: '#d98fa8', text: '#b5577a' },
+  ENGLISH: { name: '영어', bg: '#a99bd6', text: '#7a68b8' },
   MATH: { name: '수학', bg: '#8aa3d9', text: '#4f71b8' },
 };
 const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];

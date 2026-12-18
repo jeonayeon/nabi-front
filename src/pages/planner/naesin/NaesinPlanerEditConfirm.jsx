@@ -14,8 +14,8 @@ import { kaxios } from '../../../config';
  */
 
 const SUBJECT_INFO = {
-  KOR: { name: '국어', bg: '#d98fa8' },
-  ENG: { name: '영어', bg: '#a99bd6' },
+  KOREAN: { name: '국어', bg: '#d98fa8' },
+  ENGLISH: { name: '영어', bg: '#a99bd6' },
   MATH: { name: '수학', bg: '#8aa3d9' },
 };
 const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'];
