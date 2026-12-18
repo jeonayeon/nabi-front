@@ -127,3 +127,33 @@ export const confirmRecognition = async (
 
     return response.data;
 };
+
+// ========================================
+// 7. 인식 문항별 크레딧 재결제
+// ========================================
+
+export const settleRecognitionPayment = async (jobId) => {
+
+    const response = await axiosInstance.post(
+        `/problems/recognition/jobs/${jobId}/payment`
+    );
+
+    return response.data;
+};
+
+
+// ========================================
+// 8. 미완료 인식 작업 조회
+// ========================================
+
+export const getOutstandingRecognition = async (signal) => {
+
+    const response = await axiosInstance.get(
+        "/problems/recognition/outstanding",
+        { signal }
+    );
+
+    return response.status === 204
+        ? null
+        : response.data;
+};

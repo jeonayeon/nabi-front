@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
 import AiWaiting from '../../components/common/AiWaiting';
 
+import LevelTestCreditNotice from "../../components/levelTest/LevelTestCreditNotice";
+
 import {
     getLevelTestHome,
     analyzeLevelTest,
@@ -1109,6 +1111,9 @@ export default function LevelTestHome() {
 
             </div>
 
+            <LevelTestCreditNotice
+              refreshKey={reloadKey}
+            />               
 
             {/* ========================================
                 12. 진행 중인 레벨테스트

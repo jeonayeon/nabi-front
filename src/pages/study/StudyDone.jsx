@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
+import { practiceWord } from '../../components/planner/suggestKind';
 
 /**
  * 오늘 학습 완료 (23번)
@@ -118,7 +119,7 @@ export default function StudyDone() {
           <div className="st-steps">
             <div className="st-step cm-done"><span>✓</span><b>개념 정리</b></div>
             <i className="cm-done"></i>
-            <div className="st-step cm-done"><span>✓</span><b>예제 풀기</b></div>
+            <div className="st-step cm-done"><span>✓</span><b>{practiceWord(data.title)} 풀기</b></div>
             <i className="cm-done"></i>
             <div className="st-step cm-done"><span>✓</span><b>틀린 문제 확인</b></div>
           </div>
@@ -146,7 +147,7 @@ export default function StudyDone() {
             </div>
             <div>
               <b>{firstCorrect} / {total}</b>
-              <span>예제 처음 풀기 정답</span>
+              <span>{practiceWord(data.title)} 처음 풀기 정답</span>
             </div>
             <div>
               <b>{wrongs.length}개</b>
@@ -157,7 +158,7 @@ export default function StudyDone() {
           {/* 오답노트 안내 (담는 기능은 다음 작업) */}
           <div className="stf-next">
             {wrongs.length === 0 ? (
-              <>예제를 모두 맞혀서 오답노트에 담을 문제가 없어요.</>
+              <>{practiceWord(data.title)}를 모두 맞혀서 오답노트에 담을 문제가 없어요.</>
             ) : (
               <>
                 <span className="dt-chip">오답노트</span>
@@ -177,7 +178,8 @@ export default function StudyDone() {
 
           <div style={{ display: "flex", gap: "8px", justifyContent: "center", marginTop: "18px" }}>
             <button className="cm-btn cm-btn-outline" onClick={() => navigate('/records/history')}>풀이 내역 보기</button>
-            <button className="cm-btn cm-primary" onClick={() => navigate(`${plannerBase}/week`)}>오늘의 할 일로 돌아가기</button>
+            {/* 오늘의 학습·주간·월간 어디서 들어왔든 오늘의 학습으로 돌아간다 */}
+            <button className="cm-btn cm-primary" onClick={() => navigate('/today')}>오늘의 학습으로 돌아가기</button>
           </div>
         </div>
       </div>

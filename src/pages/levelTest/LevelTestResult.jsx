@@ -432,6 +432,28 @@ export default function LevelTestResult() {
                 </div>
             </div>
 
+            {analysis && (
+
+              <div className="lt-credit-notice">
+
+                <div className="lt-credit-header">
+
+                  <b>AI 종합 학습 분석 완료</b>
+
+                  <span className="lt-credit-badge lt-credit-free">
+                    추가 차감 없음
+                  </span>
+
+                </div>
+
+                <div className="cm-muted">
+                  이미 완료된 AI 분석 결과와 학습 기록은
+                  추가 크레딧 차감 없이 확인할 수 있어요.
+                </div>
+
+              </div>
+
+            )}
 
             {/* 상단 통계 카드 */}
 

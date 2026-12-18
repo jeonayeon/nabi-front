@@ -5,7 +5,7 @@ import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
 import { guessHasProblem } from '../../../components/planner/taskAction';
-import { suggestKindName } from '../../../components/planner/suggestKind';
+import { suggestKindName, suggestTagClass } from '../../../components/planner/suggestKind';
 
 /**
  * 정시 주간 플랜 (2번)
@@ -208,7 +208,7 @@ function DayModal({ onClose, day, onToggle }) {
                 {' '}
                 {t.category === 'SUGGEST' && (
                   <span
-                      className={`pl-tag${t.originType === 'LEVEL_TEST' ? ' cm-lt' : ''}`}
+                      className={`pl-tag${suggestTagClass(t.originType)}`}
                       style={{
                           margin: "0",
                           ...(t.originType === 'LEVEL_TEST'
@@ -601,7 +601,7 @@ export default function JeongsiPlanerWeek() {
                             <span>· {fmtMin(x.estMinutes)}</span>
                             {x.category === 'SUGGEST' && (
                               <span
-                                  className={`pl-tag${x.originType === 'LEVEL_TEST' ? ' cm-lt' : ''}`}
+                                  className={`pl-tag${suggestTagClass(x.originType)}`}
                                   style={
                                       x.originType === 'LEVEL_TEST'
                                           ? LEVEL_TEST_TAG_STYLE

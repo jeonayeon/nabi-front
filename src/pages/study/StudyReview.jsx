@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
+import { practiceWord } from '../../components/planner/suggestKind';
 import MarkedText from '../../components/common/MarkedText';
 
 /**
@@ -160,7 +161,7 @@ export default function StudyReview() {
         <div className="st-steps">
           <div className="st-step cm-done"><span>✓</span><b>개념 정리</b></div>
           <i className="cm-done"></i>
-          <div className="st-step cm-done"><span>✓</span><b>예제 풀기</b></div>
+          <div className="st-step cm-done"><span>✓</span><b>{practiceWord(data.title)} 풀기</b></div>
           <i className="cm-done"></i>
           <div className="st-step cm-cur"><span>3</span><b>틀린 문제 확인</b></div>
         </div>
@@ -169,7 +170,7 @@ export default function StudyReview() {
         <div className="cm-card st-qcard">
           <div className="cm-flex-between">
             <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
-              <span className="dt-chip">예제 {p.no}</span>
+              <span className="dt-chip">{practiceWord(data.title)} {p.no}</span>
               <span className="dt-chip cm-line">{data.area}</span>
             </div>
           </div>

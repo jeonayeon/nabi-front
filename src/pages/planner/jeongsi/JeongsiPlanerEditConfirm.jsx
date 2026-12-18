@@ -8,7 +8,7 @@ import { kaxios } from '../../../config';
  * 정시 수정 내용 확인 (15번)
  * URL: /jeongsiPlaner/modify/confirm
  * 정의서: 준수_통합 플래너_v16 탭
- * 플랜 구조(시간 · 쉬는 날 · 비율)를 고쳤을 때만 거친다. 고친 값은 jeongsiEditAtom으로 받는다
+ * 공부 시간·쉬는 날을 고쳤을 때만 거친다. 고친 값은 jeongsiEditAtom으로 받는다
  *   POST /jeongsiPlaner/modify/structure/preview  바뀌는 내용 (저장하지 않는다)
  *   POST /jeongsiPlaner/modify/structure          [확정하기]
  */
@@ -47,9 +47,6 @@ const changesOf = (base, next) => {
   const has = (list2, r) => list2.some((x) => x.start === r.start && x.end === r.end);
   next.offRanges.filter((r) => !has(base.offRanges, r)).forEach((r) => list.push({ name: rangeText(r), from: '공부하는 날', to: '쉬는 날' }));
   base.offRanges.filter((r) => !has(next.offRanges, r)).forEach((r) => list.push({ name: rangeText(r), from: '쉬는 날', to: '공부하는 날' }));
-  Object.keys(next.ratio).forEach((c) => {
-    if (base.ratio[c] !== next.ratio[c]) list.push({ name: `${SUBJECT_INFO[c]?.name ?? c} 비율`, from: `${base.ratio[c]}%`, to: `${next.ratio[c]}%` });
-  });
   return list;
 };
 
@@ -114,8 +111,8 @@ export default function JeongsiPlanerEditConfirm() {
 
   const STAT_BOX_LIST = [
     { number: result ? `${result.days}일` : '–', desc: '할 일이 바뀌는 날' },
-    { number: result ? `+${result.added}` : '–', desc: '새로 들어가는 할 일' },
-    { number: result ? `−${result.removed}` : '–', desc: '빠지는 할 일' },
+    { number: result ? (result.added ? `+${result.added}` : '0') : '–', desc: '새로 들어가는 할 일' },   // 0은 부호 없이
+    { number: result ? (result.removed ? `−${result.removed}` : '0') : '–', desc: '빠지는 할 일' },
     { number: result ? `${result.moved}` : '–', desc: '날짜가 옮겨지는 할 일' },
   ];
   const changes = changesOf(held.base, held.structure);
@@ -150,7 +147,7 @@ export default function JeongsiPlanerEditConfirm() {
           <div className="cm-card">
             <div className="pl-imp-h">
               <span className="cm-n">1</span>
-              <b>플랜 구조를 이렇게 고쳤어요</b>
+              <b>공부 시간·쉬는 날을 이렇게 고쳤어요</b>
             </div>
             {changes.map((c) => (
               <div key={c.name} style={{ padding: "4px 0" }}>
@@ -158,7 +155,7 @@ export default function JeongsiPlanerEditConfirm() {
                 <span className="cm-muted">{c.from} →</span> {c.to}
               </div>
             ))}
-            {held.todoCount > 0 && <div className="cm-muted" style={{ fontSize: "12.5px", marginTop: "6px" }}>할 일 · 학습 제안 탭에서 고친 {held.todoCount}개도 함께 적용돼요.</div>}
+            {held.todoCount > 0 && <div className="cm-muted" style={{ fontSize: "12.5px", marginTop: "6px" }}>할 일 · 학습 제안에서 고친 {held.todoCount}개도 함께 적용돼요.</div>}
           </div>
           <div className="cm-card">
             <div className="pl-imp-h">
@@ -183,9 +180,9 @@ export default function JeongsiPlanerEditConfirm() {
               ))}
             </div>
             {!result && !error && <div className="cm-muted" style={{ marginTop: "10px", fontSize: "13px" }}>바뀌는 내용을 계산하고 있어요…</div>}
-            {result?.resized > 0 && <div style={{ marginTop: "10px", fontSize: "13px" }}>비율에 맞춰 예상 시간이 바뀌는 할 일이 <b>{result.resized}개</b> 있어요.</div>}
-            {result && result.moved === 0 && result.resized === 0 && (
-              <div className="cm-muted" style={{ marginTop: "10px", fontSize: "13px" }}>날짜나 시간이 바뀌는 할 일은 없어요. 남는 시간은 플랜에서 할 일과 학습 제안을 넣어 채울 수 있어요.</div>
+            {result?.resized > 0 && <div style={{ marginTop: "10px", fontSize: "13px" }}>예상 시간이 바뀌는 할 일이 <b>{result.resized}개</b> 있어요.</div>}
+            {result && result.moved === 0 && (
+              <div className="cm-muted" style={{ marginTop: "10px", fontSize: "13px" }}>날짜가 바뀌는 할 일은 없어요. 남는 시간은 플랜에서 할 일과 학습 제안을 넣어 채울 수 있어요.</div>
             )}
             {moves.length > 0 && (
               <>

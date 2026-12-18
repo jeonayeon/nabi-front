@@ -4,7 +4,7 @@ import Modal from '../../../components/common/Modal';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
-import { suggestKindName } from '../../../components/planner/suggestKind';
+import { suggestKindName, suggestTagClass } from '../../../components/planner/suggestKind';
 
 /**
  * 정시 월간 플랜 (3번)
@@ -184,7 +184,7 @@ function DayModal({ onClose, day, onToggle }) {
                 <span className={`pl-check${t.checked ? ' cm-on' : ''}`} role="checkbox" aria-checked={t.checked}
                   onClick={(e) => { e.stopPropagation(); onToggle(t); }}>{t.checked ? '✓' : ''}</span>
                 {' '}
-                {t.category === 'SUGGEST' && <span className={`pl-tag${t.originType === 'LEVEL_TEST' ? ' cm-lt' : ''}`} style={{ margin: "0", ...(t.originType === 'LEVEL_TEST' ? LEVEL_TEST_TAG_STYLE : {}) }}>{suggestKindName(t.originType)}</span>}
+                {t.category === 'SUGGEST' && <span className={`pl-tag${suggestTagClass(t.originType)}`} style={{ margin: "0", ...(t.originType === 'LEVEL_TEST' ? LEVEL_TEST_TAG_STYLE : {}) }}>{suggestKindName(t.originType)}</span>}
                 {' '}
                 <span style={{ flex: 1, ...(t.checked ? { textDecoration: "line-through", color: "var(--muted)" } : {}) }}>
                   <span style={{ color: info.text, fontWeight: 650 }}>{info.name}</span>

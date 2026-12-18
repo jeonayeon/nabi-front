@@ -231,3 +231,24 @@ export const getLevelTestPlanRecommendations = async (planType) => {
 
     return response.data;
 };
+
+// ========================================
+// 레벨테스트 AI 분석 예상 크레딧 조회
+// ========================================
+export const getLevelTestAnalysisCredit = async (
+    sessionId = null,
+    signal
+) => {
+
+    const response = await axiosInstance.get(
+        "/level-test/analysis-credit",
+        {
+            params: sessionId != null
+                ? { sessionId }
+                : {},
+            signal
+        }
+    );
+
+    return response.data;
+};

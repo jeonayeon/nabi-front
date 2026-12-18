@@ -9,13 +9,15 @@ import RecognitionRetryPanel from '../../components/common/RecognitionRetryPanel
 import RecognitionConfirmModal from '../../components/common/RecognitionConfirmModal';
 import { requestGrading, getGradingResult } from '../../api/gradingApi';
 import AiWaiting from '../../components/common/AiWaiting';
+import { getProblemCreditPolicy } from '../../api/problemCreditApi';
 import {
   getRecognitionStatus,
   getRecognitionResult,
   getOriginalFile,
   updateQuestion,
   retryQuestion,
-  confirmRecognition
+  confirmRecognition,
+  settleRecognitionPayment
 } from '../../api/recognitionApi';
 
 /* ---------- AI 예상 소요시간 ---------- */
@@ -203,6 +205,26 @@ export default function RecognitionReview({ kind = 'naesin' }) {
   const [grading, setGrading] = useState(false);
   const [gradingMessage, setGradingMessage] = useState('');
   const [gradingError, setGradingError] = useState('');
+  // 문제풀이 크레딧 정책
+  const [creditPolicy, setCreditPolicy] = useState(null);
+
+  // 크레딧 정보 조회 오류
+  const [creditError, setCreditError] = useState('');
+
+  // 추가 결제 대기 정보
+  const [paymentInfo, setPaymentInfo] = useState(null);
+
+  // 추가 결제 진행 상태
+  const [paying, setPaying] = useState(false);
+
+  // 추가 결제 오류
+  const [paymentError, setPaymentError] = useState('');
+
+  // 추가 결제 후 인식 상태 다시 조회
+  const [recognitionReload, setRecognitionReload] = useState(0);
+
+  // 중복 결제 요청 방지
+  const paymentLockRef = useRef(null);
 
   // AI 채점 최초 시작 시간
   const gradingStartedAtRef = useRef(null);
@@ -215,6 +237,11 @@ export default function RecognitionReview({ kind = 'naesin' }) {
     setGrading(false);
     setGradingMessage('');
     setGradingError('');
+    setCreditPolicy(null);
+    setCreditError('');
+    setPaying(false);
+    setPaymentError('');
+    paymentLockRef.current = null;
     return () => { scope.active = false; };
   }, [submissionId]);
   // ========================================
@@ -255,19 +282,42 @@ export default function RecognitionReview({ kind = 'naesin' }) {
   );
   // 전체 실제 문항 수
   const questionCount = actualQuestions.length;
+  // 예상 채점 필요 크레딧
+  const requiredGradingCredits =
+    creditPolicy && questionCount > 0
+      ? creditPolicy.gradingBaseCredits
+        + questionCount * creditPolicy.gradingQuestionCredits
+      : null;
+
+  // 부족한 채점 크레딧
+  const insufficientGradingCredits =
+    creditPolicy && requiredGradingCredits !== null
+      ? Math.max(
+          0,
+          requiredGradingCredits - creditPolicy.remainingCredits
+        )
+      : 0;
+
+  // 인식 문항별 추가 결제 필요 크레딧 (이미 차감된 기본 비용 제외)
+  const pendingQuestionCount = paymentInfo?.questionCount;
+  const requiredRecognitionCredits =
+    creditPolicy && Number.isInteger(pendingQuestionCount)
+      && pendingQuestionCount >= 0
+      ? pendingQuestionCount * creditPolicy.recognitionQuestionCredits
+      : null;
+
+  // 추가 결제 시 부족한 크레딧
+  const insufficientRecognitionCredits =
+    creditPolicy && requiredRecognitionCredits !== null
+      ? Math.max(0, requiredRecognitionCredits - creditPolicy.remainingCredits)
+      : 0;
+
   // 확인 필요 문항 목록
   const reviewQuestions = actualQuestions.filter(
-    question =>
-      question.needsReview === true
-      && question.reviewedAt == null
+    question => question.needsReview === true && question.reviewedAt == null
   );
-  // 확인 필요 문항 수
   const reviewCount = reviewQuestions.length;
-  // 현재 문항의 객관식 보기
-  const choices = parseJson(
-    selectedQuestion?.choices,
-    []
-  );
+  const choices = parseJson(selectedQuestion?.choices, []);
 
   // 문제 입력 유형
   const inputType = recognitionResult?.inputType ?? null;
@@ -290,23 +340,59 @@ export default function RecognitionReview({ kind = 'naesin' }) {
         question.questionId === selectedQuestion.parentQuestionId
       )
     : null;
+
+  // ========================================
+  // 크레딧 정책 및 현재 잔액 조회
+  // ========================================
+  useEffect(() => {
+    if (loading || !['SUCCESS', 'NOT_REQUIRED', 'PAYMENT_PENDING'].includes(status)) {
+      return;
+    }
+
+    const controller = new AbortController();
+    setCreditPolicy(null);
+    setCreditError('');
+
+    const loadCreditPolicy = async () => {
+      try {
+        const result = await getProblemCreditPolicy(controller.signal);
+        if (!controller.signal.aborted) {
+          setCreditPolicy(result);
+        }
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setCreditPolicy(null);
+        setCreditError('크레딧 정보를 불러오지 못했어요.');
+      }
+    };
+
+    loadCreditPolicy();
+    return () => controller.abort();
+  }, [submissionId, status, loading, recognitionReload]);
+
   // ========================================
   // 3. 인식 상태 및 결과 조회
   // ========================================
   useEffect(() => {
     setRetryingQuestionId(null);
-    setRetryError('');  
+    setRetryError('');
     setConfirmResult(null);
     setConfirming(false);
     const controller = new AbortController();
     let timerId;
     let cancelled = false;
+
+    // 자동 추가 결제 완료 여부 확인 횟수
+    let paymentPendingChecks = 0;
     // 페이지 변경 시 기존 데이터 초기화
     setLoading(true);
     setError('');
     setStatus('PENDING');
     setQuestions([]);
     setRecognitionResult(null);
+    setPaymentInfo(null);
+    setCreditPolicy(null);
+    setCreditError('');
     setSelectedIndex(0);
     setEditingQuestionId(null);
     setSaveMessage('');
@@ -337,6 +423,30 @@ export default function RecognitionReview({ kind = 'naesin' }) {
             fetchRecognition,
             2000
           );
+          return;
+        }
+        // 인식 완료 후 추가 결제 대기 상태
+        if (statusResult.status === 'PAYMENT_PENDING') {
+
+          // 자동 결제가 동시에 처리되고 있을 수 있으므로
+          // 짧게 두 번 더 상태 확인
+          if (paymentPendingChecks < 2) {
+
+            paymentPendingChecks++;
+
+            timerId = setTimeout(
+              fetchRecognition,
+              1000
+            );
+
+            return;
+          }
+
+          // 실제 추가 결제 대기 상태 표시
+          setPaymentInfo(statusResult);
+
+          setLoading(false);
+
           return;
         }
         // 3-3. 인식 실패
@@ -405,7 +515,7 @@ export default function RecognitionReview({ kind = 'naesin' }) {
       clearTimeout(timerId);
       controller.abort();
     };
-  }, [submissionId]);
+  }, [submissionId, recognitionReload]);
   // ========================================
   // 4. 원본 파일 조회
   // ========================================
@@ -673,8 +783,8 @@ export default function RecognitionReview({ kind = 'naesin' }) {
   // 7. 이전 페이지 이동
   // ========================================
   const handleBack = () => {
-    if (gradingLock.current) return;
-    const studyId = recognitionResult?.studyId;
+    if (gradingLock.current || paymentLockRef.current) return;
+    const studyId = recognitionResult?.studyId ?? paymentInfo?.studyId;
     // 학습 플랜에서 이동한 경우
     if (kind !== 'general' && studyId != null) {
       navigate(`/problems/${kind}/upload/${studyId}`);
@@ -687,6 +797,95 @@ export default function RecognitionReview({ kind = 'naesin' }) {
     // 학습 ID를 아직 조회하지 못한 경우
     navigate(-1);
   };
+  // ========================================
+  // 추가 결제 및 결제 상태 재조회
+  // ========================================
+  const refreshRecognitionPayment = () => {
+    if (paymentLockRef.current || !submissionId) return;
+    setPaymentError('');
+    setCreditPolicy(null);
+    setLoading(true);
+    setRecognitionReload(prev => prev + 1);
+  };
+
+  const handleRecognitionPayment = async () => {
+    if (paymentLockRef.current || status !== 'PAYMENT_PENDING'
+        || paymentInfo?.jobId == null || requiredRecognitionCredits === null
+        || insufficientRecognitionCredits > 0) {
+      return;
+    }
+
+    const scope = gradingScope.current;
+    const active = () => scope?.active === true;
+    const lock = {};
+    paymentLockRef.current = lock;
+    setPaying(true);
+    setPaymentError('');
+
+    try {
+      // 먼저 기존 작업 상태를 확인해 중복 결제 요청을 피함
+      const latestStatus = await getRecognitionStatus(submissionId);
+      if (!active()) return;
+
+      if (latestStatus.status !== 'PAYMENT_PENDING') {
+        setCreditPolicy(null);
+        setLoading(true);
+        setRecognitionReload(prev => prev + 1);
+        return;
+      }
+
+      if (latestStatus.jobId !== paymentInfo.jobId
+          || latestStatus.questionCount !== pendingQuestionCount) {
+        setCreditPolicy(null);
+        setLoading(true);
+        setRecognitionReload(prev => prev + 1);
+        return;
+      }
+
+      // 최신 잔액과 정책으로 추가 차감 금액을 다시 검증
+      const latestPolicy = await getProblemCreditPolicy();
+      if (!active()) return;
+      setCreditPolicy(latestPolicy);
+      setCreditError('');
+
+      const latestRequired =
+        pendingQuestionCount * latestPolicy.recognitionQuestionCredits;
+
+      if (latestPolicy.remainingCredits < latestRequired) {
+        setPaymentError(
+          `AI 크레딧이 부족해요. 보유 크레딧: ${latestPolicy.remainingCredits}C, 필요 크레딧: ${latestRequired}C`
+        );
+        return;
+      }
+
+      // 표시된 금액과 실제 정책이 달라진 경우 다시 확인 후 결제
+      if (latestRequired !== requiredRecognitionCredits) {
+        setPaymentError('크레딧 정책이 변경되었어요. 변경된 금액을 확인해 주세요.');
+        return;
+      }
+
+      // 저장된 인식 결과에 대한 추가 결제만 요청 (AI 재호출하지 않음)
+      await settleRecognitionPayment(paymentInfo.jobId);
+      if (!active()) return;
+
+      setCreditPolicy(null);
+      setLoading(true);
+      setRecognitionReload(prev => prev + 1);
+    } catch (err) {
+      if (!active()) return;
+      const message = err.response?.data?.message || err.message;
+      setPaymentError(
+        (message || '추가 결제 요청에 실패했어요.') +
+        ' 결제 상태 확인 버튼으로 처리 결과를 확인해 주세요.'
+      );
+      // 결제 응답이 유실되었을 수 있으므로 재결제 전에 상태를 재조회
+      setCreditPolicy(null);
+    } finally {
+      if (paymentLockRef.current === lock) paymentLockRef.current = null;
+      if (active()) setPaying(false);
+    }
+  };
+
   // ========================================
   // 8. 최종 확인 및 채점 버튼
   // ========================================
@@ -732,6 +931,34 @@ export default function RecognitionReview({ kind = 'naesin' }) {
       if (!active()) return;
       // 응답 유실 또는 새로고침 이후에도 동일 요청 식별값 유지
       let requestKey = sessionStorage.getItem(storageKey);
+
+      // 신규 채점 요청인 경우 최신 크레딧 정보 확인
+      if (!requestKey) {
+
+        const latestPolicy = await getProblemCreditPolicy();
+
+        if (!active()) return;
+
+        setCreditPolicy(latestPolicy);
+        setCreditError('');
+
+        const requiredCredits =
+          latestPolicy.gradingBaseCredits
+            + questionCount * latestPolicy.gradingQuestionCredits;
+
+        if (latestPolicy.remainingCredits < requiredCredits) {
+
+          setGradingError(
+            `AI 크레딧이 부족해요. 보유 크레딧: ${
+              latestPolicy.remainingCredits
+            }C, 필요 크레딧: ${requiredCredits}C`
+          );
+
+          setGradingMessage('');
+
+          return;
+        }
+      }
       if (!requestKey) {
         requestKey = globalThis.crypto?.randomUUID?.()
           ?? Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)),
@@ -916,9 +1143,97 @@ export default function RecognitionReview({ kind = 'naesin' }) {
         </div>
       )}
       {/* ========================================
+          인식 완료 후 문항별 추가 결제 대기
+      ======================================== */}
+      {!loading && !error && status === 'PAYMENT_PENDING' && (
+        <div
+          className="cm-card"
+          style={{ padding: '24px', lineHeight: 1.8 }}
+        >
+          <h3>인식이 완료되었어요.</h3>
+          <p className="cm-muted">
+            추가 크레딧을 결제하면 저장된 인식 결과를 확인할 수 있어요.
+            인식 기본 비용은 다시 차감되지 않아요.
+          </p>
+
+          {Number.isInteger(pendingQuestionCount) && (
+            <div>인식된 문항: {pendingQuestionCount}문항</div>
+          )}
+
+          {creditPolicy && requiredRecognitionCredits !== null ? (
+            <>
+              <div>
+                보유 AI 크레딧: {creditPolicy.remainingCredits.toLocaleString()}C
+              </div>
+              <div>
+                {pendingQuestionCount}문항 × {creditPolicy.recognitionQuestionCredits}C
+              </div>
+              <div style={{ fontSize: '18px', fontWeight: 700, marginTop: '8px' }}>
+                추가 결제 비용: {requiredRecognitionCredits.toLocaleString()}C
+              </div>
+              {insufficientRecognitionCredits > 0 && (
+                <p style={{ color: '#D64545' }}>
+                  {insufficientRecognitionCredits.toLocaleString()}C가 더 필요해요.
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="cm-muted">
+              {creditError || (paymentError
+                ? '결제 상태를 다시 확인해 주세요.'
+                : !Number.isInteger(pendingQuestionCount)
+                  ? '문항 수를 확인하지 못했어요. 결제 상태를 다시 확인해 주세요.'
+                  : '크레딧 정보를 불러오는 중이에요.')}
+            </p>
+          )}
+
+          {paymentError && (
+            <p role="alert" style={{ color: '#D64545' }}>{paymentError}</p>
+          )}
+
+          <div style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            flexWrap: 'wrap',
+            gap: '10px',
+            marginTop: '16px'
+          }}>
+            <button
+              className="cm-btn cm-btn-outline"
+              onClick={handleBack}
+              disabled={paying}
+            >
+              이전
+            </button>
+            <button
+              className="cm-btn cm-btn-outline"
+              onClick={refreshRecognitionPayment}
+              disabled={paying}
+            >
+              결제 상태 확인
+            </button>
+            <button
+              className="cm-btn cm-primary"
+              onClick={handleRecognitionPayment}
+              disabled={
+                paying || paymentInfo?.jobId == null
+                || requiredRecognitionCredits === null
+                || insufficientRecognitionCredits > 0
+              }
+            >
+              {paying
+                ? '결제 처리 중...'
+                : requiredRecognitionCredits !== null
+                  ? `${requiredRecognitionCredits.toLocaleString()}C 추가 결제하기`
+                  : '추가 결제하기'}
+            </button>
+          </div>
+        </div>
+      )}
+      {/* ========================================
           인식 완료 후 문항 표시
       ======================================== */}
-      {!loading && !error && selectedQuestion && (
+      {!loading && !error && status !== 'PAYMENT_PENDING' && selectedQuestion && (
         <>
           {/* 확인 필요 안내 */}
           {/* 최종 확인 완료 안내 */}
@@ -1282,7 +1597,7 @@ export default function RecognitionReview({ kind = 'naesin' }) {
                   onCancel={handleEditCancel}
                 />
               ) : (
-                <> 
+                <>
                 {/* 이미지·PDF 문항별 확인 필요 및 AI 재검사 */}
                 {!isConfirmed && !isTextInput && (
                   <RecognitionRetryPanel
@@ -1535,6 +1850,66 @@ export default function RecognitionReview({ kind = 'naesin' }) {
               )}
             </div>
           )}
+          {/* 예상 채점 크레딧 안내 */}
+          <div
+            className="cm-card"
+            style={{
+              marginTop: '14px',
+              lineHeight: 1.8
+            }}
+          >
+
+            <strong>채점 크레딧 안내</strong>
+
+            {creditPolicy ? (
+
+              <>
+                <div>
+                  보유 AI 크레딧:{" "}
+                  {creditPolicy.remainingCredits.toLocaleString()}C
+                </div>
+
+                <div>
+                  채점 대상: {questionCount}문항
+                </div>
+
+                <div>
+                  기본 비용 {creditPolicy.gradingBaseCredits}C
+                  {" + "}
+                  {questionCount}문항 ×{" "}
+                  {creditPolicy.gradingQuestionCredits}C
+                </div>
+
+                <div
+                  style={{
+                    fontSize: '18px',
+                    fontWeight: 700,
+                    marginTop: '8px'
+                  }}
+                >
+                  예상 채점 비용:{" "}
+                  {requiredGradingCredits?.toLocaleString()}C
+                </div>
+
+                {insufficientGradingCredits > 0 && (
+                  <p style={{ color: '#D64545' }}>
+                    새로 채점하려면{" "}
+                    {insufficientGradingCredits.toLocaleString()}C가
+                    더 필요해요.
+                  </p>
+                )}
+
+              </>
+
+            ) : (
+
+              <p className="cm-muted">
+                {creditError || '크레딧 정보를 불러오는 중이에요.'}
+              </p>
+
+            )}
+
+          </div>
           {/* 하단 버튼 */}
           <div
             style={{
@@ -1577,15 +1952,17 @@ export default function RecognitionReview({ kind = 'naesin' }) {
                 : isConfirmed && (gradingMessage || gradingError)
                   ? '채점 상태 확인'
                 : isConfirmed
-                  ? `채점하기 (${questionCount}문제)`
-                  : `확인했어요 · 채점하기 (${questionCount}문제)`
+                  ? requiredGradingCredits !== null
+                    ? `${requiredGradingCredits}C 사용하고 채점하기`
+                    : `채점하기 (${questionCount}문제)`
+                  : `인식 결과 확인하기 (${questionCount}문제)`
               }
             </button>
           </div>
         </>
       )}
       {/* 인식 문항이 없는 경우 */}
-      {!loading && !error && !selectedQuestion && (
+      {!loading && !error && status !== 'PAYMENT_PENDING' && !selectedQuestion && (
         <div
           className="cm-card"
           style={{

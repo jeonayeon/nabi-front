@@ -7,6 +7,7 @@ import { naesinMake1Atom, naesinMake2Atom, naesinMake3Atom, naesinMake4Atom, nae
 import { kaxios } from '../../../config';
 import { DraftDayList } from '../../../components/planner/PlanDayList';
 import { changedDays } from '../../../components/planner/planDaysData';
+import { jokboName } from '../../../components/planner/suggestKind';
 
 /**
  * 내신 플랜 만들기 4단계 · 초안 확인·확정 (13번)
@@ -94,6 +95,16 @@ function ReportModal({ onClose }) {
   );
 }
 
+// 고른 족보가 있는데 제안을 만들지 못한 이유
+const JOKBO_REASON = {
+  NO_DATE: '수학 시험일이 없어서 족보 제안을 넣지 않았어요. 마이페이지의 시험 일정에 수학 시험일을 넣어 주세요.',
+  NO_TOC: '수학 교과서의 목차나 시험 범위가 없어서 족보와 견주지 못했어요. 2단계에서 넣으면 족보 제안을 만들 수 있어요.',
+  LEVEL_TEST: '시험 범위의 단원이 모두 레벨테스트 제안에 들어 있어서 족보 제안은 따로 넣지 않았어요.',
+  NO_OVERLAP: '고른 족보에 이번 시험 범위와 겹치는 단원이 없어서 족보 제안은 넣지 않았어요.',
+  FEW: '이번 시험 범위와 겹치는 단원이 족보에 한 문제씩만 나와서 족보 제안은 넣지 않았어요.',
+  FAIL: '족보를 읽지 못해서 이번 초안에는 족보 제안을 넣지 못했어요. 나머지 플랜은 그대로 쓸 수 있어요.',
+};
+
 export default function NaesinPlanerMakeDraft() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
   const navigate = useNavigate();
@@ -151,6 +162,11 @@ export default function NaesinPlanerMakeDraft() {
     desc: `${r.pct}%`,
   }));
   const NOTE_LIST = [...(draft?.notes ?? []), CHECK_NOTE];
+
+  // 족보 반영 결과 (서버가 초안과 함께 보낸다. 족보를 쓰지 않은 플랜과 예전 초안에는 없다)
+  const jokbo = draft?.jokboResult;
+  const jokboSuggests = (draft?.suggestions ?? []).filter(sg => sg.originType === 'JOKBO');
+  const jokboPlaced = jokboSuggests.filter(sg => dayList.some(d => (d.slots ?? []).some(s => s.seedId === sg.seedId))).length;
 
   // 레벨테스트 학습 제안 목록
   const levelTestSuggestions = (draft?.suggestions ?? [])
@@ -306,6 +322,25 @@ export default function NaesinPlanerMakeDraft() {
           </div>
         )}
         {dayList.length > 0 && <DraftDayList days={dayList} changes={dayChanges} />}
+        {jokbo && (
+          <div className="cm-card">
+            <div className="cm-section-title">족보 반영 결과</div>
+            {jokbo.status === 'USED' ? (
+              <>
+                <div>고른 족보 {jokbo.total}개 중 <b>{jokbo.exams.length}개</b>를 반영했어요.</div>
+                {jokbo.exams.map(x => (
+                  <div key={x.jokboId} className="cm-muted" style={{ marginTop: "4px" }}>{jokboName(x)} · {x.units.join(', ')}</div>
+                ))}
+                <div className="cm-muted" style={{ fontSize: "12.5px", marginTop: "8px" }}>
+                  족보 제안 {jokboSuggests.length}개 중 {jokboPlaced}개를 일정에 넣었어요.
+                  {jokboSuggests.length > jokboPlaced && ` 나머지 ${jokboSuggests.length - jokboPlaced}개는 플랜의 [수정하기]에서 넣을 수 있어요.`}
+                </div>
+              </>
+            ) : (
+              <div className="cm-muted">{JOKBO_REASON[jokbo.status] ?? JOKBO_REASON.FAIL}</div>
+            )}
+          </div>
+        )}
         {/* 레벨테스트 학습 반영 결과 */}
         {levelTestSuggestions.length > 0 && (
             <div className="cm-card">

@@ -8,6 +8,8 @@ import {
   startLevelTest
 } from '../../api/levelTestApi';
 
+import LevelTestCreditNotice from "../../components/levelTest/LevelTestCreditNotice";
+
 /* ---------- 더미 데이터 ---------- */
 const TAB_LIST = [
   { on: true, tab: "① 조건입력" },
@@ -467,7 +469,9 @@ export default function LevelTestSetup() {
               이용 방법
             </button>
           </div>
-          <p>과목당 25~30분이면 수준과 약점이 나와요 · 첫 응시는 무료</p>
+          <p>
+            과목당 25~30분이면 수준과 약점을 확인할 수 있어요.
+          </p>
         </div>
       </div>
       <div className="cm-tabbar" style={{ marginBottom: "20px" }}>
@@ -730,7 +734,7 @@ export default function LevelTestSetup() {
         </div>
 
       )}
-
+      <LevelTestCreditNotice />
 
       {/* 이전 / 테스트 시작 버튼 */}
       <div style={{

@@ -4,6 +4,7 @@ import { kaxios } from '../../../config';
 import Modal from '../../../components/common/Modal';
 import { useAtom } from 'jotai/react';
 import { naesinMake1Atom, tokenAtom } from '../../../atoms';
+import { jokboName } from '../../../components/planner/suggestKind';
 
 /**
  * 내신 플랜 만들기 1단계 · 기간·목표 시험 (8번)
@@ -31,6 +32,8 @@ const getToday = () => {
 const TODAY = getToday();
 
 const PLAN_NAME_MAX = 30;   // 플랜 이름 입력 길이 (DB plan.name은 200자)
+
+const JOKBO_UNITS = 4;      // 족보마다 보여 주는 단원 수
 
 const subject_list = [
   { code: "KOR",  background: "#d98fa8", chip: "국어" },
@@ -94,6 +97,22 @@ export default function NaesinPlanerMake() {
   //지금은 더미 데이터 나중에는 디비에서 가져올거임
   const [examList,setExamList] = useState([]);
   const [examStatus, setExamStatus] = useState('idle'); // 'idle' | 'ok' | 'fail'
+
+  // 쓸 수 있는 내 족보 (구매했거나 내가 올린 우리 학교 · 같은 학년 수학 족보)
+  const [jokboList, setJokboList] = useState([]);
+  const [jokboStatus, setJokboStatus] = useState('loading');   // 'loading' | 'ok' | 'fail'
+  useEffect(() => {
+    if (!token || active !== false) return
+    kaxios(token, setToken).get('/naesinPlaner/make/jokbo')
+      .then(res => { setJokboList(res.data ?? []); setJokboStatus('ok') })
+      .catch(err => { console.log(err); setJokboStatus('fail') })
+  }, [token, active])
+  // form.jokboIds가 없으면 전부 고른 것이다
+  const jokboOn = (id) => !Array.isArray(form.jokboIds) || form.jokboIds.includes(id);
+  const toggleJokbo = (id) => {
+    const ids = jokboList.map(j => j.jokboId).filter(x => (x === id ? !jokboOn(x) : jokboOn(x)));
+    setForm(p => ({ ...p, jokboIds: ids }));
+  };
 
   // 레벨테스트 학습 제안
   const [levelTestRecommendations, setLevelTestRecommendations] = useState([]);
@@ -494,12 +513,47 @@ export default function NaesinPlanerMake() {
               <b>족보 경향 반영</b>
               {' '}
             </label>
-            <div className="cm-muted" style={{ fontSize: "12.5px", margin: "6px 0 4px" }}>시험 범위와 겹치는 단원만 반영해요. 족보에서 자주 나온 단원의 변형 연습을 학습 제안으로 넣어 줘요.</div>
+            <div className="cm-muted" style={{ fontSize: "12.5px", margin: "6px 0 4px" }}>구매한 우리 학교·같은 학년 족보에서 자주 나온 단원을 변형 연습으로 제안해요. 중간·기말이 달라도 괜찮아요.</div>
             <div className="cm-flex-between" style={{ padding: "6px 0" }}>
               <span className="cm-dot" style={{ background: "#8aa3d9" }}></span>
               <b style={{ flex: 1 }}>수학</b>
             </div>
-            <div className="cm-muted" style={{ fontSize: "12px" }}>지금은 수학만 반영해요. 교과서 목차가 있어야 하고, 겹치는 단원이 없으면 반영하지 않아요.</div>
+            {form.jokbo && (
+              <div style={{ marginBottom: "8px" }}>
+                {jokboStatus === 'loading' && <div className="cm-muted">내 족보를 불러오는 중이에요.</div>}
+                {jokboStatus === 'fail' && <div className="cm-muted">내 족보를 불러오지 못했어요. 새로고침해 주세요.</div>}
+                {jokboStatus === 'ok' && jokboList.length === 0 && (
+                  <div className="cm-muted">
+                    쓸 수 있는 족보가 없어요. 우리 학교·같은 학년 수학 족보를 구매하면 여기에 나와요.{' '}
+                    <span className="cm-small-link" style={{ cursor: "pointer" }} onClick={() => navigate('/jokbo?tab=list')}>족보 보러 가기 ›</span>
+                  </div>
+                )}
+                {jokboStatus === 'ok' && jokboList.length > 0 && !form.subjects.includes('MATH') && (
+                  <div className="cm-muted">위에서 수학을 고르면 아래 족보를 써요.</div>
+                )}
+                {jokboStatus === 'ok' && jokboList.length > 0 && (
+                  <div className="cm-muted" style={{ fontSize: "12.5px" }}>체크한 족보 중 <b>시험 범위와 겹치는 단원이 있는 것만</b> 반영돼요. 범위는 다음 단계에서 넣고, 결과는 초안에서 알려 드려요.</div>
+                )}
+                {jokboStatus === 'ok' && jokboList.map(j => (
+                  <label key={j.jokboId} style={{ display: "flex", alignItems: "flex-start", gap: "8px", cursor: "pointer", background: "var(--info-bg)",
+                    border: "1px solid var(--line)", borderRadius: "10px", padding: "10px 12px", marginTop: "8px" }}>
+                    <input type="checkbox" style={{ marginTop: "3px" }} checked={jokboOn(j.jokboId)} onChange={() => toggleJokbo(j.jokboId)} />
+                    <span>
+                      <b>{jokboName(j)}</b>
+                      <span className="cm-muted" style={{ display: "block", fontSize: "12px", marginTop: "2px" }}>
+                        {j.units.length === 0 ? '나온 단원은 플랜을 만들 때 시험지에서 읽어요'
+                          : j.units.slice(0, JOKBO_UNITS).map(u => `${u.name} ${u.count}문제`).join(' · ')
+                            + (j.units.length > JOKBO_UNITS ? ` · 그 밖에 ${j.units.length - JOKBO_UNITS}개 단원` : '')}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+                {jokboStatus === 'ok' && jokboList.length > 0 && !jokboList.some(j => jokboOn(j.jokboId)) && (
+                  <div className="cm-muted" style={{ marginTop: "6px" }}>고른 족보가 없어서 족보 제안 없이 만들어요.</div>
+                )}
+              </div>
+            )}
+            <div className="cm-muted" style={{ fontSize: "12px" }}>지금은 수학만 반영해요. 다음 단계에서 교과서 목차를 넣어야 족보와 견줄 수 있어요.</div>
           </div>
           {/* 레벨테스트 학습 제안 반영 */}
           <div style={{
