@@ -874,16 +874,19 @@ const goNext = () => {
 
   const payload = {
     planType: 'NAESIN',
-    useRoadmap: false,   // 등급 데이터가 정해질 때까지 false
+    useRoadmap: !!(naesinMake1?.roadMap && naesinMake1?.roadmapGoal),   // 1단계 로드맵 목표: 지금 등급과 목표 등급을 비율 근거로 쓴다
     subjects: codes.map(code => {
       const sub = interp?.subjects?.find(s => s.subject === code)
       const examDate = naesinMake1?.exam?.subjects?.find(s => s.subjectCode === code)?.examDate ?? null
+      const goal = naesinMake1?.roadMap ? naesinMake1?.roadmapGoal : null
       return {
         subject: code,
         daysLeft: daysLeftOf(examDate),
         items: (sub?.items ?? []).map(({ itemType, name, scopeText, progressText }) =>
           ({ itemType, name, scopeText, progressText })),
         laterNotes: sub?.laterNotes ?? [],
+        nowGrade: goal?.now?.[code] ?? null,
+        targetGrade: goal?.subjects?.[code] ?? null,
       }
     }),
   }
@@ -919,8 +922,10 @@ const goNext = () => {
     <>
       <NaesinPlanerMakeStudyReview interp={interp} setInterp={setInterp} subList={subList} onBack={() => goView('main')}
         onNext={goNext} nextLoading={ratioLoading} />
-      {ratioLoading && <AiWaiting title="과목별 시간 비율을 정하고 있어요" desc="정리본의 학습량과 목표를 보고 과목마다 쓸 시간을 나눠요"
-        steps={['과목별 학습량 살피기', '목표 등급과 약점 반영', '시간 비율 정하기']} estSec={20} />}
+      {ratioLoading && <AiWaiting title="과목별 시간 비율을 정하고 있어요"
+        // 비율 AI에 실제로 넣는 것: 학습량 · 시험일까지 남은 날 · (로드맵 목표를 반영하면) 지금·목표 등급. 약점은 아직 넣지 않는다
+        desc={naesinMake1?.roadMap && naesinMake1?.roadmapGoal ? '정리본의 학습량, 시험일, 목표 등급을 보고 과목마다 쓸 시간을 나눠요' : '정리본의 학습량과 시험일을 보고 과목마다 쓸 시간을 나눠요'}
+        steps={['과목별 학습량 살피기', naesinMake1?.roadMap && naesinMake1?.roadmapGoal ? '지금 등급과 목표 등급 비교하기' : '시험일까지 남은 날 보기', '시간 비율 정하기']} estSec={20} />}
     </>
   );
   if (noSubjects) return null   // 돌려보내는 동안 아무것도 그리지 않는다 (meta가 없어 아래 화면이 깨지므로)
