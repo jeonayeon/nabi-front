@@ -66,7 +66,6 @@ export default function AdminReportDetail() {
     { width: null, text: "작성자", text2: report.memberName },
     { width: null, text: "접수일", text2: fmtDate(report.createdAt) },
     { width: null, text: "오류 유형", text2: report.targetType },
-    { width: null, text: "내용", text2: report.detail },
     { width: null, text: "처리 상태", text2: '', hasStatus: true },
     { width: null, text: "관련 문제", text2: '', hasProblemLink: !!report.targetId, targetId: report.targetId }
   ];
@@ -79,7 +78,6 @@ export default function AdminReportDetail() {
     }).then(res=> {
       return res.data
     }).then(data=> {
-      alert("처리 완료");
       submit();
     }).catch(err=> {
       console.log(err)
@@ -140,6 +138,9 @@ export default function AdminReportDetail() {
         </table>
 
 
+        <div className="cm-section-title" style={{ marginTop: "20px" }}>오류 내용</div>
+        <div style={{ background: "var(--info-bg)", borderRadius: "12px", padding: "14px 16px", lineHeight: 1.7 }}>{report.detail}</div>
+
 
         {report.status === 'WAIT' && (
           <>
@@ -156,7 +157,7 @@ export default function AdminReportDetail() {
         {report.status === 'DONE' && (
           <>
             <div className="cm-section-title" style={{ marginTop: "20px" }}>답변 및 처리</div>
-            <textarea className="cm-input" value={answer} rows="3" readOnly />
+            <textarea className="cm-input" value={answer} rows="3" readOnly style={{ background: "#f7f7f7", color: "var(--muted)", cursor: "not-allowed" }} />
             <div className="cm-muted" style={{ marginTop: "6px", fontSize: "13px" }}>
               {fmtDate(report.answeredAt)} 처리 완료
             </div>

@@ -7,7 +7,7 @@ import { kaxios } from '../../config';
  * 오답·출제 경향
  * URL: /jokbo?tab=trend
  * 서버: GET /jokbo/trend?subject=MATH&grade=1&exam=2-FINAL (학년 · 시험은 없으면 전체)
- *       POST /jokbo/analyze/pending - 경향 새로고침 (승인됐는데 아직 분석 안 된 우리 학교 족보 분석)
+ * 분석은 서버가 알아서 함 - 관리자 승인 즉시 + 10분마다 (JokboAutoAnalyzer) → 화면에 새로고침 버튼 없음
  */
 
 // 필터 선택지 - 값이 ''이면 전체
@@ -310,9 +310,6 @@ export default function JokboTrend({ onUpload }) {
   // 서버에서 받은 거
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
-  const [reload, setReload] = useState(0); // 새로고침 끝나면 + 1 → 경향 다시 받기
-  const [analyzing, setAnalyzing] = useState(false); // 새로고침(분석) 도는 중 - 두 번 누르기 막기
-  const [toast, setToast] = useState('');
 
   // 과목 목록 - 시험지 올리기 팝업과 같은 API
   useEffect(() => {
@@ -328,7 +325,7 @@ export default function JokboTrend({ onUpload }) {
       }).catch((err) => console.log('과목 목록 오류', err));
   }, [token]);
 
-  // 필터가 바뀌거나 새로고침이 끝나면 경향 다시 받기 - 저장된 값만 세는 거라 AI 비용 없음
+  // 필터가 바뀌면 경향 다시 받기 - 저장된 값만 세는 거라 AI 비용 없음
   useEffect(() => {
     if(!token || !subject) return;
     setErr('');
@@ -343,33 +340,7 @@ export default function JokboTrend({ onUpload }) {
         console.log('경향 불러오기 오류', err);
         setErr(typeof err.response?.data === 'string' ? err.response.data : '족보 경향을 불러오지 못했어요');
       });
-  }, [token, subject, grade, exam, reload]);
-
-  // 경향 새로고침  - 새로 승인된 시험지를 AI가 분석 (족보 하나에 20~40초라 넉넉히 10분)
-  const analyzePending = () => {
-    if(analyzing) return;
-    setAnalyzing(true);
-    // 분석은 POST - 보낼 내용은 없어서 null, 세 번째 칸이 설정(timeout)
-    kaxios(token, setToken).post('/jokbo/analyze/pending', null, {
-      timeout: 600000
-    }).then((res) => {
-      const {done, fail} = res.data;
-      setToast(done + fail === 0
-        ? '새로 분석할 시험지가 없어요'
-        : `시험지 ${done}개를 분석했어요${fail ? ` · ${fail}개 실패` : ''}`);
-       if(done > 0) setReload(reload + 1); // 분석한 거 있으면 화면 다시 받음 
-    }).catch((err) => setToast(typeof err.response?.data === 'string'
-        ? err.response.data
-        : '시험지를 분석하지 못했어요')
-  ).finally(() => setAnalyzing(false));
-  };
-
-  // 토스트 자동으로 사라짐
-  useEffect(() => {
-    if(!toast) return;
-    const t = setTimeout(() => setToast(''), 2500);
-    return () => clearTimeout(t);
-  }, [toast]);
+  }, [token, subject, grade, exam]);
 
   // 필터가 바뀌면 저장 - 다음에 이 화면을 다시 그릴 때 (1)에서 꺼내 씀
   useEffect(() => {
@@ -392,7 +363,7 @@ export default function JokboTrend({ onUpload }) {
           <button aria-selected={mode === 'WRONG'} className={mode === 'WRONG' ? 'cm-on' : ''} role="tab" type="button" onClick={() => setMode('WRONG')}>오답 경향</button>
         </div>
 
-        {/* 필터 - 학교는 내 학교 고정, 학년 · 과목 · 시험 고르기 + 새로고침 */}
+        {/* 필터 - 학교는 내 학교 고정, 학년 · 과목 · 시험 고르기 */}
         <div className="cm-card cm-strong cm-tight cm-row">
           <span className="cm-row" style={{ gap: "6px", marginRight: "4px" }}>
             <b>내 학교</b>
@@ -411,23 +382,7 @@ export default function JokboTrend({ onUpload }) {
           <select className="cm-input cm-sm" style={{ width: 160 }}
             value={exam} onChange={(e) => setExam(e.target.value)}>
             {EXAM_LIST.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
-          </select>    
-
-          {/* 새로고침 - 오른쪽 끝, 분석 도는 동안 못 누름 */}
-          <button type="button" className="cm-btn cm-sm" disabled={analyzing} onClick={analyzePending}
-            style={{
-              marginLeft: "auto", borderRadius: 999, gap: 6,
-              display: "inline-flex", alignItems: "center",
-              color: "var(--cm-muted)", background: "transparent",
-            }}>
-            {/* 반시계 화살표 - 다시 하기 아이콘 */}
-            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 12a9 9 0 1 0 3-6.7" />
-              <path d="M3 4v5h5" />
-            </svg>
-            {analyzing ? '분석 중…' : '새로고침'}
-          </button>
+          </select>
         </div>
 
         {/* 상단 - 학교, 학년, 과목, 시험 / 몇 번 시험 기준 */}
@@ -439,7 +394,6 @@ export default function JokboTrend({ onUpload }) {
           <span className="cm-tiny cm-muted">시험 {data?.summary?.examCount ?? 0}회 기준</span>
         </div>
         {err && <p className='cm-small cm-red'>{err}</p>}
-        {toast && <div className='my-toast'>{toast}</div>}
 
         {mode === 'WRONG' ? (
           <WrongTrend data={data} gradeText={gradeText} examText={examText} onUpload={onUpload} />
@@ -450,7 +404,7 @@ export default function JokboTrend({ onUpload }) {
           <div className='cm-empt-box'>
             <b style={{ color: "var(--cm-ink)" }}>아직 분석된 {gradeText} {examText} 시험지가 없어요</b>
             <p className="cm-small" style={{ marginTop: "4px" }}>
-              우리 학교 시험지를 올리면 포인트를 드려요 · 새로 승인된 시험지는 [새로고침]을 누르면 분석해요
+              우리 학교 시험지를 올리면 포인트를 드려요 · 승인된 시험지는 자동으로 분석돼요
             </p>
             {onUpload && (
               <div style={{ marginTop: "14px" }}>

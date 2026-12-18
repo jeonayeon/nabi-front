@@ -55,6 +55,8 @@ export default function AdminReportList() {
   return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   };
 
+  const targetTypeLabel = (v) => ({ QUESTION: '문제', GRADING: '채점', SYSTEM: '시스템', JOKBO: '족보', OTHER: '기타' }[v] || v || '-');
+
 
 
 
@@ -121,7 +123,7 @@ export default function AdminReportList() {
                     <span className="cm-small-link" onClick={() => navigate(`/admin/reports/detail?reportId=${report.reportId}`)}>{report.title}</span>
                   </div>
                 </td>
-                <td>{report.targetType}</td>
+                <td>{targetTypeLabel(report.targetType)}</td>
                 <td>{report.memberName}</td>
                 <td>{fmtDate(report.createdAt)}</td>
                 <td>

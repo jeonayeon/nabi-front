@@ -99,13 +99,16 @@ function ConfirmModal({ item, onClose }) {
         </div>
         <div className="cm-modal-body">
           <div className="cm-stack cm-s12">
-            {/* 시험지 / 답지 전환 - 필터 칩과 같은 모양 */}
-            <div className="cm-chips">
-              <button type="button" className={`cm-chip cm-sm${view === 'paper' ? ' cm-on' : ''}`}
-                onClick={() => setView('paper')}>시험지</button>
-              <button type="button" className={`cm-chip cm-sm${view === 'answer' ? ' cm-on' : ''}`}
-                onClick={() => setView('answer')}>답지</button>
-            </div>
+            {/* 시험지 / 답지 전환 - 답지(정답)가 있는 족보만 보여줌
+                답지가 없으면 칩 없이 시험지만 (view는 처음 값 'paper' 그대로) */}
+            {item.hasAnswerKey && (
+              <div className="cm-chips">
+                <button type="button" className={`cm-chip cm-sm${view === 'paper' ? ' cm-on' : ''}`}
+                  onClick={() => setView('paper')}>시험지</button>
+                <button type="button" className={`cm-chip cm-sm${view === 'answer' ? ' cm-on' : ''}`}
+                  onClick={() => setView('answer')}>답지</button>
+              </div>
+            )}
 
             {view === 'answer' ? (
               /* 답지 - 내가 확인 화면에서 넣은 정답 */
@@ -193,12 +196,12 @@ export default function JokboMine() {
     }).catch((err) => console.log('내가 올린 자료 불러오기 오류', err));
   }, [token, page]);
 
+
   // 페이지 버튼 번호
   const pageBtn = [];
   if(pageInfo) {
     for(let i = pageInfo.startPage; i <= pageInfo.endPage; i++) pageBtn.push(i);
   }
-  
   
   return (
     <>

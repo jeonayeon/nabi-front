@@ -494,6 +494,8 @@ function UploadModal({ onClose, onDone }) {
     );
   }
 
+  
+
   // 머리 설명 줄 - 단계마다
   const desc =
     step === 1 ? '우리 학교 시험지 정보를 입력해 주세요. 승인되면 포인트를 받아요.'

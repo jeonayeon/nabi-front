@@ -22,16 +22,61 @@ const TAB_CONFIG = [
   { key: "aiError",  title: "AI 오류 미처리",   to: "/admin/aiUsage/errors" },
 ];
 
-/* ========== AI 기능 코드 → 한글 라벨 / 색상 매핑 ==========
-   feature_policy의 feature_code 기준. 색상은 dataviz 팔레트 검증 통과한 값. */
-const FEATURE_META = {
-  GRADING:    { label: "AI 채점",         color: "#C97B6D" },
-  OCR:        { label: "이미지·PDF 인식", color: "#3D6FB0" },
-  WEAKNESS:   { label: "약점 분석",       color: "#C9A23D" },
-  RECOMMEND:  { label: "맞춤 문제 추천",  color: "#2E9A6E" },
-  PLANNER:    { label: "플래너 생성",     color: "#8B5FC9" },
-  CONSULTING: { label: "입시 컨설팅",     color: "#B5602E" },
+/* ========== AI 기능 그룹 (팀 DB feature_policy 기준) ==========
+   ai_call_log.ai_fn_id → feature_policy.feature_code
+   AI 호출 기능 17개를 6개 그룹으로 묶어서 도넛 색상 유지.
+   (GRADING_*, UPLOAD_* 는 사용 제한 정책이라 AI 호출 로그에 안 쌓임) */
+const FEATURE_GROUPS = [
+  {
+    label: "AI 채점", color: "#C97B6D",
+    codes: ["AI_GRADING", "AI_GRADING_DESCRIPTIVE", "AI_GRADING_MATH", "AI_GRADING_OBJECTIVE"],
+  },
+  {
+    label: "이미지·PDF 인식", color: "#3D6FB0",
+    codes: ["AI_RECOGNITION"],
+  },
+  {
+    label: "분석", color: "#C9A23D",
+    codes: ["AI_WEAKNESS_ANALYSIS", "AI_LEVEL_TEST_ANALYSIS", "AI_JOKBO_ANALYSIS"],
+  },
+  {
+    label: "학습 도우미", color: "#2E9A6E",
+    codes: ["AI_ASK", "AI_HINT", "AI_CONCEPT", "AI_EXPLANATION", "AI_PRACTICE"],
+  },
+  {
+    label: "플래너", color: "#8B5FC9",
+    codes: ["AI_STUDY_PLAN", "AI_TEXTBOOK_PLAN"],
+  },
+  {
+    label: "입시 컨설팅", color: "#B5602E",
+    codes: ["AI_ADMISSION", "AI_ADMISSION_REANALYSIS"],
+  },
+];
+
+/* 기능 코드별 한글명 (feature_policy.name 기준) — 오류 탭 등 개별 표시용 */
+const FEATURE_NAME = {
+  AI_ADMISSION: "AI 입시 컨설팅",
+  AI_ADMISSION_REANALYSIS: "입시 플래너 재분석",
+  AI_ASK: "AI에게 묻기",
+  AI_CONCEPT: "AI 개념 카드 생성",
+  AI_EXPLANATION: "AI 맞춤 해설 생성",
+  AI_GRADING: "AI 채점",
+  AI_GRADING_DESCRIPTIVE: "서술형 AI 채점",
+  AI_GRADING_MATH: "수학 풀이 과정 AI 채점",
+  AI_GRADING_OBJECTIVE: "객관식·단답형 AI 채점",
+  AI_HINT: "단계별 AI 힌트",
+  AI_JOKBO_ANALYSIS: "족보 경향 분석",
+  AI_LEVEL_TEST_ANALYSIS: "레벨테스트 AI 분석",
+  AI_PRACTICE: "AI 예제 문제 생성",
+  AI_RECOGNITION: "이미지·PDF 문제 인식",
+  AI_STUDY_PLAN: "AI 학습 플래너",
+  AI_TEXTBOOK_PLAN: "교재 기반 AI 플래너",
+  AI_WEAKNESS_ANALYSIS: "AI 심층 약점 분석",
 };
+
+/** 기능 코드 → 소속 그룹 (없으면 회색 '기타') */
+const getFeatureGroup = (code) =>
+  FEATURE_GROUPS.find((g) => g.codes.includes(code)) ?? { label: "기타", color: "#999" };
 
 /* ========== 문제 review_status → 한글 라벨 ========== */
 const QUESTION_TYPE_LABEL = {
@@ -106,10 +151,11 @@ function LineChart({ data, width = 380, height = 170 }) {
   const padL = 36, padR = 16, padT = 16, padB = 28;
   const w = width - padL - padR, h = height - padT - padB;
   const max = Math.max(...data.map(d => d.value));
-  const ceil = Math.ceil(max / 10) * 10;
+  const ceil = Math.max(Math.ceil(max / 10) * 10, 10);   // max=0일 때 0으로 나누기 방지
 
   const pts = data.map((d, i) => ({
-    x: padL + (i / (data.length - 1)) * w,
+    // 데이터가 1개뿐이면 (length-1)=0 → 가운데에 찍기
+    x: data.length === 1 ? padL + w / 2 : padL + (i / (data.length - 1)) * w,
     y: padT + h - (d.value / ceil) * h,
     ...d,
   }));
@@ -202,12 +248,19 @@ export default function AdminDashboard() {
       setSchoolCount(school.data)
       setAiCost(cost.data)
 
-      // 도넛: 백엔드는 {label: 기능코드, value: 개수}만 줌 → 한글 라벨 + 색상 입히기
+      // 도넛: 백엔드는 {label: ai_fn_id, value: 개수}만 줌
+      // → 같은 그룹끼리 합산 + 한글 라벨/색상 입히기 (FEATURE_GROUPS 순서 유지)
+      const grouped = {};
+      donut.data.forEach((d) => {
+        const g = getFeatureGroup(d.label);
+        if (!grouped[g.label]) grouped[g.label] = { label: g.label, color: g.color, value: 0 };
+        grouped[g.label].value += Number(d.value) || 0;
+      });
+      const order = [...FEATURE_GROUPS.map((g) => g.label), "기타"];
       setDonutData(
-        donut.data.map((d) => {
-          const meta = FEATURE_META[d.label] ?? { label: d.label, color: "#999" };
-          return { label: meta.label, value: d.value, color: meta.color };
-        })
+        Object.values(grouped)
+          .filter((g) => g.value > 0)
+          .sort((a, b) => order.indexOf(a.label) - order.indexOf(b.label))
       )
       setLineData(line.data.slice(-7))   // 최근 7개만 사용 (x축 겹침 방지)
 
@@ -350,7 +403,7 @@ export default function AdminDashboard() {
           {currentTab.key === "aiError" && aiErrorPending.map((item, i) => (
             <div key={item.id ?? i} style={i < aiErrorPending.length - 1 ? S.listItem : S.listItemLast}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={S.listLabel}>{FEATURE_META[item.aiFnId]?.label ?? item.aiFnId}</div>
+                <div style={S.listLabel}>{FEATURE_NAME[item.aiFnId] ?? item.aiFnId}</div>
                 <div style={S.listSub}>{item.errorMessage}</div>
               </div>
               <span style={S.listTag}>{item.errorType}</span>

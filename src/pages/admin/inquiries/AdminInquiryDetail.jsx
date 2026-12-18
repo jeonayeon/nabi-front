@@ -1,3 +1,4 @@
+// AdminInquiryDetail.jsx
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
@@ -65,7 +66,6 @@ export default function AdminInquiryDetail() {
     }).then(res=> {
       return res.data
     }).then(data=> {
-      alert("답변 완료");
       submit();
     }).catch(err=> {
       console.log(err)
@@ -157,7 +157,7 @@ export default function AdminInquiryDetail() {
         {inquiry.status === 'ANSWERED' && (
           <>
             <div className="cm-section-title" style={{ marginTop: "20px" }}>답변</div>
-            <textarea className="cm-input" value={answer} rows="5" readOnly />
+            <textarea className="cm-input" value={answer} rows="3" readOnly style={{ background: "#f7f7f7", color: "var(--muted)", cursor: "not-allowed" }} />
             <div className="cm-muted" style={{ marginTop: "6px", fontSize: "13px" }}>
               {fmtDate(inquiry.answeredAt)} 답변 완료
             </div>

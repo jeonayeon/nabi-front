@@ -13,13 +13,6 @@ import { useState, useEffect } from 'react';
 
 
 
-/* ---------- 더미 데이터 ---------- */
-const USAGE_LIST = [
-  { name: '문제풀이 채점', month: '38회', total: '412회' },
-  { name: 'AI 입시 상담', month: '4회', total: '27회' },
-  { name: '족보 구매', month: '1개', total: '6개' },
-];
-
 export default function AdminMemberDetail() {
 
   const [searchParams] = useSearchParams()
@@ -27,6 +20,8 @@ export default function AdminMemberDetail() {
 
   const [member, setMember] = useState(null)
   const [reason, setReason] = useState('')
+
+  const [usage, setUsage] = useState(null)
 
   const [token, setToken] = useAtom(tokenAtom)
 
@@ -40,11 +35,14 @@ export default function AdminMemberDetail() {
     }).then(res=> {
       return res.data
     }).then(data=> {
-      setMember(data)
+      setMember(data.memberDto)
+      setUsage(data.usageDto)
     }).catch(err=> {
       console.log(err)
     })
   }
+
+
 
   useEffect(()=> {
     submit()
@@ -134,7 +132,6 @@ export default function AdminMemberDetail() {
           <span className="cm-small-link" onClick={() => navigate('/admin/members/list')}>목록으로</span>
         </div>
 
-
         <table>
           <tbody>
             <tr>
@@ -174,13 +171,26 @@ export default function AdminMemberDetail() {
         <table>
           <tbody>
             <tr><th>항목</th><th>이번 달</th><th>누적</th></tr>
-            {USAGE_LIST.map((it, i) => (
-              <tr key={i}>
-                <td>{it.name}</td>
-                <td>{it.month}</td>
-                <td>{it.total}</td>
-              </tr>
-            ))}
+            <tr>
+              <td>문제풀이 채점</td>
+              <td>{usage.submissionMonth}</td>
+              <td>{usage.submissionTotal}</td>
+            </tr>
+            <tr>
+              <td>플랜 생성</td>
+              <td>{usage.planMonth}</td>
+              <td>{usage.planTotal}</td>
+            </tr>
+            <tr>
+              <td>AI 입시 상담</td>
+              <td>{usage.consultMonth}</td>
+              <td>{usage.consultTotal}</td>
+            </tr>
+            <tr>
+              <td>족보 구매</td>
+              <td>{usage.jokboMonth}</td>
+              <td>{usage.jokboTotal}</td>
+            </tr>
           </tbody>
         </table>
 
@@ -189,6 +199,10 @@ export default function AdminMemberDetail() {
         {member.status === 'ACTIVE' && (
           <textarea className="cm-input" placeholder="정지 사유를 입력하세요" rows="3"
                     value={reason} onChange={(e) => setReason(e.target.value)} />
+        )}
+
+        {member.status !== 'ACTIVE' && (
+          <div style={{ background: "var(--info-bg)", borderRadius: "12px", padding: "14px 16px", lineHeight: 1.7 }}>{member.suspendedReason}</div>
         )}
 
         <div className="cm-flex-between" style={{ marginTop: '12px' }}>

@@ -126,7 +126,7 @@ export default function MyPageNotiList() {
   useEffect(() => {
     const fetchList = async () => {
       try {
-        const res = await kaxios(token, setToken).post('/member/fcmNoticeList');
+        const res = await kaxios(token, setToken).post('/member/fcmNoticeListAll');
         setNotiList(res.data);
       } catch (e) {
         console.log('알림 목록 조회 실패', e);

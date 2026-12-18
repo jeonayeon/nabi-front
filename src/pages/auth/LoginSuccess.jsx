@@ -13,18 +13,24 @@ export default function LoginSuccess({fcmToken}) {
 
     const navigate = useNavigate()
 
-    useEffect(()=> {
-        kaxios(tokenAtom, setToken).post("/member", null, {
-            params: {fcmToken}
-        })
-        .then(res=> {
-            setMember(res.data)  // body => 사용자 정보 저장
-            navigate("/today")
-        })
-        .catch(err=> {
-            console.log(err)
-        })
-    }, [])
+    useEffect(() => {
+            if (!fcmToken) return   // 아직 fcmToken이 준비 안 됐으면 대기 - fcmToken이 아직 들어오기도 전에 useEffect가 실행되면 400 에러!
+
+        kaxios(null, setToken).post("/auth/social")
+            .then(res => {
+                const newToken = res.headers.authorization
+                return kaxios(newToken, setToken).post("/member", null, {
+                    params: { fcmToken }
+                })
+            })
+            .then(res => {
+                setMember(res.data)
+                navigate("/today")
+            })
+            .catch(err => {
+                console.log(err)
+            })
+    }, [fcmToken])
 
 
     

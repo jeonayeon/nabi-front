@@ -13,7 +13,7 @@ import PremiumLock from '../../components/common/PremiumLock';
  * 수시 · 정시가 같은 화면 구조를 씀 - 다른 점만 JS(정시인지)로 나눔
  * - 수시: 목표 = 내신 등급(작을수록 좋음), 그래프 = 학기별 내신
  * - 정시: 목표 = 백분위(클수록 좋음), 그래프 = 최근 모의고사 4번 + 수능 목표
- * 목표 학교를 누르면 그 학교 기준 학기별 할 일을 불러옴 (처음 누르면 서버가 만듦 · 10초쯤)
+ * 목표 학교를 누르면 위쪽(목표 · 그래프 · 최저)과 카드 숫자만 바뀜 - 학기별 할 일은 만들 때 한 번 만든 것 고정
  */
 
 /* ---------- 고정 값 ---------- */
@@ -313,26 +313,15 @@ export default function ConsultRoadMap() {
     }).finally(() => setMaking(false));
   };
 
-  // ---------- 기준 학교 + 학교별 할 일 ----------
+  // ---------- 기준 학교 ----------
   // base: 목표 학교 칸에서 누른 학교 번호 (-1이면 기준 없음)
+  // 학교를 누르면 위쪽(목표 내신 · 그래프 · 최저)과 카드의 숫자만 바뀜
+  // 아래 학기별 할 일은 로드맵 만들 때 한 번 만든 것 고정 → 누를 때 서버 안 부름
   const [base, setBase] = useState(-1);
-  // planBox: 이 로드맵의 학교별 할 일 { rid: 로드맵 번호, map: {"학교 번호": 학기 목록} }
-  //          rid를 같이 두는 이유 - 버전을 바꾼 순간 옛 로드맵 것과 섞이지 않게
-  const [planBox, setPlanBox] = useState({ rid: null, map: {} });
-  const [planErr, setPlanErr] = useState('');
-  // 지금 요청 중인 "로드맵-학교" - 같은 걸 두 번 요청하지 않게 (화면 다시 그려져도 유지되는 메모)
-  const planReq = useRef(null);
 
-  // 로드맵이 바뀌면(첫 로드 · 버전 선택 · 새로 만들기) 기준 학교 · 저장된 할 일로 초기화
+  // 로드맵이 바뀌면(첫 로드 · 버전 선택 · 새로 만들기) 저장된 기준 학교로 초기화
   useEffect(() => {
-    const rm = data?.roadmap;
-    const baseIdx = rm?.content?.baseIdx ?? -1;
-    setBase(baseIdx);
-    // 예전 버전은 plans가 없음 → 기준 학교 칸에 semesters를 넣어 둠
-    const init = rm?.content?.plans
-      ?? (baseIdx >= 0 && rm?.content?.semesters ? { [baseIdx]: rm.content.semesters } : {});
-    setPlanBox({ rid: rm?.roadmapId ?? null, map: init });
-    setPlanErr('');
+    setBase(data?.roadmap?.content?.baseIdx ?? -1);
   }, [data?.roadmap?.roadmapId]);
 
   // 수시 · 정시 탭이 바뀌거나 처음 들어오면 → 지금 버전 + 버전 목록
@@ -344,31 +333,6 @@ export default function ConsultRoadMap() {
     loadRoadmap();
     loadVersions();
   }, [token, TYPE]);
-
-  // 학교를 누르면 - 그 학교 할 일이 없으면 서버에 만들어 달라고 함
-  const rid = data?.roadmap?.roadmapId;
-  useEffect(() => {
-    if(!rid || base < 0) return;
-    if(planBox.rid !== rid) return;  // 아직 초기화 전 (버전 바꾼 순간)
-    if(planBox.map[base]) return;    // 이미 있음
-    const key = `${rid}-${base}`;
-    if(planReq.current === key) return; // 이미 요청 중
-    planReq.current = key;
-    setPlanErr('');
-    kaxios(token, setToken).post('/consult/roadmap/plan',
-      { roadmapId: rid, idx: base }, { timeout: 180000 }
-    ).then((res) => {
-      // 그 사이 다른 버전으로 바뀌었으면 넣지 않음
-      setPlanBox((prev) => (prev.rid === rid ? { ...prev, map: { ...prev.map, [base]: res.data } } : prev));
-    }).catch((err) => {
-      console.log('학교별 할 일 오류', err);
-      setPlanErr(err.response?.status === 409
-        ? '이 학교 할 일을 만드는 중이에요 · 잠시 기다려 주세요'
-        : '이 학교 할 일을 만들지 못했어요 · 다른 학교를 눌렀다가 다시 눌러 주세요');
-    }).finally(() => {
-      if(planReq.current === key) planReq.current = null;
-    });
-  }, [rid, base, planBox]);
 
 
   /* ======================= 화면에 쓸 값 계산 ======================= */
@@ -484,13 +448,51 @@ export default function ConsultRoadMap() {
     ...futPts.map((p) => ({ ...p, kind: 'fut' })),
   ];
 
+  // 목표 글자("목표 1.6등급") 위치 - 점 · 점 숫자 라벨과 안 겹치는 자리를 찾음
+  // 순서: 왼쪽 위 → 왼쪽 아래 → 오른쪽 위 → 오른쪽 아래 (다 겹치면 왼쪽 위)
+  // 목표가 첫 학기 점수와 같으면 왼쪽 위 글자가 첫 점에 겹쳐서 생긴 문제
+  const goalPos = (() => {
+    if(goalV == null) return null;
+    const w = goalLabel(goalV).length * 9.5; // 글자 폭 어림 (12px 굵은 글씨 한 글자 약 9.5px)
+    const ly = gy(goalV);
+    // 피해야 할 상자 - 점(원)과 점 위 숫자 라벨 (아래 점 그리는 코드와 같은 크기 계산)
+    const boxes = gPts.flatMap((p) => {
+      const cx = gXs[p.i];
+      const cy = gy(p.v);
+      const lw = (p.kind === 'now' ? `지금 ${sText(p.v)}` : sText(p.v)).length * 7.2 + 16;
+      const ry = p.kind === 'fut' ? cy - 33 : cy - 40;
+      return [
+        { x1: cx - 10, x2: cx + 10, y1: cy - 10, y2: cy + 10 },
+        { x1: cx - lw / 2, x2: cx + lw / 2, y1: ry, y2: ry + 22 },
+      ];
+    });
+    const cands = [
+      { x: 66, anchor: 'start', y: ly - 6 },
+      { x: 66, anchor: 'start', y: ly + 17 },
+      { x: 636, anchor: 'end', y: ly - 6 },
+      { x: 636, anchor: 'end', y: ly + 17 },
+    ];
+    // 글자 상자가 어느 상자와 하나라도 겹치는지 (y는 글자 아랫줄 기준이라 위로 12, 아래로 3)
+    const hit = (c) => {
+      const x1 = c.anchor === 'start' ? c.x : c.x - w;
+      const x2 = x1 + w;
+      const y1 = c.y - 12;
+      const y2 = c.y + 3;
+      return boxes.some((b) => x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1);
+    };
+    return cands.find((c) => !hit(c)) ?? cands[0];
+  })();
+
 
   // ---------- 학기별 로드맵 카드 ----------
-  // 기준 학교가 있으면 그 학교 할 일, 없으면(-1) 저장된 semesters
-  // 학교를 처음 눌러서 아직 만드는 중이면 null → "만드는 중" 칸
-  const semesters = base >= 0
-    ? (planBox.rid === rid ? (planBox.map[base] ?? null) : null)
-    : (roadmap?.content?.semesters ?? []);
+  // 할 일은 만들 때 한 번 만든 것 고정 - 어느 학교를 눌러도 같음
+  // 카드 굵은 줄의 숫자(목표 등급)는 goalText가 누른 학교 기준으로 따로 계산함
+  const semesters = roadmap?.content?.semesters ?? [];
+  // 할 일을 만든 기준 - 제목 줄에 씀
+  // 새 버전: 희망 학과 (planFocus.majors) / 예전 버전: 저장된 기준 학교의 학과
+  const planMajor = roadmap?.content?.planFocus?.majors?.join(' · ')
+    ?? targets[roadmap?.content?.planIdx ?? roadmap?.content?.baseIdx ?? -1]?.major
+    ?? '';
 
   const nowOrder = ALL_SEMS.indexOf(data?.nowSem); // 지금 학기 순서 (0 ~ 5)
 
@@ -518,8 +520,24 @@ export default function ConsultRoadMap() {
     return o === 5 ? `수능 백분위 ${pText(end)} 목표` : `백분위 ${pText(v)} 목표`;
   };
 
-  // 화면에 그릴 카드 - 색은 시안 순서대로, 지금보다 앞 학기가 된 카드는 past(흐리게)
-  const cards = (semesters ?? []).map((s, i) => ({
+  // 카드 가로 스크롤 칸 - 처음 열 때 "지금" 카드가 보이게 옮기려고 잡아 둠
+  const cardScroll = useRef(null);
+  useEffect(() => {
+    const box = cardScroll.current;
+    if(!box) return;
+    const cur = box.querySelector('.rv-cur'); // 지금 학기 카드
+    // 지금 카드를 왼쪽 끝 근처로 (앞에 지난 카드가 조금 보이게 16px 여유)
+    box.scrollLeft = cur ? Math.max(cur.offsetLeft - 16, 0) : 0;
+  }, [data?.roadmap?.roadmapId, data?.nowSem]);
+
+  // 화면에 그릴 카드 - 지난 학기 + 저장된 학기별 할 일
+  // 지난 학기 카드: 할 일 없이 성적만 (고3처럼 남은 학기가 1~2개면 길이 너무 비어 보여서 지나온 길도 같이 보여 줌)
+  //   저장된 할 일에 이미 있는 학기는 빼고 (예전에 만든 로드맵이면 지난 학기 할 일이 들어 있음)
+  const pastSems = nowOrder > 0
+    ? ALL_SEMS.slice(0, nowOrder).filter((sem) => !semesters.some((s) => s.sem === sem))
+    : [];
+  // 색은 시안 순서대로, 지금보다 앞 학기는 past(흐리게)
+  const cards = [...pastSems.map((sem) => ({ sem, todos: [] })), ...semesters].map((s, i) => ({
     ...s,
     color: CARD_COLOR[i % CARD_COLOR.length],
     past: nowOrder >= 0 && ALL_SEMS.indexOf(s.sem) < nowOrder,
@@ -661,8 +679,8 @@ export default function ConsultRoadMap() {
                               {JS ? '모의고사를 등록하면 지금 성적과 비교해 드려요' : '내신을 등록하면 지금 성적과 비교해 드려요'}</span>
                           ) : (
                             <>
-                              {/* 1줄: 라벨 */}
-                              <span className="cm-small">{JS ? '모의고사 평균 백분위' : '내신 평균'}</span>
+                              {/* 1줄: 라벨 - nowScore는 평균이 아니라 수시는 마지막 학기 내신, 정시는 가장 최근 모의고사 하나라서 이름을 맞춤 */}
+                              <span className="cm-small">{JS ? '최근 모의고사 백분위' : '지난 학기 내신'}</span>
                               {/* 2줄: 지금 → 목표 */}
                               <div>
                                 <b style={{ fontSize: "20px" }}>{sText(nowScore)}</b>
@@ -742,8 +760,10 @@ export default function ConsultRoadMap() {
                           <>
                             <line strokeDasharray="6 5" strokeWidth="1.5" style={{ stroke: "var(--cm-pt2)" }}
                               x1="58" x2="640" y1={gy(goalV)} y2={gy(goalV)} />
+                            {/* 위치는 goalPos가 겹치지 않는 자리로 정함 · 흰 테두리(stroke)로 선 위에서도 읽히게 */}
                             <text fontSize="11.5" fontWeight="700" style={{ fill: "var(--cm-pt-d)" }}
-                              x="66" y={gy(goalV) - 6}>{goalLabel(goalV)}</text>
+                              x={goalPos.x} y={goalPos.y} textAnchor={goalPos.anchor}
+                              stroke="#fff" strokeWidth="4" paintOrder="stroke">{goalLabel(goalV)}</text>
                           </>
                         )}
 
@@ -795,24 +815,35 @@ export default function ConsultRoadMap() {
                   <div className="cm-row" style={{ marginBottom: "12px" }}>
                     <h2 className="cm-sec-title" style={{ margin: "0px" }}>학기별 로드맵</h2>
                     <span className="cm-small cm-muted">
-                      {baseT ? `${baseT.univ} ${baseT.major} 기준 · ` : ''}
+                      {/* 할 일은 고정이라 "누른 학교 기준"이 아니라 희망 학과 기준임을 보여 줌 */}
+                      {planMajor ? `목표 학교 공통 · ${planMajor} 기준 · ` : ''}
                       {JS ? '학기마다 올릴 백분위와 챙길 것' : '학기마다 올릴 등급과 챙길 것'}</span>
                   </div>
 
-                  {semesters == null ? (
-                    // 이 학교 할 일을 처음 만드는 중 (또는 실패)
-                    <div className="cm-empty-box cm-small">
-                      {planErr || '이 학교 기준 할 일을 만드는 중이에요 · 10초쯤 걸려요'}</div>
+                  {semesters.length === 0 ? (
+                    // 할 일이 없는 로드맵 (남은 학기가 없을 때 등)
+                    <div className="cm-empty-box cm-small">학기별 할 일이 없어요</div>
                   ) : (
-                    /* 묶음 너비 = 카드 수 ÷ 시안 5칸 → 카드 한 장은 시안 크기 그대로, 묶음은 가운데
-                       (도로 · 핀도 이 안에 있어서 카드 길이에서 끝남) */
+                    /* 가로 스크롤 칸 - 카드가 5장(시안 한 화면)보다 많으면 옆으로 넘겨서 봄
+                       묶음 너비 = 카드 수 ÷ 5 → 카드 한 장은 시안 크기 그대로
+                       5장 이하면 100% 안에 들어가서 스크롤 없이 가운데, 6장이면 120%라 옆으로 넘김
+                       (도로 · 핀도 묶음 안에 있어서 카드와 같이 움직임) */
+                    <div ref={cardScroll}
+                      style={{
+                        overflowX: "auto",
+                        overflowY: "hidden",   // 세로 스크롤바 안 생기게 (가로만 넘김)
+                        paddingTop: "12px",     // 지금 카드가 위로 떠 있어서 윗부분 안 잘리게
+                        paddingBottom: "34px",  // 핀 밑 "지금 여기" 말풍선 안 잘리게
+                        scrollbarWidth: "thin",                       // 목표 학교 목록과 같은 얇은 스크롤바
+                        scrollbarColor: "var(--cm-line) transparent",
+                      }}>
                     <div className="rv-a"
-                      style={{ width: `${(Math.min(cards.length, 5) / 5) * 100}%`, margin: "0px auto" }}>
+                      style={{ width: `${(cards.length / 5) * 100}%`, margin: "0px auto" }}>
                       {/* 카드 수만큼 칸을 나눔 */}
                       <div className="rv-a-cards" style={{ gridTemplateColumns: `repeat(${cards.length}, 1fr)` }}>
                         {cards.map((s, i) => {
                           const isNow = s.sem === data?.nowSem; // 지금 학기 카드 - rv-cur로 띄워짐
-                          const vac = vacLabel(s.sem);
+                          const vac = s.past ? '' : vacLabel(s.sem); // 지난 학기는 방학 표시 안 함
                           // 위 굵은 줄 - 목표 숫자 · 이 학기 핵심 (시안 "내신 1.8등급 · 국수영 합 7" 모양)
                           const goal = [goalText(s.sem), s.focus].filter(Boolean).join(' · ');
                           return (
@@ -832,6 +863,10 @@ export default function ConsultRoadMap() {
                                 <ul>
                                   {(s.todos ?? []).map((t, j) => <li key={j}>{t}</li>)}
                                 </ul>
+                                {/* 지난 학기 카드 - 할 일 대신 한 줄 */}
+                                {s.past && (s.todos ?? []).length === 0 && (
+                                  <p className="cm-tiny cm-muted">지난 학기예요</p>
+                                )}
                               </div>
                               <div className="rv-a-foot">
                                 {/* 방학 할 일 - 방학이 있고 할 일이 있을 때만 */}
@@ -870,6 +905,7 @@ export default function ConsultRoadMap() {
                           })}
                         </div>
                       </div>
+                    </div>
                     </div>
                   )}
                 </section>

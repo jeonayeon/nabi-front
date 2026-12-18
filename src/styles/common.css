@@ -6,7 +6,7 @@
 :root{--bg:#FDFCF8; --card:#ffffff; --ink:#1F2125; --muted:#6B675F; --line:#ECE8E0;
   --accent:#f0c9a3; --accent-text:#c08a56; --accent-dark:#fbe4cf; --accent-dark-ink:#9c6b40; --accent-soft:#fcecdd; --accent-soft2:#f8e0c8;
   --ch-main:#E3895E; --ch-track:#E6E2DA; 
-  --good:#7cb398; --good-bg:#eef6f1; --bad:#e0a391; --bad-bg:#fcf1ec; --info-bg:#F8F6F1;}
+  --good:#7cb398; --good-bg:#eef6f1; --bad:#e0a391; --bad-bg:#fcf1ec; --wait:#c9973f; --wait-bg:#faf2e1; --info-bg:#F8F6F1;}
 .cm-theme-jeongsi{--accent:#a9c2e8; --accent-text:#5478ad; --accent-dark:#dce7f7; --accent-dark-ink:#4d6fa3; --accent-soft:#eaf1fb; --accent-soft2:#dfeaf9; --ch-main:#5B7BD5;}
 *{box-sizing:border-box; margin:0; padding:0;}
 body{font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo",sans-serif;
@@ -62,6 +62,7 @@ nav.cm-mainnav{display:flex; align-items:center; gap:22px; margin-left:30px;}
 .cm-badge-soft{background:var(--accent-soft2); color:#7a4f22; border:none;}
 .cm-badge-good{background:var(--good-bg); color:var(--good); border:none;}
 .cm-badge-bad{background:var(--bad-bg); color:var(--bad); border:none;}
+.cm-badge-wait{background:var(--wait-bg); color:var(--wait); border:none;}
 .cm-badge-outline-dash{border:1.5px dashed var(--ink); background:#fff;}
 .cm-row:where(:not(.cm-screen *, .cm-lock-card *)){display:flex; gap:14px;}
 .cm-col{flex:1;}
