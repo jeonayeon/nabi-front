@@ -425,3 +425,10 @@ label.ps-row{cursor:pointer;}
 .ps-range .cm-input{width:100px;}
 .ps-sum{display:flex;justify-content:space-between;gap:10px;margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--accent-soft);font-size:14px;}
 .ps-link{border:0;background:none;padding:4px 0;font-size:12.5px;color:var(--accent-text);}
+
+/* 플래너 프리미엄 잠금: 공통 잠금 카드는 앱 기본 주황(--cm-pt)을 써서, 화면 포인트색(내신 초록 · 정시 파랑)으로 바꿔 준다 */
+.pl-lock{--cm-pt:var(--pt);--cm-pt-d:var(--pt-d);--cm-pt-l:var(--pt-l);--cm-pt-fill:var(--pt-fill);--cm-pt2:var(--pt);}
+.pl-lock .cm-lock-card .cm-lock-ico{color:var(--pt-d);}
+.pl-lock .cm-lock-card .cm-b-hl{border-color:var(--pt-d);color:var(--pt-d);background:var(--pt-l);}
+.pl-lock .cm-lock-card .cm-btn.cm-primary{background:var(--pt-d);border-color:var(--pt-d);color:#fff;}
+.pl-lock .cm-lock-card .cm-btn.cm-primary:hover{background:var(--pt);border-color:var(--pt);}
