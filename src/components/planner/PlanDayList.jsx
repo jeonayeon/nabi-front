@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { suggestKindName } from './suggestKind';
+import { suggestKindName, suggestTagClass } from './suggestKind';
 
 /**
  * 플랜 만들기 · 날짜별 할 일 목록 (내신·정시 공통)
@@ -62,7 +62,7 @@ function WeekHead({ no, days, todos, on, onClick, extra }) {
 const TodoTag = ({ todo }) => {
   if (!todo.seedId) return null;
   if (todo.originType === 'LEVEL_TEST') return <span className="pl-tag cm-lt pd-lt">레벨테스트</span>;
-  return <span className="pl-tag">{suggestKindName(todo.originType)}</span>;
+  return <span className={`pl-tag${suggestTagClass(todo.originType)}`}>{suggestKindName(todo.originType)}</span>;
 };
 
 function DayRow({ day, todos, left, emptyText, eveText, changes, showSubject }) {

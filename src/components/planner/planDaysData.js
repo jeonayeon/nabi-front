@@ -45,6 +45,10 @@ export function buildDraftBody({ make1, make2, make3, make4, useJokbo }) {
     appliedData: {
       levelTest: make1?.levelTest === true,
       ...(useJokbo ? { jokbo: !!make1?.jokbo } : {}),
+      // 1단계에서 고른 족보. 고르지 않았으면 보내지 않고, 서버는 쓸 수 있는 족보를 모두 본다
+      ...(useJokbo && Array.isArray(make1?.jokboIds) ? { jokboIds: make1.jokboIds } : {}),
+      // 정시: 1단계의 "약점 분석 반영". 켜면 서버가 문제풀이 약점으로 제안을 만든다
+      ...(!useJokbo ? { weakness: make1?.weakness !== false } : {}),
     },
     // 반영할 과목별 학년 및 학습 범위
     levelTestSelection: make1?.levelTest === true ? make1?.levelTestSelection ?? {} : {},

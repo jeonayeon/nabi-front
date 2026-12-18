@@ -5,7 +5,7 @@ import Modal from '../../../components/common/Modal';
 import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
 import { taskAction } from '../../../components/planner/taskAction';
-import { suggestKindName } from '../../../components/planner/suggestKind';
+import { suggestKindName, suggestTagClass } from '../../../components/planner/suggestKind';
 
 /**
  * 내신 할 일 상세 (4번)
@@ -363,7 +363,7 @@ export default function NaesinPlanerTodoDetail() {
               <div className="cm-flex-between">
                 <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
                   <span
-                    className={`dt-chip${isSuggest && !isLevelTest && SUGGEST_CLASS ? ` ${SUGGEST_CLASS}` : ''}`}
+                    className={`dt-chip${isSuggest && !isLevelTest ? suggestTagClass(detail.originType) : ''}${isSuggest && !isLevelTest && SUGGEST_CLASS ? ` ${SUGGEST_CLASS}` : ''}`}
                     style={
                         isLevelTest
                             ? LEVEL_TEST_TAG_STYLE

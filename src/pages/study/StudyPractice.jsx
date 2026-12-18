@@ -5,6 +5,7 @@ import AiWaiting from '../../components/common/AiWaiting';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
+import { practiceWord } from '../../components/planner/suggestKind';
 import MarkedText from '../../components/common/MarkedText';
 
 /**
@@ -147,7 +148,7 @@ function StudyPracticeRetry({ studyId }) {
     <div className="st-steps">
       <div className="st-step cm-done"><span>✓</span><b>개념 정리</b></div>
       <i className="cm-done"></i>
-      <div className="st-step cm-done"><span>✓</span><b>예제 풀기</b></div>
+      <div className="st-step cm-done"><span>✓</span><b>{practiceWord(data.title)} 풀기</b></div>
       <i className="cm-done"></i>
       <div className="st-step cm-cur"><span>3</span><b>틀린 문제 확인</b></div>
     </div>
@@ -155,7 +156,7 @@ function StudyPracticeRetry({ studyId }) {
   const head = (
     <>
       <div className="dt-back">
-        <span className="cm-small-link" onClick={() => navigate(resultUrl)}>← 예제 결과로</span>
+        <span className="cm-small-link" onClick={() => navigate(resultUrl)}>← {practiceWord(data.title)} 결과로</span>
       </div>
       <div className="cm-card st-head st-wideflow">
         <div className="cm-flex-between">
@@ -368,7 +369,7 @@ function StudyPracticeRetry({ studyId }) {
                     onClick={() => setCur(i)}>{x.no}</span>
                 ))}
               </div>
-              <div className="cm-muted" style={{ fontSize: "12px" }}>번호는 예제의 문제 번호예요. [이전 문제]·[다음 문제]로 옮겨 가며 답을 바꿀 수 있어요.</div>
+              <div className="cm-muted" style={{ fontSize: "12px" }}>번호는 {practiceWord(data.title)}의 문제 번호예요. [이전 문제]·[다음 문제]로 옮겨 가며 답을 바꿀 수 있어요.</div>
               <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
                 <button className="cm-btn cm-btn-outline" disabled={cur === 0} style={{ flex: 1 }} onClick={() => setCur(cur - 1)}>← 이전 문제</button>
                 <button className="cm-btn cm-btn-outline" disabled={cur === total - 1} style={{ flex: 1 }} onClick={() => setCur(cur + 1)}>다음 문제 →</button>
@@ -551,7 +552,7 @@ export default function StudyPractice() {
             <i className="cm-done"></i>
             <div className="st-step cm-cur">
               <span>2</span>
-              <b>예제 풀기</b>
+              <b>{practiceWord(data.title)} 풀기</b>
             </div>
             <i></i>
             <div className="st-step">
@@ -564,7 +565,7 @@ export default function StudyPractice() {
           <div className="cm-card st-qcard">
             <div className="cm-flex-between">
               <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
-                <span className="dt-chip">예제 {cur + 1} / {total}</span>
+                <span className="dt-chip">{practiceWord(data.title)} {cur + 1} / {total}</span>
                 <span className="dt-chip cm-line">{data.area}</span>
               </div>
               <span style={{ display: "flex", gap: "12px", alignItems: "center" }}>

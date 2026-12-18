@@ -111,8 +111,8 @@ export default function JeongsiPlanerEditConfirm() {
 
   const STAT_BOX_LIST = [
     { number: result ? `${result.days}일` : '–', desc: '할 일이 바뀌는 날' },
-    { number: result ? `+${result.added}` : '–', desc: '새로 들어가는 할 일' },
-    { number: result ? `−${result.removed}` : '–', desc: '빠지는 할 일' },
+    { number: result ? (result.added ? `+${result.added}` : '0') : '–', desc: '새로 들어가는 할 일' },   // 0은 부호 없이
+    { number: result ? (result.removed ? `−${result.removed}` : '0') : '–', desc: '빠지는 할 일' },
     { number: result ? `${result.moved}` : '–', desc: '날짜가 옮겨지는 할 일' },
   ];
   const changes = changesOf(held.base, held.structure);

@@ -70,6 +70,16 @@
 .st-bub.cm-mine{background:var(--accent-soft);margin-left:30px;}
 .st-why{display:grid;grid-template-columns:120px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
 .st-tip{background:var(--accent-soft);border-radius:10px;padding:10px 14px;font-size:13px;margin-top:10px;}
+/* 유사 문제: 지난번에 틀린 문제 */
+.st-src{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;}
+.st-src:first-of-type{border-top:0;padding-top:0;}
+.st-src-q{font-weight:600;font-size:13.5px;margin-top:8px;}
+.st-src-psg{margin-top:8px;font-size:12.5px;}
+.st-src-psg summary{cursor:pointer;color:var(--muted);}
+.st-src-psg>div{background:var(--info-bg);border-radius:10px;padding:10px 14px;margin-top:6px;line-height:1.7;white-space:pre-line;}
+.st-src-ans{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:13px;}
+.st-src-ans .cm-bad{color:var(--bad);}
+.st-src-ans .cm-good{color:var(--accent-text);font-weight:600;}
 .st-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;}
 .st-wlist{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
 .st-wlist>div{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:10px;padding:11px 14px;cursor:pointer;font-size:13.5px;}

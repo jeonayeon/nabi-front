@@ -526,6 +526,8 @@ export default function StudyConcept() {
   }
 
   const c = data.concept;
+  const sources = Array.isArray(c.sources) ? c.sources : [];   // 유사 문제: 다시 볼 틀린 문제 (오답노트에서 옮긴 것)
+  const similar = sources.length > 0;
   const view = 'main'; // 더미 — 할 일 종류에 따라 — 'main'(범위·약점 제안: 개념) | 'similar'(유사 문제: 틀린 이유) | 'review'(복습 제안: 정리 노트) | 'jokbo'(족보 연계: 족보 경향)
   if (view === 'similar') return <StudyConceptSimilar />;
   if (view === 'review') return <StudyConceptReview />;
@@ -549,7 +551,7 @@ export default function StudyConcept() {
             <i></i>
             <div className="st-step">
               <span>2</span>
-              <b>예제 풀기</b>
+              <b>{similar ? '유사 문제 풀기' : '예제 풀기'}</b>
             </div>
             <i></i>
             <div className="st-step">
@@ -572,6 +574,31 @@ export default function StudyConcept() {
               <div className="st-lead">{c.lead}</div>
               <div className="dt-p" style={{ marginTop: "12px" }}>{c.body}</div>
             </div>
+            {similar && (
+              <div className="cm-card">
+                <b className="dt-h">지난번에 틀린 문제 {sources.length}개</b>
+                {sources.map((p, i) => (
+                  <div key={p.wrongNoteId ?? i} className="st-src">
+                    <div className="cm-flex-between">
+                      <b>틀린 문제 {i + 1}{p.unitName ? ` · ${p.unitName}` : ''}</b>
+                      {p.trap && <span className="cm-badge" style={{ background: "var(--bad-bg)", color: "var(--bad)" }}>✕ {p.trap}</span>}
+                    </div>
+                    {p.passage && (
+                      <details className="st-src-psg">
+                        <summary>지문 보기</summary>
+                        <div><MarkedText text={p.passage} /></div>
+                      </details>
+                    )}
+                    <div className="st-src-q">{p.q}</div>
+                    <div className="st-src-ans">
+                      <span className="cm-bad">내 답 · {p.studentPick ?? '없음'}</span>
+                      <span className="cm-good">정답 · {p.ans}</span>
+                    </div>
+                    {p.analysis && <div className="st-tip">{p.analysis}</div>}
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="cm-card">
               <b className="dt-h">{c.stepsTitle}</b>
               {c.steps.map(([title, desc], i) => (
@@ -617,11 +644,12 @@ export default function StudyConcept() {
             </div>
             <div className="cm-card dt-go">
               {/* 끝난 플랜에서 예제를 만든 적이 없으면 새로 만들지 않는다 (canPractice: false) */}
-              <span>{data.canPractice === false ? '끝난 플랜이라 새 예제는 만들 수 없어요' : '개념을 읽었다면 예제 5개로 확인해요'}</span>
+              <span>{data.canPractice === false ? '끝난 플랜이라 새 예제는 만들 수 없어요'
+                : similar ? '틀린 문제와 같은 유형 5문제를 새로 풀어요' : '개념을 읽었다면 예제 5개로 확인해요'}</span>
               <span style={{ display: "flex", gap: "8px" }}>
                 <button className="cm-btn cm-btn-outline" onClick={() => navigate(detailUrl)}>← 상세로</button>
                 {data.canPractice !== false && (
-                  <button className="cm-btn cm-primary" onClick={() => navigate(`/study/practice/${studyId}`)}>예제 풀러 가기 →</button>
+                  <button className="cm-btn cm-primary" onClick={() => navigate(`/study/practice/${studyId}`)}>{similar ? '유사 문제 풀러 가기 →' : '예제 풀러 가기 →'}</button>
                 )}
               </span>
             </div>

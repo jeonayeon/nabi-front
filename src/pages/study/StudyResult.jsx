@@ -4,6 +4,7 @@ import Modal from '../../components/common/Modal';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
+import { practiceWord } from '../../components/planner/suggestKind';
 
 /**
  * 학습 3단계 · 채점 결과 (21번)
@@ -161,7 +162,7 @@ export default function StudyResult() {
             <i className="cm-done"></i>
             <div className="st-step cm-done">
               <span>✓</span>
-              <b>예제 풀기</b>
+              <b>{practiceWord(data.title)} 풀기</b>
             </div>
             <i className="cm-done"></i>
             <div className="st-step cm-cur">
@@ -173,7 +174,7 @@ export default function StudyResult() {
         <div className="st-wide st-g2">
           <div>
             <div className="cm-card st-score">
-              <span className="dt-chip">예제 결과</span>
+              <span className="dt-chip">{practiceWord(data.title)} 결과</span>
               {' '}
               <span className="dt-chip cm-line">{data.area}</span>
               <h2 className="st-h2">{data.total}문제 중 {data.correct}문제를 맞혔어요</h2>

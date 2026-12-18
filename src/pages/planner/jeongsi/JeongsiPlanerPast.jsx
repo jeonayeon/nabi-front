@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
-import { suggestKindName } from '../../../components/planner/suggestKind';
+import { suggestKindName, suggestTagClass } from '../../../components/planner/suggestKind';
 
 /**
  * 정시 지난 플랜 보기 (7번)
@@ -254,7 +254,7 @@ export default function JeongsiPlanerPast() {
                                   <span style={{ color: info.text, fontWeight: 650 }}>{info.name}</span>
                                   <span>· {fmtMin(x.estMinutes)}</span>
                                   {x.category === 'SUGGEST' && (
-                                    <span className={`pl-tag${x.originType === 'LEVEL_TEST' ? ' cm-lt' : ''}`} style={x.originType === 'LEVEL_TEST' ? LEVEL_TEST_TAG_STYLE : undefined}>{suggestKindName(x.originType)}</span>
+                                    <span className={`pl-tag${suggestTagClass(x.originType)}`} style={x.originType === 'LEVEL_TEST' ? LEVEL_TEST_TAG_STYLE : undefined}>{suggestKindName(x.originType)}</span>
                                   )}
                                 </div>
                               </div>
