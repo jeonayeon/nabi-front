@@ -26,3 +26,314 @@
 .mb-cmp-prem .mb-cmp-head{background:var(--cm-pt-l);border-radius:16px 16px 0 0}
 .mb-cmp-check{flex:none;color:var(--cm-pt)}
 .mb-cmp-ribbon{position:absolute;top:-12px;right:20px;z-index:1;background:var(--cm-pt);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 11px}
+
+
+/* ========================================
+   Membership
+   실제 요금제 조회 및 비교
+   ======================================== */
+
+.mb-current-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+    margin-top: 12px;
+    border: 1px solid var(--cm-line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--cm-muted);
+    font-size: 13px;
+}
+
+.mb-current-info b {
+    color: var(--cm-ink);
+}
+
+/* 요금제 비교 영역 */
+
+.mb-compare-scroll {
+    overflow-x: auto;
+    padding-top: 14px;
+    padding-bottom: 6px;
+}
+
+.mb-live-grid {
+    min-width: 660px;
+}
+
+/* 가격 및 안내 영역 높이 통일 */
+
+.mb-live-grid .mb-cmp-head {
+    height: 248px;
+    box-sizing: border-box;
+}
+
+.mb-live-grid .mb-cmp-cell {
+    min-height: 56px;
+    height: 56px;
+}
+
+.mb-live-grid .mb-cmp-head .cm-btn {
+    margin-top: auto;
+}
+
+.mb-live-grid .mb-amount {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.8px;
+    white-space: nowrap;
+}
+
+/* 할인 가격 표시 */
+
+.mb-price-saving {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.mb-price-saving del {
+    color: var(--cm-muted);
+}
+
+.mb-price-saving b {
+    color: var(--cm-pt-d);
+    font-weight: 700;
+}
+
+/* 무료 탭 선택 */
+
+.mb-cmp-free.mb-plan-selected {
+    outline: 2px solid var(--cm-pt);
+    outline-offset: -2px;
+}
+
+/* 이용권 정책 안내 */
+
+.mb-policy-card {
+    margin-top: 24px;
+}
+
+.mb-policy-row {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--cm-line);
+}
+
+.mb-policy-row:last-child {
+    border-bottom: none;
+}
+
+.mb-policy-row > span {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--cm-ink);
+}
+
+.mb-policy-row > p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--cm-muted);
+}
+
+.mb-policy-note {
+    margin-top: 14px;
+    line-height: 1.7;
+}
+
+/* 하단 버튼 */
+
+.mb-back-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 22px 0 10px;
+}
+
+/* 모바일 반응형 */
+
+@media (max-width: 768px) {
+    .mb-live-grid .mb-cmp-head {
+        padding: 18px 16px;
+    }
+
+    .mb-live-grid .mb-cmp-cell {
+        padding: 0 16px;
+        font-size: 13px;
+    }
+
+    .mb-live-grid .mb-amount {
+        font-size: 24px;
+    }
+
+    .mb-policy-row {
+        grid-template-columns: 90px minmax(0, 1fr);
+        gap: 10px;
+    }
+}
+
+
+/* ========================================
+   Membership
+   실제 요금제 조회 및 비교
+   ======================================== */
+
+.mb-current-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+    margin-top: 12px;
+    border: 1px solid var(--cm-line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--cm-muted);
+    font-size: 13px;
+}
+
+.mb-current-info b {
+    color: var(--cm-ink);
+}
+
+/* 요금제 비교 영역 */
+
+.mb-compare-scroll {
+    overflow-x: auto;
+    padding-top: 14px;
+    padding-bottom: 6px;
+}
+
+.mb-live-grid {
+    min-width: 660px;
+}
+
+/* 가격 및 안내 영역 높이 통일 */
+
+.mb-live-grid .mb-cmp-head {
+    height: 248px;
+    box-sizing: border-box;
+}
+
+.mb-live-grid .mb-cmp-cell {
+    min-height: 56px;
+    height: 56px;
+}
+
+.mb-live-grid .mb-cmp-head .cm-btn {
+    margin-top: auto;
+}
+
+.mb-live-grid .mb-amount {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.8px;
+    white-space: nowrap;
+}
+
+/* 할인 가격 표시 */
+
+.mb-price-saving {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.mb-price-saving del {
+    color: var(--cm-muted);
+}
+
+.mb-price-saving b {
+    color: var(--cm-pt-d);
+    font-weight: 700;
+}
+
+/* 무료 탭 선택 */
+
+.mb-cmp-free.mb-plan-selected {
+    outline: 2px solid var(--cm-pt);
+    outline-offset: -2px;
+}
+
+/* 이용권 정책 안내 */
+
+.mb-policy-card {
+    margin-top: 24px;
+}
+
+.mb-policy-row {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--cm-line);
+}
+
+.mb-policy-row:last-child {
+    border-bottom: none;
+}
+
+.mb-policy-row > span {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--cm-ink);
+}
+
+.mb-policy-row > p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--cm-muted);
+}
+
+.mb-policy-note {
+    margin-top: 14px;
+    line-height: 1.7;
+}
+
+/* 하단 버튼 */
+
+.mb-back-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 22px 0 10px;
+}
+
+/* 모바일 반응형 */
+
+@media (max-width: 768px) {
+    .mb-live-grid .mb-cmp-head {
+        padding: 18px 16px;
+    }
+
+    .mb-live-grid .mb-cmp-cell {
+        padding: 0 16px;
+        font-size: 13px;
+    }
+
+    .mb-live-grid .mb-amount {
+        font-size: 24px;
+    }
+
+    .mb-policy-row {
+        grid-template-columns: 90px minmax(0, 1fr);
+        gap: 10px;
+    }
+}
+

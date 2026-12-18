@@ -15,3 +15,85 @@
 .lt-pick-meta li{padding:2px 0;}
 .lt-pick-meta li::before{content:"·";margin-right:6px;color:var(--pt);font-weight:700;}
 .lt-pick .cm-btn:where(:not(.cm-screen *, .cm-lock-card *)){align-self:flex-start;margin-top:auto;}
+
+/* ========================================
+   레벨테스트 AI 크레딧 안내
+======================================== */
+
+.lt-credit-notice {
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    background: #fff;
+    border: 1px solid var(--line, #e8e5df);
+    border-radius: 12px;
+    color: var(--ink, #292929);
+    font-size: 14px;
+}
+
+.lt-credit-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.lt-credit-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    background: #fdf0eb;
+    color: #be6854;
+    border: 1px solid #f3d4c9;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.lt-credit-free {
+    background: #edf6ee;
+    border-color: #d5e9d8;
+    color: #357a49;
+}
+
+.lt-credit-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+}
+
+.lt-credit-row span {
+    color: var(--muted, #777);
+}
+
+.lt-credit-amount {
+    color: #be6854;
+}
+
+.lt-credit-description {
+    padding-top: 10px;
+    margin-top: 8px;
+    border-top: 1px solid var(--line, #e8e5df);
+    color: var(--muted, #777);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.lt-credit-warning {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: #fff1f1;
+    border-radius: 8px;
+    color: #ba4545;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.lt-credit-compact {
+    padding: 12px 14px;
+    margin-top: 12px;
+    margin-bottom: 12px;
+}

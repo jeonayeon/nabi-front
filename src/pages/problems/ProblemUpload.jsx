@@ -4,7 +4,13 @@ import Modal from '../../components/common/Modal';
 import axiosInstance from '../../api/axiosInstance';
 import AiWaiting from '../../components/common/AiWaiting';
 
-import ProblemHead, { KIND_INFO } from './ProblemHead';
+import ProblemHead from './ProblemHead';
+
+import { getProblemCreditPolicy } from '../../api/problemCreditApi';
+import {
+  getOutstandingRecognition,
+  getRecognitionStatus
+} from '../../api/recognitionApi';
 
 /**
  * 사진·PDF 업로드 / 직접 입력 (PRB-02 · SCH-02 · GEN-02)
@@ -34,8 +40,17 @@ const LEARNING_TYPE = {
   naesin: "NAESIN",
 };
 
+// 서버에서 조회한 작업의 학습 유형으로 화면 이동
+const RECOGNITION_KIND = {
+  GENERAL: 'general',
+  JEONGSI: 'jeongsi',
+  NAESIN: 'naesin'
+};
+
+const OUTSTANDING_STATUSES = ['PENDING', 'PROCESSING', 'PAYMENT_PENDING'];
+
 // 최대 파일 개수
-const MAX_FILE_COUNT = 5;
+const MAX_FILE_COUNT = 10;
 
 // 파일당 최대 용량 (10MB)
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -137,6 +152,21 @@ export default function ProblemUpload({ kind = 'naesin' }) {
   // 오류 메시지
   const [errorMessage, setErrorMessage] = useState("");
 
+  // 문제풀이 크레딧 정책
+  const [creditPolicy, setCreditPolicy] = useState(null);
+
+  // 크레딧 정책 조회 오류
+  const [creditError, setCreditError] = useState("");
+
+  // 크레딧 정보 다시 조회
+  const [creditReload, setCreditReload] = useState(0);
+
+  // 회원별 미완료 인식 작업 조회
+  const [outstandingJob, setOutstandingJob] = useState(null);
+  const [outstandingLoading, setOutstandingLoading] = useState(true);
+  const [outstandingError, setOutstandingError] = useState('');
+  const [outstandingReload, setOutstandingReload] = useState(0);
+
   // 업로드 진행 상태
   const [isUploading, setIsUploading] = useState(false);
 
@@ -171,6 +201,129 @@ export default function ProblemUpload({ kind = 'naesin' }) {
       : problemText.trim()
         ? "TEXT"
         : "";
+
+  // ========================================
+  // 문제풀이 크레딧 정책 및 잔액 조회
+  // ========================================
+
+  useEffect(() => {
+
+    const controller = new AbortController();
+
+    setCreditError("");
+
+    const loadCreditPolicy = async () => {
+
+      try {
+
+        const result = await getProblemCreditPolicy(
+          controller.signal
+        );
+
+        if (!controller.signal.aborted) {
+
+          setCreditPolicy(result);
+        }
+
+      } catch (error) {
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        setCreditPolicy(null);
+
+        setCreditError(
+          "크레딧 정보를 불러오지 못했습니다."
+        );
+      }
+    };
+
+    loadCreditPolicy();
+
+    return () => {
+      controller.abort();
+    };
+
+  }, [creditReload]);
+
+  // ========================================
+  // 미완료 인식 작업 조회 (AI 호출 및 크레딧 차감 없음)
+  // ========================================
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setOutstandingLoading(true);
+    setOutstandingError('');
+    setOutstandingJob(null);
+
+    const loadOutstanding = async () => {
+      try {
+        // 기존 회원별 미완료 인식 작업 조회 API
+        const job = await getOutstandingRecognition(controller.signal);
+        if (controller.signal.aborted) return;
+        if (job == null) return;
+
+        if (!Number.isSafeInteger(job.submissionId) || job.submissionId <= 0) {
+          throw new Error('기존 제출 정보를 확인할 수 없어요.');
+        }
+
+        // 작업의 실제 상태, 문항 수, 학습 유형을 조회
+        const detail = await getRecognitionStatus(
+          job.submissionId, controller.signal
+        );
+        if (controller.signal.aborted) return;
+
+        if (!detail || detail.submissionId !== job.submissionId
+          || !RECOGNITION_KIND[detail.learningType]) {
+          throw new Error('기존 인식 작업의 학습 정보를 확인할 수 없어요.');
+        }
+
+        if (![...OUTSTANDING_STATUSES, 'SUCCESS', 'NOT_REQUIRED', 'FAILED']
+          .includes(detail.status)) {
+          throw new Error('기존 인식 작업의 상태를 확인할 수 없어요.');
+        }
+
+        // 조회 도중 결제가 완료되더라도 기존 결과로 이동할 수 있도록 표시
+        if (detail.status !== 'FAILED') {
+          setOutstandingJob(detail);
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setOutstandingError(
+          '미완료 인식 작업을 확인하지 못했어요. 다시 조회해 주세요.'
+        );
+      } finally {
+        if (!controller.signal.aborted) setOutstandingLoading(false);
+      }
+    };
+
+    loadOutstanding();
+    return () => controller.abort();
+  }, [kind, studyId, location.key, outstandingReload]);
+
+  const hasOutstandingJob = OUTSTANDING_STATUSES.includes(outstandingJob?.status);
+
+  const refreshOutstanding = () => {
+    if (uploadLockRef.current) return;
+    setOutstandingLoading(true);
+    setOutstandingError('');
+    setOutstandingJob(null);
+    setOutstandingReload(prev => prev + 1);
+    setCreditReload(prev => prev + 1);
+  };
+
+  const handleResumeRecognition = () => {
+    if (uploadLockRef.current || outstandingLoading || !outstandingJob) return;
+
+    const targetKind = RECOGNITION_KIND[outstandingJob.learningType];
+    if (!targetKind) return;
+
+    // 신규 업로드나 인식 API 호출 없이 기존 제출로 이동
+    navigate(
+      `/problems/${targetKind}/recognition/${outstandingJob.submissionId}`
+    );
+  };
 
   // ========================================
   // 1. 이미지 미리보기 생성
@@ -270,7 +423,7 @@ export default function ProblemUpload({ kind = 'naesin' }) {
     if (files.length + newFiles.length > MAX_FILE_COUNT) {
 
       setErrorMessage(
-        "파일은 최대 5개까지 업로드할 수 있습니다."
+        `파일은 최대 ${MAX_FILE_COUNT}개까지 업로드할 수 있습니다.`
       );
 
       return;
@@ -451,7 +604,16 @@ export default function ProblemUpload({ kind = 'naesin' }) {
   // ========================================
   // 10. 업로드 버튼 활성화 조건
   // ========================================
+  const hasRecognitionCredits =
+  creditPolicy !== null &&
+  creditPolicy.remainingCredits >=
+    creditPolicy.recognitionBaseCredits;
+
   const canUpload =
+    !outstandingLoading &&
+    !outstandingError &&
+    !hasOutstandingJob &&
+    hasRecognitionCredits &&
     !isUploading &&
     !isTextLimitExceeded &&
     Boolean(subjectCode) &&
@@ -564,7 +726,7 @@ export default function ProblemUpload({ kind = 'naesin' }) {
 
       // 5-4. 인식 작업 상태 검증
       if (
-        !["PENDING", "PROCESSING", "SUCCESS", "FAILED"].includes(
+        !["PENDING", "PROCESSING", "PAYMENT_PENDING", "SUCCESS", "FAILED"].includes(
           uploadResult.status
         )
       ) {
@@ -634,6 +796,19 @@ export default function ProblemUpload({ kind = 'naesin' }) {
           "문제 업로드 권한이 없습니다."
         );
 
+      } else if (status === 409) {
+
+        setErrorMessage(
+          serverMessage && serverMessage !== "No message available"
+            ? serverMessage
+            : "크레딧 잔액 또는 기존 인식 작업을 확인해 주세요."
+        );
+
+        // 기존 작업 충돌 또는 잔액 부족: 두 정보 모두 다시 조회
+        setOutstandingLoading(true);
+        setOutstandingReload(prev => prev + 1);
+        setCreditReload(prev => prev + 1);
+
       } else if (status === 404) {
 
         setErrorMessage(
@@ -694,6 +869,74 @@ export default function ProblemUpload({ kind = 'naesin' }) {
         ))}
 
       </div>
+
+      {/* 미완료 인식 작업 이어하기 */}
+      {(outstandingLoading || outstandingError || outstandingJob) && (
+        <div className="cm-card" style={{ marginBottom: '14px', padding: '18px' }}>
+          {outstandingLoading ? (
+            <p className="cm-muted">기존 인식 작업을 확인하고 있어요.</p>
+          ) : outstandingError ? (
+            <>
+              <p role="alert" style={{ color: '#D64545' }}>
+                {outstandingError}
+              </p>
+              <button type="button" className="cm-btn cm-btn-outline"
+                disabled={isUploading} onClick={refreshOutstanding}>
+                다시 조회
+              </button>
+            </>
+          ) : outstandingJob && (
+            <>
+              <strong>
+                {hasOutstandingJob
+                  ? '미완료 인식 작업이 있어요.'
+                  : '기존 인식 작업이 완료되었어요.'}
+              </strong>
+              <p className="cm-muted" style={{ margin: '8px 0' }}>
+                {({ GENERAL: '일반 문제풀이', JEONGSI: '정시 문제풀이', NAESIN: '수시 문제풀이' })[
+                  outstandingJob.learningType
+                ]}
+                {' · '}
+                {outstandingJob.status === 'PAYMENT_PENDING'
+                  ? '추가 결제 대기'
+                  : hasOutstandingJob ? '인식 진행 중' : '인식 완료'}
+              </p>
+              {outstandingJob.status === 'PAYMENT_PENDING' && (
+                <>
+                  {Number.isInteger(outstandingJob.questionCount) && (
+                    <div>인식된 문항: {outstandingJob.questionCount}문항</div>
+                  )}
+                  {creditPolicy && Number.isInteger(outstandingJob.questionCount) && (
+                    <div>
+                      추가 결제 비용: {' '}
+                      <strong>
+                        {(outstandingJob.questionCount *
+                          creditPolicy.recognitionQuestionCredits).toLocaleString()}C
+                      </strong>
+                    </div>
+                  )}
+                  <p className="cm-muted">
+                    기존 인식 결과를 사용하며 기본 인식 비용은 다시 차감되지 않아요.
+                  </p>
+                </>
+              )}
+              {hasOutstandingJob && (
+                <p className="cm-muted">새로운 문제를 올리기 전에 기존 작업을 확인해 주세요.</p>
+              )}
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '8px', marginTop: '12px' }}>
+                <button type="button" className="cm-btn cm-btn-outline"
+                  onClick={refreshOutstanding} disabled={isUploading}>
+                  상태 확인
+                </button>
+                <button type="button" className="cm-btn cm-primary"
+                  onClick={handleResumeRecognition} disabled={isUploading}>
+                  {hasOutstandingJob ? '인식 작업 이어하기' : '인식 결과 확인하기'}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       <div className="cm-card">
 
@@ -758,7 +1001,7 @@ export default function ProblemUpload({ kind = 'naesin' }) {
             style={{ margin: "6px 0 12px" }}
           >
             JPG · JPEG · PNG · PDF,
-            한 번에 5개까지 · 현재 {files.length}개
+            한 번에 {MAX_FILE_COUNT}개까지 · 현재 {files.length}개
           </div>
 
           <div
@@ -768,7 +1011,7 @@ export default function ProblemUpload({ kind = 'naesin' }) {
               marginBottom: "12px"
             }}
           >
-            파일당 최대 10MB · PDF 합산 최대 5페이지
+            파일당 최대 10MB · PDF 합산 최대 10페이지
           </div>
 
           <input
@@ -1105,15 +1348,72 @@ export default function ProblemUpload({ kind = 'naesin' }) {
         }}
       >
 
-        <span
+        <div
           className="cm-muted"
           style={{
             alignSelf: "center",
-            marginRight: "auto"
+            marginRight: "auto",
+            fontSize: "13px",
+            lineHeight: "1.8"
           }}
         >
-          {KIND_INFO[kind].limitNote}
-        </span>
+
+          {creditPolicy ? (
+
+            <>
+              <div>
+                보유 AI 크레딧:{" "}
+                <strong>
+                  {creditPolicy.remainingCredits.toLocaleString()}C
+                </strong>
+              </div>
+
+              <div>
+                인식 기본 {creditPolicy.recognitionBaseCredits}C
+                {" · "}
+                인식 완료 후 문항당{" "}
+                {creditPolicy.recognitionQuestionCredits}C 추가 차감
+              </div>
+
+              <div>
+                1문항 인식 기준 최소{" "}
+                {creditPolicy.recognitionBaseCredits +
+                  creditPolicy.recognitionQuestionCredits}C
+              </div>
+
+              {!hasRecognitionCredits && (
+                <div style={{ color: "#D64545" }}>
+                  AI 크레딧이 부족합니다.
+                  {" "}
+                  {creditPolicy.recognitionBaseCredits -
+                    creditPolicy.remainingCredits}C가 더 필요합니다.
+                </div>
+              )}
+            </>
+
+          ) : creditError ? (
+
+            <>
+              <div style={{ color: "#D64545" }}>
+                {creditError}
+              </div>
+
+              <button
+                type="button"
+                className="cm-btn"
+                onClick={() => setCreditReload(prev => prev + 1)}
+              >
+                다시 조회
+              </button>
+            </>
+
+          ) : (
+
+            <div>크레딧 정보를 불러오는 중...</div>
+
+          )}
+
+        </div>
 
         <button
           type="button"
@@ -1127,7 +1427,11 @@ export default function ProblemUpload({ kind = 'naesin' }) {
               : "not-allowed"
           }}
         >
-          {isUploading ? "업로드 중..." : "인식하기"}
+          {isUploading
+            ? "업로드 중..."
+            : creditPolicy
+              ? `${creditPolicy.recognitionBaseCredits}C 사용하고 인식하기`
+              : "인식하기"}
         </button>
 
       </div>

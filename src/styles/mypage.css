@@ -206,3 +206,467 @@ button.my-ex-now:hover{filter:brightness(1.04)}
 
 /* 학생부 원문 3줄까지만 */
 .my-clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+
+/* ========================================
+   MyPageMembership
+   나의 이용권 및 서비스 사용량
+   ======================================== */
+
+.mpm-membership-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.mpm-actions {
+    flex-wrap: wrap;
+}
+
+.mpm-card-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--cm-ink);
+}
+
+.mpm-credit-amount {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 0;
+}
+
+.mpm-credit-amount strong {
+    font-size: 30px;
+    font-weight: 750;
+    color: var(--cm-ink);
+    line-height: 1.2;
+}
+
+.mpm-credit-amount > span {
+    font-size: 14px;
+}
+
+.mpm-progress {
+    width: 100%;
+    height: 9px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--cm-line, #ebe8e4);
+}
+
+.mpm-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--cm-pt, #cf5c36);
+    transition: width 0.3s ease;
+}
+
+.mpm-progress-warning {
+    background: #d64545;
+}
+
+.mpm-period {
+    padding-top: 10px;
+    border-top: 1px solid var(--cm-line);
+}
+
+.mpm-usage-notice {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--cm-line);
+    background: var(--cm-soft, #f8f7f5);
+}
+
+.mpm-usage-notice p {
+    margin: 0;
+}
+
+.mpm-limit-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.mpm-limit-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--cm-line);
+}
+
+.mpm-limit-row:last-child {
+    border-bottom: 0;
+}
+
+.mpm-error {
+    color: #b93d3d;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.mpm-success-notice {
+    padding: 12px 16px;
+    border: 1px solid #d7e6dc;
+    border-radius: 10px;
+    color: #39704d;
+    background: #f2f8f4;
+    font-size: 13px;
+}
+
+.mpm-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 100px;
+    font-size: 14px;
+    color: var(--cm-muted);
+}
+
+.mpm-spinner {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--cm-line, #ebe8e4);
+    border-top-color: var(--cm-pt, #cf5c36);
+    border-radius: 50%;
+    animation: mpm-spin 0.8s linear infinite;
+}
+
+@keyframes mpm-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (max-width: 640px) {
+    .mpm-membership-head {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .mpm-actions {
+        width: 100%;
+    }
+
+    .mpm-credit-amount strong {
+        font-size: 26px;
+    }
+}
+
+
+/* ========================================
+   MyPagePayment
+   결제 수단 및 결제 내역
+   ======================================== */
+
+/* 결제 수단 및 내역이 없는 경우 */
+
+.mpp-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 30px 16px;
+    text-align: center;
+    border: 1px solid var(--cm-line);
+    border-radius: 12px;
+    background: var(--cm-soft, #f8f7f5);
+}
+
+.mpp-empty > svg {
+    color: var(--cm-muted);
+    margin-bottom: 4px;
+}
+
+.mpp-empty > p {
+    margin: 0;
+    line-height: 1.6;
+}
+
+.mpp-empty > b {
+    font-size: 15px;
+    color: var(--cm-ink);
+}
+
+/* 등록 카드 */
+
+.mpp-card-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.mpp-card-icon {
+    display: inline-block;
+    width: 44px;
+    height: 30px;
+    border: 1.5px solid var(--cm-line-d);
+    border-radius: 5px;
+    background: var(--cm-soft);
+    flex-shrink: 0;
+}
+
+/* 결제 내역 테이블 */
+
+.mpp-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.mpp-history-table {
+    width: 100%;
+    min-width: 580px;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.mpp-history-table th {
+    text-align: left;
+    padding: 13px 10px;
+    color: var(--cm-muted);
+    font-size: 12px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--cm-line);
+    background: var(--cm-soft, #f8f7f5);
+    white-space: nowrap;
+}
+
+.mpp-history-table td {
+    padding: 18px 10px;
+    border-bottom: 1px solid var(--cm-line);
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.mpp-history-table th.cm-num,
+.mpp-history-table td.cm-num {
+    text-align: right;
+}
+
+.mpp-history-table th:last-child,
+.mpp-history-table td:last-child {
+    text-align: center;
+}
+
+.mpp-history-table .cm-tiny {
+    margin-top: 5px;
+}
+
+/* 테스트 결제 구분 */
+
+.mpp-test-label {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--cm-line);
+    background: var(--cm-soft, #f8f7f5);
+    color: var(--cm-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* 결제 상세 팝업 */
+
+.mpp-detail-value {
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.mpp-order-no {
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+    .mpp-empty {
+        padding: 24px 12px;
+    }
+
+    .mpp-history-table {
+        font-size: 13px;
+    }
+
+    .mpp-history-table th,
+    .mpp-history-table td {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+}
+
+
+/* ========================================
+   MyPagePoint
+   실제 포인트 및 이용 내역
+   ======================================== */
+
+.mpt-layout {
+    align-items: start;
+}
+
+.mpt-history-section {
+    min-width: 0;
+}
+
+/* 포인트 내역 헤더 */
+
+.mpt-history-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.mpt-history-head > div:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+/* 포인트 내역 테이블 */
+
+.mpt-table {
+    overflow-x: auto;
+}
+
+.mpt-table table {
+    width: 100%;
+    min-width: 460px;
+}
+
+.mpt-table th:first-child,
+.mpt-table td:first-child {
+    white-space: nowrap;
+}
+
+.mpt-table .cm-num {
+    white-space: nowrap;
+}
+
+.mpt-history-content {
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+}
+
+/* 포인트 내역 없음 */
+
+.mpt-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 220px;
+    padding: 25px 16px;
+    text-align: center;
+}
+
+.mpt-empty svg {
+    color: var(--cm-muted);
+    margin-bottom: 3px;
+}
+
+.mpt-empty b {
+    font-size: 15px;
+}
+
+.mpt-empty span {
+    line-height: 1.6;
+}
+
+/* 보유 포인트 */
+
+.mpt-balance {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 16px;
+}
+
+.mpt-balance .cm-pt-big {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--cm-ink);
+    overflow-wrap: anywhere;
+}
+
+/* 누적 및 월간 포인트 집계 */
+
+.mpt-summary-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 0;
+    border-top: 1px solid var(--cm-line);
+}
+
+.mpt-summary-group .cm-between {
+    gap: 12px;
+}
+
+/* 포인트 사용 정책 안내 */
+
+.mpt-point-notice {
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--cm-soft, #f8f7f5);
+    border: 1px solid var(--cm-line);
+    margin-top: 4px;
+}
+
+.mpt-point-notice p {
+    margin: 7px 0 0;
+    line-height: 1.7;
+}
+
+/* 적립 정책 */
+
+.mpt-earn-row {
+    gap: 12px;
+    padding: 12px 0;
+}
+
+.mpt-earn-row > span {
+    line-height: 1.6;
+}
+
+.mpt-earn-row > b {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.mpt-root .cm-pt-earn-card > p {
+    line-height: 1.7;
+    margin: 10px 0;
+}
+
+/* 반응형 */
+
+@media (max-width: 900px) {
+
+    .mpt-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mpt-layout > aside {
+        order: -1;
+    }
+
+    .mpt-balance .cm-pt-big {
+        font-size: 28px;
+    }
+}

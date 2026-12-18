@@ -6,6 +6,7 @@ import Modal from "../../components/common/Modal";
 import AiWaiting from "../../components/common/AiWaiting";
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import LevelTestCreditNotice from "../../components/levelTest/LevelTestCreditNotice";
 
 // App.jsx의 결과 페이지 Route와 일치해야 합니다.
 const resultPath = id => `/level-test/results/${id}`;
@@ -73,13 +74,21 @@ function GuideModal({ onClose }) {
   );
 }
 
-
-function PopupModal({ onClose, onSubmit, unanswered }) {
+function PopupModal({
+  onClose,
+  onSubmit,
+  unanswered,
+  sessionId
+}) {
   return <Modal><div className="cm-dialog-bg cm-show cm-modal-view">
     <div className="cm-dialog cm-modal-view-body">
       <span className="cm-modal-close" onClick={onClose}>✕</span>
       <h3>제출할까요?</h3>
       <p className="cm-sub">{unanswered.length ? `아직 답하지 않은 문항이 ${unanswered.length}개 있어요 (${unanswered.map(q => `${q.questionOrder}번`).join(", ")}). 미응답은 오답으로 처리돼요.` : "모든 문항에 응답했어요. 제출 후에는 답안을 변경할 수 없어요."}</p>
+      <LevelTestCreditNotice
+        sessionId={sessionId}
+        compact={true}
+      />
       <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
         <button className="cm-btn cm-btn-outline" style={{ flex: 1 }} onClick={onClose}>계속 풀기</button>
         <button className="cm-btn cm-primary" style={{ flex: 1 }} onClick={onSubmit}>제출하기</button>
@@ -280,6 +289,12 @@ export default function LevelTestSolve() {
     return <div className="cm-card" role="status">
       <h3>{phase === "submitted" ? "레벨테스트 결과 확인" : remainingSeconds === 0 ? "시험 시간이 종료됐어요" : remainingSeconds === null && currentQuestion ? "시험이 일시정지됐어요" : "문항을 불러올 수 없어요"}</h3>
       <p className="cm-sub">{errorMessage || "시험 결과를 확인해 주세요."}</p>
+      {phase === "submitted" && (
+        <LevelTestCreditNotice
+          sessionId={sessionId}
+          refreshKey={errorMessage}
+        />
+      )}
       <div style={{ display: "flex", gap: 10 }}>
         <button className="cm-btn cm-btn-outline" onClick={() => navigate("/level-test")}>레벨테스트 홈</button>
         {phase === "submitted" || remainingSeconds === 0 ? <button className="cm-btn cm-primary" onClick={finishTest}>결과 확인 / 분석 재시도</button> : <button className="cm-btn cm-primary" onClick={() => setReload(x => x + 1)}>다시 불러오기</button>}
@@ -327,6 +342,13 @@ export default function LevelTestSolve() {
       </div></div>
     </div>
     {modal === "GuideModal" && <GuideModal onClose={() => setModal(null)} />}
-    {modal === "PopupModal" && <PopupModal unanswered={unanswered} onClose={() => setModal(null)} onSubmit={finishTest} />}
+    {modal === "PopupModal" && (
+      <PopupModal
+        unanswered={unanswered}
+        sessionId={sessionId}
+        onClose={() => setModal(null)}
+        onSubmit={finishTest}
+      />
+    )}
   </>;
 }
