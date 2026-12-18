@@ -225,6 +225,13 @@ export default function NaesinPlanerMakeDraft() {
             levelTest: draftBody.appliedData?.levelTest === true
         },
 
+        // 로드맵 목표: 고른 목표 학교 · 목표 내신 평균 · 과목별 목표 등급 (로드맵 반영을 끄면 서버가 저장하지 않는다)
+        roadmapGoal: naesinMake1?.roadMap && naesinMake1?.roadmapGoal ? {
+            roadmapId: naesinMake1.roadmapGoal.roadmapId ?? null,
+            gradeTarget: naesinMake1.roadmapGoal.gradeTarget ?? null,
+            subjects: naesinMake1.roadmapGoal.subjects ?? {},
+        } : null,
+
         aiRatioPct: naesinMake2?.ratio?.aiFailed
             ? null
             : Object.fromEntries(ratios.map(r => [r.subject, r.pct])),

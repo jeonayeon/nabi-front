@@ -209,6 +209,13 @@ export default function JeongsiPlanerMakeDraft() {
               levelTest: draftBody.appliedData?.levelTest === true
           },
 
+          // 로드맵 목표: 고른 목표 학교 · 목표 백분위 · 과목별 목표 등급 (로드맵 반영을 끄면 서버가 저장하지 않는다)
+          roadmapGoal: jeongsiMake1?.roadMap && jeongsiMake1?.roadmapGoal ? {
+              roadmapId: jeongsiMake1.roadmapGoal.roadmapId ?? null,
+              gradeTarget: jeongsiMake1.roadmapGoal.gradeTarget ?? null,
+              subjects: jeongsiMake1.roadmapGoal.subjects ?? {},
+          } : null,
+
           aiRatioPct: jeongsiMake2?.ratio?.aiFailed
               ? null
               : Object.fromEntries(ratios.map(r => [r.subject, r.pct])),
