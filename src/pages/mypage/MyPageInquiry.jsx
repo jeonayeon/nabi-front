@@ -23,7 +23,7 @@ function DetailModal({ inquiry, onClose, onDownload }) {
               <span className="cm-badge cm-b-mute">
                 {{
                   SOLVE: '문제풀이 · 채점',
-                  PLANNER: '플래너',
+                  PLANNER: '플래너', 
                   CONSULT: '입시 상담',
                   PAY: '결제',
                   ACCOUNT: '계정',

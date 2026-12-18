@@ -65,5 +65,13 @@ export function firebaseReqPermission(setMessage, setFcmToken) {
       body: payload.notification.body,
       sendname: payload.sendname
     });
+
+    // 포그라운드일 때도 토스트 띄우기
+    if (Notification.permission === "granted") {
+      new Notification(payload.notification.title, {
+        body: payload.notification.body,
+      });
+    }
+
   });
 }

@@ -16,7 +16,6 @@ const SECTION = {
   '/admin/dashboard': ['/admin/dashboard'],
   '/admin/members/list': ['/admin/members'],
   '/admin/billing/subscribers': ['/admin/billing'],
-  '/admin/points/list': ['/admin/points'],
   '/admin/certs/list': ['/admin/certs'],
   '/admin/settings/policies': ['/admin/settings'],
   '/admin/school/list': ['/admin/school', '/admin/jokbo'],
@@ -58,7 +57,6 @@ export default function AdminLayout() {
       <div className="cm-grp">회원·결제</div>
       <Link to="/admin/members/list" className={linkCls('/admin/members/list')}>회원 관리</Link>
       <Link to="/admin/billing/subscribers" className={linkCls('/admin/billing/subscribers')}>구독·결제 관리</Link>
-      <Link to="/admin/points/list" className={linkCls('/admin/points/list')}>포인트 관리</Link>
       <Link to="/admin/certs/list" className={linkCls('/admin/certs/list')}>합격 인증 관리</Link>
       <div className="cm-grp">운영 설정</div>
       <Link to="/admin/settings/policies" className={linkCls('/admin/settings/policies')}>학습 운영 설정</Link>

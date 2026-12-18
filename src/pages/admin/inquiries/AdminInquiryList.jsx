@@ -55,7 +55,14 @@ export default function AdminInquiryList() {
   };
 
 
-  const categoryLabel = (v) => ({ ACCOUNT: '계정', PAYMENT: '결제', SERVICE: '서비스', BUG: '오류', OTHER: '기타' }[v] || v || '-');
+  const categoryLabel = (v) => ({
+    SOLVE: '문제풀이 · 채점',
+    PLANNER: '플래너',
+    CONSULT: '입시 상담',
+    PAY: '결제',
+    ACCOUNT: '계정',
+    ETC: '기타'
+  }[v] || v || '-');
 
 
 
@@ -82,16 +89,16 @@ export default function AdminInquiryList() {
       <div className="cm-grid3" style={{ gridTemplateColumns: "repeat(2,1fr)", marginBottom: "16px" }}>
 
         <div className="cm-stat-box">
-          <div className="cm-muted">접수</div>
+          <div className="cm-muted">답변 대기</div>
           <div className="cm-number">
-            <span className="cm-hilite">{inquiryList.filter(i => i.status==='PENDING').length}건</span>
+            <span className="cm-hilite">{inquiryList.filter(i => i.status==='WAIT').length}건</span>
           </div>
         </div>
 
         <div className="cm-stat-box">
           <div className="cm-muted">답변 완료</div>
           <div className="cm-number">
-            <span className="cm-hilite">{inquiryList.filter(i => i.status==='ANSWERED').length}건</span>
+            <span className="cm-hilite">{inquiryList.filter(i => i.status==='COMPLETED').length}건</span>
           </div>
         </div>
       </div>
@@ -127,10 +134,10 @@ export default function AdminInquiryList() {
                 <td>{inquiry.memberName}</td>
                 <td>{fmtDate(inquiry.createdAt)}</td>
                 <td>
-                  {inquiry.status === 'PENDING' && (
-                    <span className="cm-badge cm-badge-soft">접수</span>
+                  {inquiry.status === 'WAIT' && (
+                    <span className="cm-badge cm-badge-wait">답변 대기</span>
                   )}
-                  {inquiry.status === 'ANSWERED' && (
+                  {inquiry.status === 'COMPLETED' && (
                     <span className="cm-badge cm-badge-good">답변 완료</span>
                   )}
                 </td>

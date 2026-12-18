@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 
@@ -19,10 +18,10 @@ const TAB_LIST = [
 
 
 const PLAN_LIST = [
-  { name: "무료", price: "0원", period: "", desc: "기본 제공" },
-  { name: "1개월", price: "19,900원", period: "월", desc: "월 단위 구독" },
-  { name: "6개월", price: "101,400원", period: "6개월", desc: "월 16,900원" },
-  { name: "12개월", price: "178,800원", period: "12개월", desc: "월 14,900원" },
+  { name: "무료",   price: "0원",       monthly: "",            desc: "기본 제공",     credit: "2,000C",  sale: "" },
+  { name: "1개월",  price: "19,900원",  monthly: "월 19,900원", desc: "월 단위 구독",  credit: "10,000C", sale: "" },
+  { name: "6개월",  price: "101,400원", monthly: "월 16,900원", desc: "6개월 선결제",  credit: "10,000C", sale: "15% 할인" },
+  { name: "12개월", price: "178,800원", monthly: "월 14,900원", desc: "12개월 선결제", credit: "10,000C", sale: "25% 할인" },
 ];
 
 
@@ -78,10 +77,31 @@ export default function AdminMembershipPlan() {
               gap: "6px"
             }}>
               <span className="cm-badge cm-badge-dark" style={{ marginBottom: "4px" }}>{plan.name}</span>
+
               <strong style={{ fontSize: "20px" }}>{plan.price}</strong>
+
+              {plan.monthly && (
+                <span className="cm-muted" style={{ fontSize: "13px" }}>{plan.monthly}</span>
+              )}
+
+              {plan.sale && (
+                <span className="cm-badge cm-badge-good" style={{ fontSize: "12px" }}>{plan.sale}</span>
+              )}
+
               {plan.desc && (
                 <span className="cm-muted" style={{ fontSize: "13px" }}>{plan.desc}</span>
               )}
+
+              <div style={{
+                marginTop: "auto",
+                paddingTop: "14px",
+                borderTop: "1px solid var(--border)",
+                width: "100%",
+                fontSize: "13px"
+              }}>
+                <span className="cm-muted">월 AI 크레딧 </span>
+                <strong>{plan.credit}</strong>
+              </div>
             </div>
           ))}
         </div>

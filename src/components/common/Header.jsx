@@ -436,7 +436,7 @@ export default function Header({ guest = false }) {
         )} */}
 
         {/* 6. 프로필 사진/이름 */}
-        <div className="cm-mypage" style={{ cursor: "pointer" }} onClick={() => navigate('/mypage/profile')}>
+        <div className="cm-mypage" style={{ cursor: "pointer" }} onClick={() => navigate(isAdmin ? '/admin/dashboard' : '/mypage/profile')}>
           <img src={member?.profileImg ? `${baseUrl}/image/pupload?filename=${member?.profileImg}`
                                       : "/person.svg"}
               className="cm-avatar" id="cm-head-avatar"

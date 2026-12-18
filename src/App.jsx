@@ -97,9 +97,6 @@ import AdminMemberList from './pages/admin/members/AdminMemberList';
 import AdminSubscriberList from './pages/admin/billing/AdminSubscriberList';
 import AdminMembershipPlan from './pages/admin/billing/AdminMembershipPlan';
 import AdminRefundList from './pages/admin/billing/AdminRefundList';
-import AdminPointList from './pages/admin/points/AdminPointList';
-import AdminPointEarnRules from './pages/admin/points/AdminPointEarnRules';
-import AdminPointAdjust from './pages/admin/points/AdminPointAdjust';
 import AdminCertList from './pages/admin/certs/AdminCertList';
 import AdminCertDetail from './pages/admin/certs/AdminCertDetail';
 import AdminSettingLevelTest from './pages/admin/settings/AdminSettingLevelTest';
@@ -118,8 +115,6 @@ import AdminAiUsage from './pages/admin/aiUsage/AdminAiUsage';
 import AdminAiErrors from './pages/admin/aiUsage/AdminAiErrors';
 import AdminMemberDetail from './pages/admin/members/AdminMemberDetail';
 import AdminRefundDetail from './pages/admin/billing/AdminRefundDetail';
-import AdminPointProducts from './pages/admin/points/AdminPointProducts';
-import AdminPointExchanges from './pages/admin/points/AdminPointExchanges';
 import AdminSchoolDetail from './pages/admin/school/AdminSchoolDetail';
 import AdminSchoolModify from './pages/admin/school/AdminSchoolModify';
 import AdminJokboDetail from './pages/admin/jokbo/AdminJokboDetail';
@@ -279,9 +274,6 @@ export default function App() {
           <Route path="billing/subscribers" element={<AdminSubscriberList />} />
           <Route path="billing/membership" element={<AdminMembershipPlan />} />
           <Route path="billing/refunds" element={<AdminRefundList />} />
-          <Route path="points/list" element={<AdminPointList />} />
-          <Route path="points/earnRules" element={<AdminPointEarnRules />} />
-          <Route path="points/adjust" element={<AdminPointAdjust />} />
           <Route path="certs/list" element={<AdminCertList />} />
           <Route path="certs/detail" element={<AdminCertDetail />} />
           <Route path="settings/limits" element={<AdminSettingLimits />} />
@@ -301,8 +293,6 @@ export default function App() {
           <Route path="aiUsage/errors" element={<AdminAiErrors />} />
           <Route path="members/member" element={<AdminMemberDetail />} />
           <Route path="billing/refunds/detail" element={<AdminRefundDetail />} />
-          <Route path="points/products" element={<AdminPointProducts />} />
-          <Route path="points/exchanges" element={<AdminPointExchanges />} />
           <Route path="school/detail" element={<AdminSchoolDetail />} />
           <Route path="school/detail/modify" element={<AdminSchoolModify />} />
           <Route path="jokbo/detail" element={<AdminJokboDetail />} />

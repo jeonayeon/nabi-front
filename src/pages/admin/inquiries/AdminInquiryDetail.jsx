@@ -4,6 +4,7 @@ import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
 import { useState, useEffect } from 'react';
 import { kaxios } from '../../../config';
+import Modal from '../../../components/common/Modal';
 
 
 
@@ -25,6 +26,11 @@ export default function AdminInquiryDetail() {
   const [token, setToken] = useAtom(tokenAtom)
 
   const navigate = useNavigate();
+
+  // 첨부파일 미리보기
+  const [previewUrl, setPreviewUrl] = useState(null)
+  const [previewType, setPreviewType] = useState(null) // 'image' | 'pdf' | 'other'
+  const [showPreview, setShowPreview] = useState(false)
 
 
 
@@ -56,7 +62,58 @@ export default function AdminInquiryDetail() {
   return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   };
 
-  const categoryLabel = (v) => ({ ACCOUNT: '계정', PAYMENT: '결제', SERVICE: '서비스', BUG: '오류', OTHER: '기타' }[v] || v || '-');
+  const categoryLabel = (v) => ({
+    SOLVE: '문제풀이 · 채점',
+    PLANNER: '플래너',
+    CONSULT: '입시 상담',
+    PAY: '결제',
+    ACCOUNT: '계정',
+    ETC: '기타'
+  }[v] || v || '-');
+
+  // 파일명 앞의 "12345_6_" 같은 저장용 접두사 떼고 보여주기
+  const displayFileName = (name) => name ? name.replace(/^\d+_\d+_/, '') : ''
+
+  const getFileExt = (name) => {
+    const clean = displayFileName(name)
+    const idx = clean.lastIndexOf('.')
+    return idx === -1 ? '' : clean.substring(idx + 1).toLowerCase()
+  }
+
+
+  // 첨부파일 클릭 -> 미리보기 열기 (팀원이 만든 마이페이지 다운로드 엔드포인트 재사용)
+  const openPreview = () => {
+    kaxios(token, setToken).get(`/mypage/inquiry/download/${inquiryId}`,
+      { responseType: "blob" }
+    ).then(res => {
+      const url = URL.createObjectURL(res.data)
+      const ext = getFileExt(inquiry.fileName)
+      setPreviewUrl(url)
+      setPreviewType(
+        ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext) ? 'image'
+        : ext === 'pdf' ? 'pdf'
+        : 'other'
+      )
+      setShowPreview(true)
+    }).catch(err => {
+      console.log(err)
+    })
+  }
+
+  const closePreview = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl)
+    setPreviewUrl(null)
+    setPreviewType(null)
+    setShowPreview(false)
+  }
+
+  const downloadFile = () => {
+    if (!previewUrl) return
+    const a = document.createElement('a')
+    a.href = previewUrl
+    a.download = displayFileName(inquiry.fileName)
+    a.click()
+  }
 
 
   // 답변 등록
@@ -120,14 +177,14 @@ export default function AdminInquiryDetail() {
                 <td style={{ width: it.width, color: "var(--muted)" }}>{it.text}</td>
                 <td>
                   {it.text2}
-                  {it.hasStatus && inquiry.status === 'PENDING' && (
-                    <span className="cm-badge cm-badge-soft">접수</span>
+                  {it.hasStatus && inquiry.status === 'WAIT' && (
+                    <span className="cm-badge cm-badge-wait">답변 대기</span>
                   )}
-                  {it.hasStatus && inquiry.status === 'ANSWERED' && (
+                  {it.hasStatus && inquiry.status === 'COMPLETED' && (
                     <span className="cm-badge cm-badge-good">답변 완료</span>
                   )}
                   {it.hasFile && inquiry.fileName && (
-                    <span>{inquiry.fileName}</span>
+                    <span className="cm-small-link" onClick={openPreview}>{displayFileName(inquiry.fileName)}</span>
                   )}
                   {it.hasFile && !inquiry.fileName && (
                     <span className="cm-muted">없음</span>
@@ -144,7 +201,7 @@ export default function AdminInquiryDetail() {
         <div style={{ background: "var(--info-bg)", borderRadius: "12px", padding: "14px 16px", lineHeight: 1.7 }}>{inquiry.content}</div>
 
 
-        {inquiry.status === 'PENDING' && (
+        {inquiry.status === 'WAIT' && (
           <>
             <div className="cm-section-title" style={{ marginTop: "20px" }}>답변</div>
             <textarea className="cm-input" placeholder="답변을 입력하세요" rows="5" value={answer} onChange={(e) => setAnswer(e.target.value)} />
@@ -154,11 +211,11 @@ export default function AdminInquiryDetail() {
           </>
         )}
 
-        {inquiry.status === 'ANSWERED' && (
+        {inquiry.status === 'COMPLETED' && (
           <>
             <div className="cm-section-title" style={{ marginTop: "20px" }}>답변</div>
             <textarea className="cm-input" value={answer} rows="3" readOnly style={{ background: "#f7f7f7", color: "var(--muted)", cursor: "not-allowed" }} />
-            <div className="cm-muted" style={{ marginTop: "6px", fontSize: "13px" }}>
+            <div className="cm-muted" style={{ marginTop: "6px", fontSize: "13px", textAlign: "right" }}>
               {fmtDate(inquiry.answeredAt)} 답변 완료
             </div>
           </>
@@ -166,6 +223,42 @@ export default function AdminInquiryDetail() {
 
 
       </div>
+
+      {showPreview && (
+        <Modal>
+          <div className="cm-dialog-bg cm-show">
+            <div className="cm-dialog" style={{ width: "600px", maxWidth: "90vw" }}>
+              <span className="cm-modal-close" onClick={closePreview}>✕</span>
+              <h3>{displayFileName(inquiry.fileName)}</h3>
+              <div style={{ marginTop: "12px", textAlign: "center" }}>
+                {previewType === 'image' && (
+                  <img
+                    src={previewUrl}
+                    alt={displayFileName(inquiry.fileName)}
+                    style={{ maxWidth: "100%", maxHeight: "60vh", borderRadius: "8px" }}
+                  />
+                )}
+                {previewType === 'pdf' && (
+                  <iframe
+                    src={previewUrl}
+                    title={displayFileName(inquiry.fileName)}
+                    style={{ width: "100%", height: "60vh", border: "none" }}
+                  />
+                )}
+                {previewType === 'other' && (
+                  <div className="cm-muted" style={{ padding: "30px 0" }}>
+                    이 파일 형식은 미리보기를 지원하지 않아요.
+                  </div>
+                )}
+              </div>
+              <div style={{ textAlign: "right", marginTop: "16px" }}>
+                <button className="cm-btn cm-btn-outline cm-sm" style={{ marginRight: "6px" }} onClick={closePreview}>닫기</button>
+                <button className="cm-btn cm-primary cm-sm" onClick={downloadFile}>다운로드</button>
+              </div>
+            </div>
+          </div>
+        </Modal>
+      )}
     </>
   );
 }

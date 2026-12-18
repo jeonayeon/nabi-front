@@ -115,10 +115,10 @@ export default function AdminSubscriberList() {
                 <td>{fmtDate(membership.nextPayAt)}</td>
                 <td>{membership.membershipPrice?.toLocaleString()}원</td>
                 <td>
-                  {membership.status === 'SUCCESS' && (
+                  {membership.status === 'ACTIVE' && (
                     <span className="cm-badge cm-badge-good">정상</span>
                   )}
-                  {membership.status === 'FAIL' && (
+                  {membership.status === 'CANCEL' && (
                     <span className="cm-badge cm-badge-bad">결제 실패</span>
                   )}
                 </td>
