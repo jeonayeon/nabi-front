@@ -2,11 +2,11 @@ import { useState, useId, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
 import axiosInstance from '../../api/axiosInstance';
-import AiWaiting from '../../components/common/AiWaiting';
 
 import ProblemHead from './ProblemHead';
 
 import { getProblemCreditPolicy } from '../../api/problemCreditApi';
+import { getCurrentMembership } from '../../api/membershipApi';
 import {
   getOutstandingRecognition,
   getRecognitionStatus
@@ -28,9 +28,9 @@ const TAB_LIST = [
 ];
 
 const CHIP_LIST = [
-  { code: "KOR", chip: "국어" },
+  { code: "KOREAN", chip: "국어" },
   { code: "MATH", chip: "수학" },
-  { code: "ENG", chip: "영어" },
+  { code: "ENGLISH", chip: "영어" },
 ];
 
 // 프론트엔드 유형을 백엔드 유형으로 변환
@@ -49,11 +49,6 @@ const RECOGNITION_KIND = {
 
 const OUTSTANDING_STATUSES = ['PENDING', 'PROCESSING', 'PAYMENT_PENDING'];
 
-// 최대 파일 개수
-const MAX_FILE_COUNT = 10;
-
-// 파일당 최대 용량 (10MB)
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 // 직접 입력 최대 글자 수
 const MAX_TEXT_LENGTH = 20000;
@@ -126,12 +121,18 @@ export default function ProblemUpload({ kind = 'naesin' }) {
   // 선택한 과목
   const [subjectCode, setSubjectCode] = useState(() => {
 
-  const requestedSubject = location.state?.subjectCode;
+    const rawSubject = location.state?.subjectCode;
+
+    // 기존 과목 코드를 DB 과목 코드로 변환
+    const requestedSubject = ({
+      KOR: "KOREAN",
+      ENG: "ENGLISH"
+    })[rawSubject] ?? rawSubject;
 
     if (
       kind !== 'general' &&
       String(location.state?.studyId) === String(studyDayId) &&
-      ['KOR', 'ENG', 'MATH'].includes(requestedSubject)
+      ['KOREAN', 'ENGLISH', 'MATH'].includes(requestedSubject)
     ) {
       return requestedSubject;
     }
@@ -154,6 +155,7 @@ export default function ProblemUpload({ kind = 'naesin' }) {
 
   // 문제풀이 크레딧 정책
   const [creditPolicy, setCreditPolicy] = useState(null);
+  const [uploadLimits, setUploadLimits] = useState(null);
 
   // 크레딧 정책 조회 오류
   const [creditError, setCreditError] = useState("");
@@ -202,6 +204,13 @@ export default function ProblemUpload({ kind = 'naesin' }) {
         ? "TEXT"
         : "";
 
+  // 회원별 이미지/PDF 제한. PDF의 실제 총 페이지는 서버에서 검증한다.
+  const imageLimit = uploadLimits?.imageUploadLimit ?? 0;
+  const pdfLimit = uploadLimits?.pdfPageLimit ?? 0;
+  const MAX_FILE_COUNT = inputType === "PDF" ? pdfLimit : imageLimit;
+  const maxSizeMb = uploadLimits?.imageSizeLimit ?? 0;
+  const MAX_FILE_SIZE = maxSizeMb * 1024 * 1024;
+
   // ========================================
   // 문제풀이 크레딧 정책 및 잔액 조회
   // ========================================
@@ -211,18 +220,24 @@ export default function ProblemUpload({ kind = 'naesin' }) {
     const controller = new AbortController();
 
     setCreditError("");
+    setUploadLimits(null);
 
     const loadCreditPolicy = async () => {
 
       try {
 
-        const result = await getProblemCreditPolicy(
-          controller.signal
-        );
+        // 같은 정책 조회 API를 사용해 실제 회원 한도와 가격을 함께 반영
+        const membership = await getCurrentMembership();
+        if (controller.signal.aborted) return;
+        const result = await getProblemCreditPolicy(controller.signal);
+        const valid = [membership?.imageUploadLimit, membership?.pdfPageLimit,
+          membership?.imageSizeLimit].every(v => Number.isInteger(v) && v > 0 && v <= 10);
+        if (!valid) throw new Error("업로드 정책을 확인할 수 없습니다.");
 
         if (!controller.signal.aborted) {
 
           setCreditPolicy(result);
+          setUploadLimits(membership);
         }
 
       } catch (error) {
@@ -232,6 +247,7 @@ export default function ProblemUpload({ kind = 'naesin' }) {
         }
 
         setCreditPolicy(null);
+        setUploadLimits(null);
 
         setCreditError(
           "크레딧 정보를 불러오지 못했습니다."
@@ -397,7 +413,7 @@ export default function ProblemUpload({ kind = 'naesin' }) {
   // ========================================
   const addFiles = (selectedFiles) => {
 
-    if (isUploading) {
+    if (isUploading || !uploadLimits) {
       return;
     }
 
@@ -420,10 +436,12 @@ export default function ProblemUpload({ kind = 'naesin' }) {
     }
 
     // 최대 파일 개수 검증
-    if (files.length + newFiles.length > MAX_FILE_COUNT) {
+    const candidateType = getFileType(files[0] || newFiles[0]);
+    const candidateLimit = candidateType === "PDF" ? pdfLimit : imageLimit;
+    if (files.length + newFiles.length > candidateLimit) {
 
       setErrorMessage(
-        `파일은 최대 ${MAX_FILE_COUNT}개까지 업로드할 수 있습니다.`
+        `파일은 최대 ${candidateLimit}개까지 업로드할 수 있습니다.`
       );
 
       return;
@@ -447,7 +465,7 @@ export default function ProblemUpload({ kind = 'naesin' }) {
       if (file.size > MAX_FILE_SIZE) {
 
         setErrorMessage(
-          `${file.name}: 파일 용량은 10MB를 초과할 수 없습니다.`
+          `${file.name}: 파일 용량은 ${maxSizeMb}MB를 초과할 수 없습니다.`
         );
 
         return;
@@ -610,6 +628,9 @@ export default function ProblemUpload({ kind = 'naesin' }) {
     creditPolicy.recognitionBaseCredits;
 
   const canUpload =
+    Boolean(uploadLimits) &&
+    files.length <= MAX_FILE_COUNT &&
+    files.every(file => file.size <= MAX_FILE_SIZE) &&
     !outstandingLoading &&
     !outstandingError &&
     !hasOutstandingJob &&
@@ -781,7 +802,9 @@ export default function ProblemUpload({ kind = 'naesin' }) {
       } else if (status === 400) {
 
         setErrorMessage(
-          serverMessage || "입력한 정보를 다시 확인해 주세요."
+          (serverMessage && serverMessage !== "No message available")
+            ? serverMessage
+            : "파일 개수·파일 크기·PDF 합산 페이지 등 입력 제한을 확인해 주세요."
         );
 
       } else if (status === 401) {
@@ -1001,7 +1024,9 @@ export default function ProblemUpload({ kind = 'naesin' }) {
             style={{ margin: "6px 0 12px" }}
           >
             JPG · JPEG · PNG · PDF,
-            한 번에 {MAX_FILE_COUNT}개까지 · 현재 {files.length}개
+            {uploadLimits
+              ? `이미지 최대 ${imageLimit}장 또는 PDF 합산 ${pdfLimit}페이지 · 현재 ${files.length}개`
+              : "회원별 업로드 한도를 불러오는 중"}
           </div>
 
           <div
@@ -1011,7 +1036,9 @@ export default function ProblemUpload({ kind = 'naesin' }) {
               marginBottom: "12px"
             }}
           >
-            파일당 최대 10MB · PDF 합산 최대 10페이지
+            {uploadLimits
+              ? `파일당 최대 ${maxSizeMb}MB · PDF 합산 최대 ${pdfLimit}페이지`
+              : (creditError || "업로드 정책 확인 중...")}
           </div>
 
           <input
@@ -1441,23 +1468,6 @@ export default function ProblemUpload({ kind = 'naesin' }) {
       {modal === 'GuideModal' && (
         <GuideModal
           onClose={() => setModal(null)}
-        />
-      )}
-
-      {/* AI 문제 인식 공통 로딩 */}
-      {isUploading && (
-        <AiWaiting
-          title="AI가 문제를 인식하고 있어요"
-          desc="문제와 학생 답안을 분석하고 있어요."
-          steps={[
-            "입력된 문제 데이터 확인",
-            "문제 및 답안 인식 요청",
-            "인식 결과 받아오기"
-          ]}
-          estSec={5 + 30 + 60}
-          variant="overlay"
-          jeongsi={kind === "jeongsi"}
-          startedAt={recognitionStartedAtRef.current}
         />
       )}
 

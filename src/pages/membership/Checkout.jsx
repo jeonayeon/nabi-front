@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import {
   useNavigate,
@@ -507,20 +506,16 @@ export default function Checkout() {
                         )}C`,
                       ],
                       [
-                        "월 이미지 · PDF 업로드",
-                        "200페이지",
-                      ],
-                      [
                         "1회 이미지 업로드",
                         "10장",
                       ],
                       [
-                        "PDF 파일당",
-                        "15페이지",
+                        "1회 PDF 합산 페이지",
+                        "10페이지",
                       ],
                       [
-                        "1회 AI 채점",
-                        "20문제",
+                        "파일당 최대 크기",
+                        "10MB",
                       ],
                     ].map(([label, value]) => (
                       <div

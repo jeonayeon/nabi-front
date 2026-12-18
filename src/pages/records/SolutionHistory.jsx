@@ -31,7 +31,7 @@ const CHIP_LIST = [
 ];
 const STEPS_LIST = [
   { no: "1", title: "날짜·검색으로 찾기", desc: "날짜를 넘기거나 문제 제목·단원으로 검색해요." },
-  { no: "2", title: "출처·과목·플랜으로 거르기", desc: "내신·수능·일반 출처와 과목, 플랜으로 목록을 좁혀요." },
+  { no: "2", title: "출처·과목으로 거르기", desc: "내신·수능·일반 출처와 과목으로 목록을 좁혀요." },
   { no: "3", title: "문제 다시 보기", desc: "문제를 누르면 풀이와 해설을 다시 볼 수 있어요." },
 ];
 
@@ -818,9 +818,6 @@ export default function SolutionHistory() {
   const [subjectCode, setSubjectCode] =
       useState("ALL");
 
-  const [planType, setPlanType] =
-      useState("ALL");
-
 
   // ========================================
   // 3. 검색 상태
@@ -970,11 +967,6 @@ export default function SolutionHistory() {
                               ? undefined
                               : subjectCode,
 
-                      planType:
-                          planType === "ALL"
-                              ? undefined
-                              : planType,
-
                       keyword:
                           debouncedKeyword || undefined,
 
@@ -1040,15 +1032,14 @@ export default function SolutionHistory() {
 
       return () => controller.abort();
 
-  }, [
-      selectedDate,
-      learningType,
-      subjectCode,
-      planType,
-      debouncedKeyword,
-      page,
-      reloadKey
-  ]);
+    }, [
+        selectedDate,
+        learningType,
+        subjectCode,
+        debouncedKeyword,
+        page,
+        reloadKey
+    ]);
 
   // ========================================
   // 11. 날짜 변경
@@ -1084,15 +1075,6 @@ export default function SolutionHistory() {
   // ========================================
   const handleSubjectChange = (value) => {
       setSubjectCode(value);
-      setPage(0);
-  };
-
-
-  // ========================================
-  // 14. 플랜 변경
-  // ========================================
-  const handlePlanChange = (value) => {
-      setPlanType(value);
       setPage(0);
   };
 
@@ -1311,19 +1293,7 @@ export default function SolutionHistory() {
               <option value="KOREAN">국어</option>
               <option value="ENGLISH">영어</option>
             </select>
-            {' '}
-            <span className="cm-f-k" style={{ marginLeft: "20px" }}>플랜</span>
-            <select
-              className="cm-input"
-              value={planType}
-              onChange={(e) =>
-                  handlePlanChange(e.target.value)
-              }
-            >
-              <option value="ALL">전체</option>
-              <option value="NAESIN">내신플랜</option>
-              <option value="JEONGSI">정시플랜</option>
-            </select>
+            
           </div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
@@ -1347,6 +1317,7 @@ export default function SolutionHistory() {
             <tbody>
               <tr>
                 <th>출처</th>
+                <th>과목</th>
                 <th>문제</th>
                 <th>단원</th>
                 <th>결과</th>
@@ -1356,7 +1327,7 @@ export default function SolutionHistory() {
                 // 1. 로딩 상태
                 <tr>
                     <td
-                        colSpan={5}
+                        colSpan={6}
                         className="cm-muted"
                         style={{
                             textAlign: "center",
@@ -1370,7 +1341,7 @@ export default function SolutionHistory() {
                 // 2. 조회 실패 상태
                 <tr>
                     <td
-                        colSpan={5}
+                        colSpan={6}
                         style={{
                             textAlign: "center",
                             padding: "40px 16px"
@@ -1392,7 +1363,7 @@ export default function SolutionHistory() {
                 // 3. 조회 데이터 없음
                 <tr>
                     <td
-                        colSpan={5}
+                        colSpan={6}
                         className="cm-muted"
                         style={{
                             textAlign: "center",
@@ -1434,6 +1405,18 @@ export default function SolutionHistory() {
                                 )}
                             </span>
                         </td>
+                        {/* 과목 */}
+                        <td style={{ whiteSpace: "nowrap" }}>
+                            {({
+                                KOR: "국어",
+                                KOREAN: "국어",
+                                ENG: "영어",
+                                ENGLISH: "영어",
+                                MATH: "수학"
+                            })[item.subjectCode?.trim().toUpperCase()]
+                                || item.subjectName
+                                || "-"}
+                        </td>
                         {/* 문제 내용 */}
                         <td
                             style={{
@@ -1445,13 +1428,9 @@ export default function SolutionHistory() {
                         </td>
 
                         {/* 과목 및 단원 */}
+                        {/* 단원 */}
                         <td className="cm-muted">
-                            {
-                                [
-                                    item.subjectName,
-                                    item.unitName
-                                ].filter(Boolean).join(" › ") || "-"
-                            }
+                            {item.unitName || "-"}
                         </td>
 
                         {/* 정오답 결과 */}
@@ -1478,70 +1457,71 @@ export default function SolutionHistory() {
           </table>
         </div>
         {/* 페이지네이션 */}
-        {!historyLoading &&
-            !historyError &&
-            totalPages > 0 && (
+        {!historyLoading && !historyError && totalPages > 0 && (
 
-            <div
-                className="cm-date-nav"
-                style={{
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    gap: "16px",
-                    marginTop: "20px"
-                }}
-            >
+            <nav className="cm-pager" aria-label="풀이내역 페이지 이동">
 
+                {/* 첫 페이지 */}
                 <button
                     type="button"
-                    className="cm-nv"
+                    aria-label="첫 페이지"
                     disabled={page === 0}
-                    onClick={() =>
-                        handlePageChange(page - 1)
-                    }
+                    onClick={() => handlePageChange(0)}
+                >
+                    «
+                </button>
+
+                {/* 이전 페이지 */}
+                <button
+                    type="button"
                     aria-label="이전 페이지"
-                    style={{
-                        background: "none",
-                        border: "none",
-                        cursor:
-                            page === 0
-                                ? "not-allowed"
-                                : "pointer",
-                        opacity:
-                            page === 0 ? 0.3 : 1
-                    }}
+                    disabled={page === 0}
+                    onClick={() => handlePageChange(page - 1)}
                 >
                     ‹
                 </button>
 
-                <span>
-                    {page + 1} / {totalPages}
-                </span>
+                {/* 페이지 번호 */}
+                {Array.from(
+                    { length: Math.min(9, totalPages) },
+                    (_, i) =>
+                        Math.max(
+                            0,
+                            Math.min(page - 4, totalPages - 9)
+                        ) + i
+                ).map(p => (
+                    <button
+                        type="button"
+                        key={p}
+                        className={p === page ? "cm-on" : ""}
+                        aria-current={p === page ? "page" : undefined}
+                        onClick={() => handlePageChange(p)}
+                    >
+                        {p + 1}
+                    </button>
+                ))}
 
+                {/* 다음 페이지 */}
                 <button
                     type="button"
-                    className="cm-nv"
-                    disabled={!hasNext}
-                    onClick={() =>
-                        handlePageChange(page + 1)
-                    }
                     aria-label="다음 페이지"
-                    style={{
-                        background: "none",
-                        border: "none",
-                        cursor:
-                            !hasNext
-                                ? "not-allowed"
-                                : "pointer",
-                        opacity:
-                            !hasNext ? 0.3 : 1
-                    }}
+                    disabled={!hasNext}
+                    onClick={() => handlePageChange(page + 1)}
                 >
                     ›
                 </button>
 
-            </div>
+                {/* 마지막 페이지 */}
+                <button
+                    type="button"
+                    aria-label="마지막 페이지"
+                    disabled={page >= totalPages - 1}
+                    onClick={() => handlePageChange(totalPages - 1)}
+                >
+                    »
+                </button>
+
+            </nav>
         )}
       </div>
       {/* 이용 방법 팝업 */}

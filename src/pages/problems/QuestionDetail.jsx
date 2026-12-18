@@ -297,7 +297,6 @@ export default function QuestionDetail({ kind = 'naesin' }) {
     selectedQuestion?.status === 'UNGRADABLE';
 
   const retryCount = Number(selectedQuestion?.retryCount ?? 0);
-  const maxRetryCount = Number(selectedQuestion?.maxRetryCount ?? 3);
 
   const isMultipleChoice =
     selectedQuestion?.questionType === 'MULTIPLE_CHOICE';
@@ -308,10 +307,6 @@ export default function QuestionDetail({ kind = 'naesin' }) {
 
   // 해설 조회 가능 여부
   const explanationEnabled = answerVisible;
-
-  // 추후 구현 기능
-  const hintEnabled = false;
-  const aiQuestionEnabled = false;
 
   // 오답노트 ID
   const wrongNoteId =
@@ -326,8 +321,7 @@ export default function QuestionDetail({ kind = 'naesin' }) {
     isWrong
     && wrongNoteId != null
     && selectedQuestion?.canRetry === true
-    && !resolved
-    && retryCount < maxRetryCount;
+    && !resolved;
 
   // ========================================
   // 5-4. 채점 결과 목록으로 이동
@@ -535,25 +529,15 @@ export default function QuestionDetail({ kind = 'naesin' }) {
       {/* 문항 조회 중 */}
       {loading && (
         <div
-          className="cm-card"
           role="status"
           aria-live="polite"
+          className="cm-muted"
           style={{
-            minHeight: '240px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '14px',
+            textAlign: 'center',
+            padding: '20px 0'
           }}
         >
-          <h3>문항 정보를 불러오고 있어요.</h3>
-
-          <p className="cm-muted">
-            저장된 문제와 답안을 확인하고 있어요.
-          </p>
-
-          <progress style={{ width: '60%' }} />
+          문항을 불러오고 있어요.
         </div>
       )}
 
@@ -634,14 +618,34 @@ export default function QuestionDetail({ kind = 'naesin' }) {
               {selectedQuestion.unitName || '단원 미분류'}
             </b>
 
-            <button
-              type="button"
-              className="cm-small-link"
-              style={{ background: 'none', border: 'none' }}
-              onClick={handleBack}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '8px'
+              }}
             >
-              ← 채점 결과
-            </button>
+              <button
+                type="button"
+                className="cm-btn cm-btn-outline"
+                onClick={() =>
+                  navigate(
+                    problemUrl(kind, `/recognition/${submissionId}`)
+                  )
+                }
+              >
+                ← 인식 확인
+              </button>
+
+              <button
+                type="button"
+                className="cm-btn cm-primary"
+                onClick={handleBack}
+              >
+                채점 결과
+              </button>
+            </div>
           </div>
 
           {/* 정오답 상태 */}
@@ -659,9 +663,9 @@ export default function QuestionDetail({ kind = 'naesin' }) {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(55px, 1fr))',
+              gridTemplateColumns: 'repeat(10, minmax(0, 1fr))',
               gap: '8px',
-              maxWidth: '760px',
+              width: '100%',
               marginTop: '16px',
             }}
           >
@@ -692,6 +696,10 @@ export default function QuestionDetail({ kind = 'naesin' }) {
                       : 'var(--ink)',
                     cursor: 'pointer',
                     fontWeight: 700,
+                    width: '100%',
+                    minWidth: 0,
+                    boxSizing: 'border-box',
+                    minHeight: '56px',
                   }}
                 >
                   {question.questionNo}
@@ -714,16 +722,10 @@ export default function QuestionDetail({ kind = 'naesin' }) {
 
           <hr className="cm-sep" />
 
-          <div className="cm-row" style={{ flexWrap: 'wrap' }}>
+          <div style={{ width: '100%', minWidth: 0 }}>
 
-            {/* 왼쪽: 문제 및 학생 답안 */}
-            <div
-              className="cm-col"
-              style={{
-                flex: '2 1 340px',
-                minWidth: 0,
-              }}
-            >
+            {/* 문제 및 학생 답안 */}
+            <div style={{ width: '100%', minWidth: 0 }}>
               {/* 공통 지문 */}
               {selectedQuestion.commonPassage && (
                 <>
@@ -793,7 +795,8 @@ export default function QuestionDetail({ kind = 'naesin' }) {
                   <div
                     style={{
                       display: 'flex',
-                      flexWrap: 'wrap',
+                      flexDirection: 'column',
+                      alignItems: 'stretch',
                       gap: '8px',
                       margin: '12px 0',
                     }}
@@ -810,7 +813,16 @@ export default function QuestionDetail({ kind = 'naesin' }) {
                           className={`cm-chip${isSelected ? ' cm-on' : ''}`}
                           style={{
                             cursor: 'default',
-                            whiteSpace: 'normal',
+                            display: 'block',
+                            width: '100%',
+                            boxSizing: 'border-box',
+                            textAlign: 'left',
+                            whiteSpace: 'pre-wrap',
+                            overflowWrap: 'anywhere',
+                            height: 'auto',
+                            padding: '12px 14px',
+                            borderRadius: '12px',
+                            lineHeight: 1.6,
                           }}
                         >
                           {getChoiceLabel(choice.no)}
@@ -1022,23 +1034,10 @@ export default function QuestionDetail({ kind = 'naesin' }) {
                     </span>
 
                     <b>
-                      {retryCount} / {maxRetryCount}회
+                      {retryCount}회
                     </b>
 
                   </div>
-
-                  <progress
-
-                    value={Math.min(retryCount, maxRetryCount)}
-
-                    max={Math.max(1, maxRetryCount)}
-
-                    style={{
-                      width: '100%',
-                      marginTop: '12px'
-                    }}
-
-                  />
 
                   <p
                     className="cm-muted"
@@ -1049,15 +1048,9 @@ export default function QuestionDetail({ kind = 'naesin' }) {
 
                       ? '다시 풀어서 해결한 문항이에요.'
 
-                      : retryCount >= maxRetryCount
-
-                        ? '재풀이 가능 횟수를 모두 사용했어요.'
-
-                        : canRetry
-
-                          ? `정답과 해설은 바로 확인할 수 있어요. 남은 재풀이 횟수는 ${maxRetryCount - retryCount}회예요.`
-
-                          : '현재 재풀이할 수 없는 문항이에요.'
+                      : canRetry
+                        ? '다시 풀어서 오답을 해결해 보세요.'
+                        : '현재 재풀이할 수 없는 문항이에요.'
 
                     }
 
@@ -1083,11 +1076,7 @@ export default function QuestionDetail({ kind = 'naesin' }) {
 
                       ? '해결 완료'
 
-                      : retryCount >= maxRetryCount
-
-                        ? '재풀이 완료'
-
-                        : '다시 풀기'
+                      : '다시 풀기'
 
                     }
 
@@ -1095,45 +1084,6 @@ export default function QuestionDetail({ kind = 'naesin' }) {
 
                 </div>
 
-              )}
-
-              {/* 단계별 힌트 */}
-              {!isUngradable && (
-                <div
-                  className="cm-card"
-                  style={{ marginTop: '14px' }}
-                >
-                  <b>필요하면 힌트를 펼쳐보세요</b>
-
-                  <div className="cm-ritem">
-                    <span>힌트 1 · 접근 방향</span>
-
-                    <button
-                      className="cm-btn cm-sm cm-btn-outline"
-                      disabled={!hintEnabled}
-                    >
-                      힌트 보기
-                    </button>
-                  </div>
-
-                  <div className="cm-ritem">
-                    <span>힌트 2 · 핵심 개념</span>
-
-                    <button
-                      className="cm-btn cm-sm cm-btn-outline"
-                      disabled={!hintEnabled}
-                    >
-                      힌트 보기
-                    </button>
-                  </div>
-
-                  <div
-                    className="cm-muted"
-                    style={{ fontSize: '12px', marginTop: '8px' }}
-                  >
-                    단계별 힌트 기능은 준비 중이에요.
-                  </div>
-                </div>
               )}
 
               {/* 정답 및 해설 보기 */}
@@ -1161,63 +1111,6 @@ export default function QuestionDetail({ kind = 'naesin' }) {
               </div>
             </div>
 
-            {/* 오른쪽: AI에게 묻기 */}
-            <div
-              className="cm-col"
-              style={{
-                flex: '1 1 220px',
-                minWidth: 0,
-              }}
-            >
-              <div className="cm-card">
-                <b>AI에게 묻기</b>
-
-                <div
-                  className="cm-muted"
-                  style={{ marginBottom: '10px' }}
-                >
-                  이 문제에 대한 학습 도움을 제공해요.
-                </div>
-
-                <div
-                  className="cm-card"
-                  style={{
-                    background: 'var(--info-bg)',
-                    border: 'none',
-                    fontSize: '13px',
-                  }}
-                >
-                  AI 학습 도우미 기능은 준비 중이에요.
-                  추후 막힌 부분에 대한 힌트와
-                  핵심 개념을 확인할 수 있어요.
-                </div>
-
-                <div
-                  style={{
-                    marginTop: '10px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '6px',
-                  }}
-                >
-                  <button
-                    className="cm-badge"
-                    disabled={!aiQuestionEnabled}
-                    style={{ width: 'fit-content' }}
-                  >
-                    어디서부터 시작하면 돼요?
-                  </button>
-
-                  <button
-                    className="cm-badge"
-                    disabled={!aiQuestionEnabled}
-                    style={{ width: 'fit-content' }}
-                  >
-                    이 문제 핵심 개념이 뭐예요?
-                  </button>
-                </div>
-              </div>
-            </div>
           </div>
 
           <hr className="cm-sep" />

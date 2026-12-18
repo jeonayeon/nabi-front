@@ -478,3 +478,65 @@
   }
 
 }
+
+/* ========================================
+   약점 보완 로딩 레이아웃 안정화
+   ======================================== */
+
+.wr-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 상단 요약 통계 */
+.wr-loading-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wr-loading-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  min-height: 92px;
+  padding: 16px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: #f6f5f0;
+}
+
+.wr-loading-stat:nth-child(2) {
+  background: #fbeee8;
+}
+
+.wr-sk-stat-label {
+  width: 60%;
+  height: 14px;
+}
+
+.wr-sk-stat-value {
+  width: 70%;
+  height: 28px;
+}
+
+/* 단원별 카드 높이 확보 */
+.wr-loading .wr-skeleton-card {
+  min-height: 140px;
+  box-sizing: border-box;
+}
+
+/* 하단 오답노트 링크 */
+.wr-loading-bottom {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 32px;
+}
+
+.wr-sk-link {
+  width: 140px;
+  height: 16px;
+}

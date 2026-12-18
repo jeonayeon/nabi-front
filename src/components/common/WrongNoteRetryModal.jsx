@@ -113,13 +113,15 @@ export default function WrongNoteRetryModal({
 
   const [studentAnswer, setStudentAnswer] = useState('');
 
+  const initializedWrongNoteRef = useRef(null);
+
   const [studentSolution, setStudentSolution] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
 
   const [retryResult, setRetryResult] = useState(null);
 
-  const [showOriginal, setShowOriginal] = useState(false);
+  const [showOriginal, setShowOriginal] = useState(true);
 
   // 최신 재풀이 상태 재조회 필요 여부
   const [needsRefresh, setNeedsRefresh] = useState(false);
@@ -165,6 +167,39 @@ export default function WrongNoteRetryModal({
         }
 
         setDetail(result);
+
+        // 최초 제출 답안 기본 선택
+        if (
+          initializedWrongNoteRef.current !== String(wrongNoteId)
+        ) {
+
+          initializedWrongNoteRef.current = String(wrongNoteId);
+
+          const originalAnswer =
+            String(result.originalAnswer ?? '').trim();
+
+          const initialChoice =
+            result.questionType === 'MULTIPLE_CHOICE'
+            && Array.isArray(result.choices)
+            && originalAnswer !== ''
+              ? result.choices.find(choice =>
+
+                  String(choice.no) === originalAnswer
+
+                  || getChoiceLabel(choice.no) === originalAnswer
+
+                  || `${getChoiceLabel(choice.no)} ${String(choice.text ?? '').trim()}`
+                    === originalAnswer
+
+                )
+              : null;
+
+          setStudentAnswer(
+            initialChoice ? String(initialChoice.no) : ''
+          );
+
+        }
+
         setNeedsRefresh(false);
 
       } catch (err) {
@@ -222,22 +257,31 @@ export default function WrongNoteRetryModal({
     ? detail.choices
     : [];
 
+    const originalAnswerText =
+  String(detail?.originalAnswer ?? '').trim();
+
+  const originalChoice = isMultipleChoice
+    && originalAnswerText !== ''
+      ? choices.find(choice =>
+
+          String(choice.no) === originalAnswerText
+
+          || getChoiceLabel(choice.no) === originalAnswerText
+
+          || `${getChoiceLabel(choice.no)} ${String(choice.text ?? '').trim()}`
+            === originalAnswerText
+
+        )
+      : null;
+
   const retryCount = detail?.retryCount ?? 0;
-
-  const maxRetryCount = detail?.maxRetryCount ?? 3;
-
-  const remainingRetryCount = Math.max(
-    0,
-    maxRetryCount - retryCount
-  );
 
   const resolved =
     detail?.resolved === true;
 
   const canRetry =
     detail?.canRetry === true
-    && !resolved
-    && remainingRetryCount > 0;
+    && !resolved;
 
   const answerLength =
     Array.from(studentAnswer).length;
@@ -429,11 +473,6 @@ export default function WrongNoteRetryModal({
 
         retryCount: result.retryCount,
 
-        maxRetryCount: result.maxRetryCount,
-
-        remainingRetryCount:
-          result.remainingRetryCount,
-
         status: result.status,
 
         resolved: result.resolved,
@@ -533,26 +572,19 @@ export default function WrongNoteRetryModal({
             ✕
           </button>
 
-          {/* 로딩 */}
+          {/* 문항 조회 중에는 로딩바 없이 안내 */}
 
           {loading && (
-
             <div
               role="status"
+              className="cm-muted"
               style={{
-                padding: '40px 16px',
+                padding: '20px 16px',
                 textAlign: 'center'
               }}
             >
-
-              <h3>
-                오답 문항을 불러오고 있어요.
-              </h3>
-
-              <progress style={{ width: '70%' }} />
-
+              오답 문항을 불러오고 있어요.
             </div>
-
           )}
 
           {/* 조회 오류 */}
@@ -622,25 +654,10 @@ export default function WrongNoteRetryModal({
                 </span>
 
                 <b>
-                  재풀이 {retryCount} / {maxRetryCount}회
+                  재풀이 {retryCount}회
                 </b>
 
               </div>
-
-              <progress
-
-                value={
-                  Math.min(retryCount, maxRetryCount)
-                }
-
-                max={Math.max(1, maxRetryCount)}
-
-                style={{
-                  width: '100%',
-                  margin: '12px 0 20px'
-                }}
-
-              />
 
               {/* 공통 지문 */}
 
@@ -704,64 +721,70 @@ export default function WrongNoteRetryModal({
 
               </div>
 
-              {/* 최초 답안 확인 */}
+              {/* 최초 제출 답안 확인 */}
 
-              <div
-                className="cm-flex-between"
-                style={{ margin: '16px 0 8px' }}
-              >
-
-                <b>최초 제출 답안</b>
-
-                <button
-                  type="button"
-                  className="cm-btn cm-sm cm-btn-outline"
-                  onClick={() =>
-                    setShowOriginal(prev => !prev)
-                  }
-                >
-                  {showOriginal ? '접기' : '보기'}
-                </button>
-
-              </div>
-
-              {showOriginal && (
+              {(!originalChoice || !canRetry) && (
 
                 <>
 
                   <div
-                    className="cm-card"
-                    style={CONTENT_STYLE}
+                    className="cm-flex-between"
+                    style={{ margin: '16px 0 8px' }}
                   >
 
-                    {renderAnswer(detail.originalAnswer)}
+                    <b>최초 제출 답안</b>
+
+                    <button
+                      type="button"
+                      className="cm-btn cm-sm cm-btn-outline"
+                      onClick={() =>
+                        setShowOriginal(prev => !prev)
+                      }
+                    >
+                      {showOriginal ? '접기' : '보기'}
+                    </button>
 
                   </div>
 
-                  {isMath && detail.studentSolution && (
+                  {showOriginal && (
 
-                    <>
-
-                      <b>최초 풀이 과정</b>
-
-                      <div
-                        className="cm-card"
-                        style={CONTENT_STYLE}
-                      >
-
-                        <MathText
-                          text={detail.studentSolution}
-                        />
-
-                      </div>
-
-                    </>
+                    <div
+                      className="cm-card"
+                      style={CONTENT_STYLE}
+                    >
+                      {renderAnswer(detail.originalAnswer)}
+                    </div>
 
                   )}
 
                 </>
 
               )}
+
+
+              {/* 최초 풀이 과정 */}
+
+              {isMath
+                && detail.studentSolution
+                && (showOriginal || (originalChoice && canRetry))
+                && (
+
+                  <>
+
+                    <b>최초 풀이 과정</b>
+
+                    <div
+                      className="cm-card"
+                      style={CONTENT_STYLE}
+                    >
+
+                      <MathText text={detail.studentSolution} />
+
+                    </div>
+
+                  </>
+
+                )}
 
               {/* 새로운 답안 입력 */}
 
@@ -790,6 +813,10 @@ export default function WrongNoteRetryModal({
 
                         const selected =
                           studentAnswer === String(choice.no);
+
+                        const isOriginal =
+                          originalChoice != null
+                          && String(originalChoice.no) === String(choice.no);
 
                         return (
 
@@ -829,16 +856,40 @@ export default function WrongNoteRetryModal({
                                 : 'var(--line)',
                               background: selected
                                 ? 'var(--accent-soft)'
-                                : 'transparent'
+                                : 'transparent',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '12px',
+                              
                             }}
 
                           >
 
-                            {getChoiceLabel(choice.no)}
+                            <span style={{ minWidth: 0 }}>
 
-                            {' '}
+                              {getChoiceLabel(choice.no)}
+                              {' '}
+                              <MathText text={choice.text} />
 
-                            <MathText text={choice.text} />
+                            </span>
+
+                            {isOriginal && (
+
+                              <span style={{
+                                flexShrink: 0,
+                                padding: '4px 10px',
+                                borderRadius: '999px',
+                                background: '#FAE5DC',
+                                color: '#BF6954',
+                                fontSize: '12px',
+                                fontWeight: 700,
+                                whiteSpace: 'nowrap'
+                              }}>
+                                최초 답안
+                              </span>
+
+                            )}
 
                           </button>
 
@@ -980,12 +1031,10 @@ export default function WrongNoteRetryModal({
                     }}
                   >
 
-                    채점이 정상적으로 완료되면
-                    재풀이 횟수 1회를 사용해요.
-
-                    {' '}
-
-                    남은 횟수: {remainingRetryCount}회
+                    채점이 정상적으로 완료되면 
+                    {isEssay
+                      ? ' 서술형 AI 재채점 시 10C가 차감돼요.'
+                      : ' 크레딧 차감 없이 다시 풀 수 있어요.'}
 
                   </p>
 
@@ -1006,45 +1055,14 @@ export default function WrongNoteRetryModal({
                 >
 
                   {resolved
-
                     ? '이미 해결한 문항이에요.'
-
-                    : remainingRetryCount === 0
-
-                      ? '재풀이 가능 횟수를 모두 사용했어요.'
-
-                      : '현재 재풀이할 수 없는 문항이에요.'
-
+                    : '현재 재풀이할 수 없는 문항이에요.'
                   }
 
                 </div>
 
               )}
 
-              {/* 채점 진행 상태 */}
-
-              {submitting && (
-
-                <div
-                  role="status"
-                  style={{
-                    textAlign: 'center',
-                    marginTop: '16px'
-                  }}
-                >
-
-                  <b>답안을 채점하고 있어요.</b>
-
-                  <progress
-                    style={{
-                      width: '100%',
-                      marginTop: '10px'
-                    }}
-                  />
-
-                </div>
-
-              )}
 
               {/* 재풀이 결과 */}
 
@@ -1093,7 +1111,7 @@ export default function WrongNoteRetryModal({
                     style={{ marginBottom: 0 }}
                   >
 
-                    재풀이 {retryCount} / {maxRetryCount}회
+                    재풀이 {retryCount}회
 
                   </p>
 

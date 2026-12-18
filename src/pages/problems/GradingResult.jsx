@@ -357,8 +357,6 @@ export default function GradingResult({ kind = 'naesin' }) {
       question.canRetry === true
       && question.wrongNoteId != null
       && question.resolved !== true
-      && (question.retryCount ?? 0)
-        < (question.maxRetryCount ?? 3)
   );
 
   // 재풀이 가능한 문항 존재 여부
@@ -500,10 +498,33 @@ export default function GradingResult({ kind = 'naesin' }) {
               border: 'none',
             }}
           >
-            <b>채점이 완료되었어요!</b>
+            <div
+              className="cm-flex-between"
+              style={{
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '12px'
+              }}
+            >
+              <div>
+                <b>채점이 완료되었어요!</b>
 
-            <div className="cm-muted">
-              {subjectName} · {learningTypeName}
+                <div className="cm-muted">
+                  {subjectName} · {learningTypeName}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="cm-btn cm-btn-outline"
+                onClick={handleBack}
+                style={{
+                  background: '#FFFFFF',
+                  fontWeight: 600
+                }}
+              >
+                ← 인식 확인으로 돌아가기
+              </button>
             </div>
           </div>
 

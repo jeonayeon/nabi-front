@@ -440,32 +440,53 @@ export default function WeaknessReview() {
 
         {loading && (
 
-          <div
-            className="wr-loading"
-            aria-busy="true"
-            aria-label="약점 정보 불러오는 중"
-          >
+        <div
+          className="wr-loading"
+          aria-busy="true"
+          aria-label="약점 정보 불러오는 중"
+        >
+
+          {/* 상단 요약 통계 스켈레톤 */}
+          <div className="wr-loading-summary">
 
             {[0, 1].map(index => (
 
               <div
                 key={index}
-                className="wr-skeleton-card"
+                className="wr-loading-stat"
               >
-
-                <div className="wr-skeleton wr-sk-title" />
-
-                <div className="wr-skeleton wr-sk-bar" />
-
-                <div className="wr-skeleton wr-sk-footer" />
-
+                <div className="wr-skeleton wr-sk-stat-label" />
+                <div className="wr-skeleton wr-sk-stat-value" />
               </div>
 
             ))}
 
           </div>
 
-        )}
+          {/* 단원별 약점 카드 스켈레톤 */}
+          {[0, 1, 2].map(index => (
+
+            <div
+              key={index}
+              className="wr-skeleton-card"
+            >
+              <div className="wr-skeleton wr-sk-title" />
+
+              <div className="wr-skeleton wr-sk-bar" />
+
+              <div className="wr-skeleton wr-sk-footer" />
+            </div>
+
+          ))}
+
+          {/* 전체 오답노트 보기 영역 */}
+          <div className="wr-loading-bottom">
+            <div className="wr-skeleton wr-sk-link" />
+          </div>
+
+        </div>
+
+      )}
 
 
         {/* 오류 상태 */}

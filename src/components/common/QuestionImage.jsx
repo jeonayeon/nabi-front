@@ -76,6 +76,9 @@ export default function QuestionImage({
 
   const [hasCrop, setHasCrop] = useState(false);
 
+  // 선택 문항 이미지 확대 여부
+  const [isZoomed, setIsZoomed] = useState(true);
+
 
   // ========================================
   // 4. 문항 영역 이미지 추출
@@ -92,6 +95,7 @@ export default function QuestionImage({
     setLoading(true);
     setError('');
     setHasCrop(false);
+    setIsZoomed(true);
 
 
     // 원본 이미지가 없는 경우
@@ -338,23 +342,41 @@ export default function QuestionImage({
 
       {/* 이미지 표시 */}
       {!loading && (
-        <img
-          src={
-            !showOriginal && hasCrop
-              ? croppedUrl
-              : src
-          }
 
-          alt={`문제 ${questionNo} 원본`}
+        <div style={{
+          width: '100%',
+          maxHeight: '650px',
+          overflow: 'auto',
+          background: '#FFFFFF',
+          borderRadius: '10px',
+          border: '1px solid var(--line)',
+          boxSizing: 'border-box'
+        }}>
 
-          style={{
-            display: 'block',
-            width: '100%',
-            maxHeight: '650px',
-            objectFit: 'contain',
-            borderRadius: '8px'
-          }}
-        />
+          <img
+            src={
+              !showOriginal && hasCrop
+                ? croppedUrl
+                : src
+            }
+
+            alt={`문제 ${questionNo} 원본`}
+
+            style={{
+              display: 'block',
+
+              width: !showOriginal && hasCrop && isZoomed
+                ? '160%'
+                : '100%',
+
+              maxWidth: 'none',
+              height: 'auto',
+              objectFit: 'contain'
+            }}
+          />
+
+        </div>
+
       )}
 
 
@@ -375,29 +397,44 @@ export default function QuestionImage({
       )}
 
 
-      {/* 전체 보기 전환 버튼 */}
-      {!loading && hasCrop && (
+      {/* 이미지 보기 버튼 */}
+      {!loading && (
 
         <div style={{
           display: 'flex',
           justifyContent: 'center',
+          flexWrap: 'wrap',
+          gap: '8px',
           marginTop: '14px'
         }}>
 
-          <button
-            type="button"
-            className="cm-btn cm-btn-outline cm-sm"
+          {hasCrop && (
+            <button
+              type="button"
+              className="cm-btn cm-btn-outline cm-sm"
 
-            onClick={() =>
-              setShowOriginal(prev => !prev)
-            }
-          >
+              onClick={() =>
+                setShowOriginal(prev => !prev)
+              }
+            >
+              {showOriginal
+                ? '선택 문항 보기'
+                : '원본 전체 보기'}
+            </button>
+          )}
 
-            {showOriginal
-              ? '선택 문항 보기'
-              : '원본 전체 보기'}
+          {hasCrop && !showOriginal && (
+            <button
+              type="button"
+              className="cm-btn cm-btn-outline cm-sm"
 
-          </button>
+              onClick={() =>
+                setIsZoomed(prev => !prev)
+              }
+            >
+              {isZoomed ? '크기 맞춤' : '확대 보기'}
+            </button>
+          )}
 
         </div>
 

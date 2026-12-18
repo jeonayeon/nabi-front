@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -28,73 +27,15 @@ const formatPrice = (value) =>
 // ========================================
 
 const FEATURE_LIST = [
-  {
-    title: "월 AI 크레딧",
-    free: "300C",
-    premium: "3,000C",
-    icon: "zap",
-    dynamic: true,
-  },
-  {
-    title: "월 이미지 · PDF 업로드",
-    free: "20페이지",
-    premium: "200페이지",
-    icon: "file",
-  },
-  {
-    title: "1회 이미지 업로드",
-    free: "3장",
-    premium: "10장",
-    icon: "image",
-  },
-  {
-    title: "PDF 파일당 페이지",
-    free: "3페이지",
-    premium: "15페이지",
-    icon: "file",
-  },
-  {
-    title: "이미지 파일 크기",
-    free: "5MB",
-    premium: "10MB",
-    icon: "image",
-  },
-  {
-    title: "1회 AI 채점",
-    free: "5문제",
-    premium: "20문제",
-    icon: "check",
-  },
-  {
-    title: "문제 다시 풀기",
-    free: "3회",
-    premium: "3회",
-    icon: "retry",
-  },
-  {
-    title: "AI 해설 · 질문",
-    free: "크레딧 차감",
-    premium: "크레딧 차감",
-    icon: "chat",
-  },
-  {
-    title: "AI 학습 플랜",
-    free: "크레딧 차감",
-    premium: "크레딧 차감",
-    icon: "calendar",
-  },
-  {
-    title: "AI 입시 컨설팅",
-    free: "크레딧 차감",
-    premium: "크레딧 차감",
-    icon: "school",
-  },
-  {
-    title: "학교별 족보",
-    free: "포인트 사용",
-    premium: "포인트 사용",
-    icon: "book",
-  },
+  { title: "월 AI 크레딧", free: "2,000C", premium: "10,000C", icon: "zap", dynamic: true },
+  { title: "1회 이미지 업로드", free: "5장", premium: "10장", icon: "image" },
+  { title: "1회 PDF 합산 페이지", free: "5페이지", premium: "10페이지", icon: "file" },
+  { title: "파일당 최대 크기", free: "10MB", premium: "10MB", icon: "image" },
+  { title: "AI 문제 인식 · 채점", free: "크레딧 차감", premium: "크레딧 차감", icon: "check" },
+  { title: "AI 해설 · 질문", free: "크레딧 차감", premium: "크레딧 차감", icon: "chat" },
+  { title: "AI 학습 플랜", free: "크레딧 차감", premium: "크레딧 차감", icon: "calendar" },
+  { title: "AI 입시 컨설팅", free: "크레딧 차감", premium: "크레딧 차감", icon: "school" },
+  { title: "학교별 족보", free: "포인트 사용", premium: "포인트 사용", icon: "book" },
 ];
 
 // ========================================
