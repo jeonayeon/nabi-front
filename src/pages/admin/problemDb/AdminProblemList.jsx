@@ -13,7 +13,7 @@ import Pager from '../../../components/common/admin_paging/Pager';
 
 
 const statusLabel = (v) => ({ PENDING: '검수 대기', APPROVED: '승인', REJECT: '반려' }[v] || v);
-const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
+const statusClass = (v) => ({ PENDING: 'cm-badge-wait', APPROVED: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
 
 
 export default function AdminProblemList() {

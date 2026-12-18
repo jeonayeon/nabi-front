@@ -55,8 +55,8 @@ export default function AdminJokboList() {
 
 
 
-  const statusLabel = (v) => ({ PENDING: '승인대기', APPROVED: '승인', REJECTED: '반려' }[v] || v);
-  const statusClass = (v) => ({ PENDING: '', APPROVED: 'cm-badge-good', REJECTED: 'cm-badge-bad' }[v] || '');
+  const statusLabel = (v) => ({ PENDING: '승인대기', APPROVED: '승인', REJECT: '반려' }[v] || v);
+  const statusClass = (v) => ({ PENDING: 'cm-badge-wait', APPROVED: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
 
 
 

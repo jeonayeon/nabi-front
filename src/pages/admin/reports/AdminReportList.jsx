@@ -128,7 +128,7 @@ export default function AdminReportList() {
                 <td>{fmtDate(report.createdAt)}</td>
                 <td>
                   {report.status === 'WAIT' && (
-                    <span className="cm-badge cm-badge-soft">접수</span>
+                    <span className="cm-badge cm-badge-wait">접수</span>
                   )}
                   {report.status === 'DONE' && (
                     <span className="cm-badge cm-badge-good">처리 완료</span>
