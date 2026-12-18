@@ -9,12 +9,12 @@ import { tokenAtom } from '../../atoms';
  * - 로드맵의 기준 학교를 먼저 고르고, 학교는 바꿀 수 있다. 목표(내신 평균 등급 또는 백분위)는 고칠 수 있다
  * - 과목별 목표: 로드맵 안내(수능 최저에서 읽은 등급)가 있으면 채워 두고, 없으면 비워 둔다. 어느 쪽이든 직접 넣거나 고칠 수 있다
  * - 로드맵이 없으면 과목별 목표만 직접 넣는다
- * value(=form.roadmapGoal): { roadmapId, targetIdx, gradeTarget, subjects: { KOR: 2 }, from: { KOR: 'guide'|'edit' }, now: { KOR: 2.6 } }
+ * value(=form.roadmapGoal): { roadmapId, targetIdx, gradeTarget, subjects: { KOREAN: 2 }, from: { KOREAN: 'guide'|'edit' }, now: { KOREAN: 2.6 } }
  * 확정 때 roadmapId, gradeTarget, subjects를 보내고, 비율 제안에는 now와 subjects를 보낸다
  */
 const SUBJECTS = [
-  { code: 'KOR', name: '국어', background: '#d98fa8' },
-  { code: 'ENG', name: '영어', background: '#a99bd6' },
+  { code: 'KOREAN', name: '국어', background: '#d98fa8' },
+  { code: 'ENGLISH', name: '영어', background: '#a99bd6' },
   { code: 'MATH', name: '수학', background: '#8aa3d9' },
 ];
 

@@ -18,8 +18,8 @@ import { suggestKindName, suggestTagClass } from '../../../components/planner/su
 // 레벨테스트 학습 제안 배지 (주간 보기와 같게)
 const LEVEL_TEST_TAG_STYLE = { background: '#EFE8F8', color: '#7953A4', borderColor: '#D9C8ED', whiteSpace: 'nowrap' };
 const SUBJECT_INFO = {
-  KOR: { name: '국어', bg: '#d98fa8', text: '#b5577a' },
-  ENG: { name: '영어', bg: '#a99bd6', text: '#7a68b8' },
+  KOREAN: { name: '국어', bg: '#d98fa8', text: '#b5577a' },
+  ENGLISH: { name: '영어', bg: '#a99bd6', text: '#7a68b8' },
   MATH: { name: '수학', bg: '#8aa3d9', text: '#4f71b8' },
 };
 // 할 일 체크 저장 API: POST ?studyId=&checked= 로 바꿀 값을 보낸다(서버는 그 값으로 저장)
@@ -210,7 +210,7 @@ export default function NaesinPlanerMonth() {
   const [token, setToken] = useAtom(tokenAtom);
   const [data, setData] = useState(null);                 // null: 아직 응답 전
   const [baseDate, setBaseDate] = useState(new Date());   // 보고 있는 달 (처음엔 오늘)
-  const [subjectFilter, setSubjectFilter] = useState('ALL'); // ALL / KOR / ENG / MATH
+  const [subjectFilter, setSubjectFilter] = useState('ALL'); // ALL / KOREAN / ENGLISH / MATH
   const [selDate, setSelDate] = useState(null);           // 팝업으로 연 날짜
   const checking = useRef(new Set());                      // 체크 저장 중인 studyId (응답 전 다시 누르기 막음)
 

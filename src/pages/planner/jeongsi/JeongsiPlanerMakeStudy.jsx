@@ -593,14 +593,14 @@ export default function JeongsiPlanerMakeStudy() {
   const [ratioLoading, setRatioLoading] = useState(false)
   const [form, setForm] = useState({
     planType:'JEONGSI',
-    subject:["KOR","ENG","MATH"],
+    subject:["KOREAN","ENGLISH","MATH"],
     text:'',
     selectedSubjects:''
   })
 
   const subList = [
-    { code: "KOR", background: "#d98fa8", subtab: "국어" },
-    { code: "ENG", background: "#a99bd6", subtab: "영어" },
+    { code: "KOREAN", background: "#d98fa8", subtab: "국어" },
+    { code: "ENGLISH", background: "#a99bd6", subtab: "영어" },
     { code: "MATH", background: "#8aa3d9", subtab: "수학" },
   ];
   
@@ -652,8 +652,8 @@ export default function JeongsiPlanerMakeStudy() {
 
   // 처음 열 때 아톰에 저장된 값이 있으면 그것으로 시작 (이전 단계에서 돌아왔을 때 유지)
   const [books, setBooks] = useState(() => jeongsiMake2?.books ?? {
-    KOR:  { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
-    ENG:  { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
+    KOREAN:  { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
+    ENGLISH:  { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
     MATH: { rows: [{ bookKind: '교과서·개념서', title: '', range: '' }], wish: '' },
   })
 

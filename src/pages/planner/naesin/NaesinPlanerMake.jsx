@@ -31,8 +31,8 @@ const PLAN_NAME_MAX = 30;   // 플랜 이름 입력 길이 (DB plan.name은 200�
 const JOKBO_UNITS = 4;      // 족보마다 보여 주는 단원 수
 
 const subject_list = [
-  { code: "KOR",  background: "#d98fa8", chip: "국어" },
-  { code: "ENG",  background: "#a99bd6", chip: "영어" },
+  { code: "KOREAN",  background: "#d98fa8", chip: "국어" },
+  { code: "ENGLISH",  background: "#a99bd6", chip: "영어" },
   { code: "MATH", background: "#8aa3d9", chip: "수학" },
 ];
 

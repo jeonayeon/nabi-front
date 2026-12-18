@@ -434,7 +434,7 @@ const RETRY_RESULT = {
   UNANSWERED: { text: '안 풀었어요', icon: '–', cls: 'st-res-unknown' },
 };
 
-const SUBJECT_NAME = { KOR: '국어', ENG: '영어', MATH: '수학' };
+const SUBJECT_NAME = { KOREAN: '국어', ENGLISH: '영어', MATH: '수학' };
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
 // "2026-12-09" → "12/9 (수)"
 function shortDate(iso) {
