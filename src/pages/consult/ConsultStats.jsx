@@ -148,10 +148,11 @@ export default function ConsultStats() {
   const [trendKey, setTrendKey] = useState('');
   const [trend, setTrend] = useState(null);
 
-  // 그래프로 볼 수 있는 학과 - 표 + 목표 학교 중 합격자가 있는 곳 (같은 건 한 번만)
+  // 그래프로 볼 수 있는 학과 - 표 + 목표 학교 중 합격자가 5명 이상인 곳 (같은 건 한 번만)
+  // 5명 미만은 골라도 "표본이 적어요"만 나와서 목록에서 뺌
   const trendOptions = [];
   [...(stats?.rows ?? []), ...(stats?.targets ?? [])].forEach((r) => {
-    if(!r.passTotal) return;
+    if(!r.passTotal || r.passTotal < (stats?.minSample ?? 5)) return;
     const key = `${r.univName}|${r.majorName}|${r.admType}`;
     if(!trendOptions.some((o) => o.key === key)) trendOptions.push({ key, ...r });
   });
@@ -205,12 +206,18 @@ export default function ConsultStats() {
   const me = trend?.me ?? {};
   const mePts = Object.keys(SEM_X).filter((k) => me[k] != null).map((k) => ({ sem: k, v: me[k] }));
 
-  // 세로 눈금 - 합격자 범위 + 내 성적이 다 들어가게 (1~5등급 안), 위로 갈수록 좋은 등급
+  // 세로 눈금 - 합격자 범위 + 내 성적에 딱 맞게 (위아래 0.05등급만 여유)
+  // 범위 폭에 따라 눈금 간격을 정하고, 위 · 아래 끝을 그 간격에 맞춰 끊음 → 띠가 그래프 높이를 꽉 채움
   const cVals = [...pts.flatMap((p) => [p.p25, p.p75]), ...mePts.map((p) => p.v)];
-  const cLo = cVals.length ? Math.max(1, Math.floor(Math.min(...cVals))) : 1;
-  const cHi = cVals.length ? Math.max(cLo + 1, Math.min(5, Math.ceil(Math.max(...cVals)))) : 3;
+  const vMin = cVals.length ? Math.min(...cVals) - 0.05 : 1;
+  const vMax = cVals.length ? Math.max(...cVals) + 0.05 : 3;
+  const span = vMax - vMin;
+  const cStep = span <= 0.6 ? 0.1 : span <= 1.2 ? 0.2 : span <= 2.5 ? 0.5 : 1;
+  const cLo = Math.max(1, Math.floor(vMin / cStep) * cStep);
+  const cHi = Math.min(5, Math.max(cLo + cStep * 2, Math.ceil(vMax / cStep) * cStep));
   const cy = (v) => 24 + ((v - cLo) / (cHi - cLo)) * 160; // 등급 → y (24 = 맨 위, 184 = 맨 아래)
-  const cTicks = [0, 1, 2, 3, 4].map((i) => cLo + ((cHi - cLo) * i) / 4);
+  const cTicks = [];
+  for(let v = cLo; v <= cHi + 0.001; v += cStep) cTicks.push(v);
 
   // 띠 = 25% 선을 따라 갔다가 75% 선으로 돌아오는 도형
   const bandPath = pts.length
@@ -219,6 +226,17 @@ export default function ConsultStats() {
   const midPath = pts.length ? 'M' + pts.map((p) => `${SEM_X[p.sem]},${cy(p.p50)}`).join(' L') : '';
   const lastPt = pts[pts.length - 1];
   const myLast = mePts[mePts.length - 1];
+
+  // 오른쪽 끝 이름표 y - 띠가 좁으면 상위 · 중간 · 하위 글자가 겹쳐서 중간에서 최소 14px씩 띄움
+  const midY = lastPt ? cy(lastPt.p50) : 0;
+  const labY = lastPt
+    ? { top: Math.min(cy(lastPt.p25), midY - 14), mid: midY, bot: Math.max(cy(lastPt.p75), midY + 14) }
+    : null;
+
+  // "나" 이름표 - 같은 학기 합격자 중간보다 나쁘면 점 아래, 아니면 점 위 (띠 · 점선과 안 겹치게)
+  const meSem = myLast && pts.find((p) => p.sem === myLast.sem);
+  const meTagY = !myLast ? 0
+    : (meSem && myLast.v > meSem.p50) ? cy(myLast.v) + 16 : cy(myLast.v) - 40;
 
   // 아래 한 줄 설명 - 템플릿 문장
   let trendText = '';
@@ -369,7 +387,8 @@ export default function ConsultStats() {
                           <tr key={`${r.univName}|${r.majorName}|${r.admType}`}>
                             <td>
                               <b>{r.univName} {r.majorName}</b>
-                              {r.isTarget && <span className="cm-badge cm-b-hl">내 목표</span>}
+                              {/* 이름이랑 붙지 않게 왼쪽 여백 */}
+                              {r.isTarget && <span className="cm-badge cm-b-hl" style={{ marginLeft: "6px" }}>내 목표</span>}
                             </td>
                             <td className="cm-small">{r.admType}</td>
                             <td className="cm-num">{r.apply}명</td>
@@ -454,10 +473,11 @@ export default function ConsultStats() {
                   <div className="cm-card-head">
                     <h2>합격한 졸업생의 학기별 내신 변화</h2>
                     {trendOptions.length > 0 && (
-                      <select className="cm-input cm-sm" style={{ width: "220px" }}
+                      // 학교 이름이 길어도 한 줄로 - 글자 길이만큼 넓어지고 340px에서 멈춤
+                      <select className="cm-input cm-sm" style={{ width: "auto", maxWidth: "340px", whiteSpace: "nowrap" }}
                         value={trendKey} onChange={(e) => setTrendKey(e.target.value)}>
                         {trendOptions.map((o) => (
-                          <option key={o.key} value={o.key}>{o.univName} {o.majorName} · {o.admType} 합격자</option>
+                          <option key={o.key} value={o.key}>{o.univName} {o.majorName} · {o.admType}</option>
                         ))}
                       </select>
                     )}
@@ -486,15 +506,15 @@ export default function ConsultStats() {
                             <text fill="#9A958B" fontSize="11" x="8" y={cy(v) + 4}>{v.toFixed(2)}등급</text>
                           </g>
                         ))}
-                        {/* 합격자 25~75% 띠 + 중간값 점선 */}
+                        {/* 합격자 25~75% 띠 + 중간값 점선 - 내 성적 선(2.5)보다 가늘게 해서 기준선처럼 보이게 */}
                         <path d={bandPath} strokeWidth="1" style={{ fill: "var(--cm-pt-l)", stroke: "var(--cm-pt-fill)" }} />
-                        <path d={midPath} fill="none" strokeDasharray="6 5" strokeLinecap="round" strokeWidth="2.5" style={{ stroke: "var(--cm-pt)" }} />
-                        {/* 오른쪽 끝 이름표 */}
-                        {lastPt && (
+                        <path d={midPath} fill="none" strokeDasharray="5 4" strokeLinecap="round" strokeWidth="1.5" style={{ stroke: "var(--cm-pt)" }} />
+                        {/* 오른쪽 끝 이름표 - 겹치지 않게 띄운 y(labY) 사용 */}
+                        {labY && (
                           <>
-                            <text fontSize="11.5" style={{ fill: "var(--cm-pt-d)" }} x={SEM_X[lastPt.sem] + 8} y={cy(lastPt.p25) + 4}>상위</text>
-                            <text fontSize="11.5" fontWeight="700" style={{ fill: "var(--cm-pt-d)" }} x={SEM_X[lastPt.sem] + 8} y={cy(lastPt.p50) + 4}>중간</text>
-                            <text fontSize="11.5" style={{ fill: "var(--cm-pt-d)" }} x={SEM_X[lastPt.sem] + 8} y={cy(lastPt.p75) + 4}>하위</text>
+                            <text fontSize="11.5" style={{ fill: "var(--cm-pt-d)" }} x={SEM_X[lastPt.sem] + 8} y={labY.top + 4}>상위</text>
+                            <text fontSize="11.5" fontWeight="700" style={{ fill: "var(--cm-pt-d)" }} x={SEM_X[lastPt.sem] + 8} y={labY.mid + 4}>중간</text>
+                            <text fontSize="11.5" style={{ fill: "var(--cm-pt-d)" }} x={SEM_X[lastPt.sem] + 8} y={labY.bot + 4}>하위</text>
                           </>
                         )}
                         {/* 내 학기별 성적 - 선 + 점, 마지막 학기에 이름표 */}
@@ -507,8 +527,8 @@ export default function ConsultStats() {
                         ))}
                         {myLast && (
                           <g>
-                            <rect height="24" rx="12" style={{ fill: "var(--cm-pt-d)" }} width="72" x={SEM_X[myLast.sem] - 36} y={cy(myLast.v) - 40} />
-                            <text fill="#fff" fontSize="13" fontWeight="700" textAnchor="middle" x={SEM_X[myLast.sem]} y={cy(myLast.v) - 23}>나 {myLast.v.toFixed(2)}</text>
+                            <rect height="24" rx="12" style={{ fill: "var(--cm-pt-d)" }} width="72" x={SEM_X[myLast.sem] - 36} y={meTagY} />
+                            <text fill="#fff" fontSize="13" fontWeight="700" textAnchor="middle" x={SEM_X[myLast.sem]} y={meTagY + 17}>나 {myLast.v.toFixed(2)}</text>
                           </g>
                         )}
                         {/* 아래 학기 이름 */}
