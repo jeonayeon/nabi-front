@@ -103,7 +103,6 @@ import AdminPointAdjust from './pages/admin/points/AdminPointAdjust';
 import AdminCertList from './pages/admin/certs/AdminCertList';
 import AdminCertDetail from './pages/admin/certs/AdminCertDetail';
 import AdminSettingLevelTest from './pages/admin/settings/AdminSettingLevelTest';
-import AdminSettingAiFunctions from './pages/admin/settings/AdminSettingAiFunctions';
 import AdminSchoolList from './pages/admin/school/AdminSchoolList';
 import AdminSchoolRegist from './pages/admin/school/AdminSchoolRegist';
 import AdminJokboList from './pages/admin/jokbo/AdminJokboList';
