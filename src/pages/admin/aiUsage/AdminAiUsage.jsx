@@ -18,6 +18,42 @@ const TAB_LIST = [
 ];
 
 
+/* ========== AI 기능 코드 → 한글명 (팀 DB feature_policy.name 기준) ==========
+   ai_call_log.ai_fn_id = feature_policy.feature_code
+   순서 = 표/차트 정렬 순서 (그룹별로 묶어서 나열) */
+const FEATURE_NAME = {
+  AI_GRADING: "AI 채점",
+  AI_GRADING_OBJECTIVE: "객관식·단답형 AI 채점",
+  AI_GRADING_DESCRIPTIVE: "서술형 AI 채점",
+  AI_GRADING_MATH: "수학 풀이 과정 AI 채점",
+  AI_RECOGNITION: "이미지·PDF 문제 인식",
+  AI_WEAKNESS_ANALYSIS: "AI 심층 약점 분석",
+  AI_LEVEL_TEST_ANALYSIS: "레벨테스트 AI 분석",
+  AI_JOKBO_ANALYSIS: "족보 경향 분석",
+  AI_ASK: "AI에게 묻기",
+  AI_HINT: "단계별 AI 힌트",
+  AI_CONCEPT: "AI 개념 카드 생성",
+  AI_EXPLANATION: "AI 맞춤 해설 생성",
+  AI_PRACTICE: "AI 예제 문제 생성",
+  AI_STUDY_PLAN: "AI 학습 플래너",
+  AI_TEXTBOOK_PLAN: "교재 기반 AI 플래너",
+  AI_ADMISSION: "AI 입시 컨설팅",
+  AI_ADMISSION_REANALYSIS: "입시 플래너 재분석",
+};
+const FEATURE_ORDER = Object.keys(FEATURE_NAME);
+
+/** API의 name 필드가 기능 코드면 한글명으로, 이미 한글명이면 그대로 */
+const featureLabel = (name) => FEATURE_NAME[name] ?? name ?? "-";
+
+/** 정렬 키: 코드든 한글명이든 FEATURE_ORDER 위치를 찾고, 모르면 맨 뒤 */
+const featureOrder = (name) => {
+  const byCode = FEATURE_ORDER.indexOf(name);
+  if (byCode >= 0) return byCode;
+  const byName = FEATURE_ORDER.findIndex((c) => FEATURE_NAME[c] === name);
+  return byName >= 0 ? byName : 999;
+};
+
+
 
 
 // ------------------ 이 페이지에서만 쓰는 CSS 디자인 --------------------------
@@ -41,7 +77,9 @@ function niceStep(max, ticks) {
 
 /* ── 듀얼 축 차트 (막대 = 비용, 선 = 호출수) ── */
 function DualChart({ data, labels }) {
-  if (!data.length) return null;
+  if (!data.length) {
+    return <div style={{ padding: "40px 0", textAlign: "center", color: "#bbb", fontSize: 12.5 }}>데이터 없음</div>;
+  }
 
   const W = 680, H = 240;
   const L = 62, R = 52, T = 16, B = 48;
@@ -49,7 +87,8 @@ function DualChart({ data, labels }) {
   const cH = H - T - B;
   const n = data.length;
   const gW = cW / n;
-  const barW = 24;
+  const barW = Math.min(24, gW * 0.6);           // 기능이 많아져도 막대가 겹치지 않게
+  const labelSize = n > 8 ? 9.5 : 11.5;          // 기능이 많으면 라벨 글자 축소
 
   const rawCostMax = Math.max(...data.map(d => d.cost));
   const rawCallMax = Math.max(...data.map(d => d.calls));
@@ -114,7 +153,7 @@ function DualChart({ data, labels }) {
 
       {/* X축 */}
       {labels.map((label, i) => (
-        <text key={i} x={cx(i)} y={H - B + 22} textAnchor="middle" fontSize={11.5} fill="#888" fontFamily="inherit">{label}</text>
+        <text key={i} x={cx(i)} y={H - B + 22} textAnchor="middle" fontSize={labelSize} fill="#888" fontFamily="inherit">{label}</text>
       ))}
     </svg>
   );
@@ -134,6 +173,7 @@ const S = {
   legendWrap: { display: "inline-flex", alignItems: "center", gap: 14, marginLeft: 16 },
   legendItem: { display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11.5, color: "#999" },
   sectionTitle: { fontSize: 14, fontWeight: 600, color: "#333", marginTop: 32, marginBottom: 14 },
+  codeSub: { display: "block", fontSize: 10.5, color: "#bbb", marginTop: 2 },
 };
 
 
@@ -152,7 +192,9 @@ export default function AdminAiUsage() {
     kaxios(token, setToken).post("/admin/aiUsageList", null)
       .then(res => res.data)
       .then(data => {
-        setAiUsageList(data);
+        // 팀 DB 기능 순서(채점 → 인식 → 분석 → 학습 → 플래너 → 입시)로 정렬
+        const sorted = [...(data ?? [])].sort((a, b) => featureOrder(a.name) - featureOrder(b.name));
+        setAiUsageList(sorted);
       })
       .catch(err => {
         console.log(err);
@@ -166,11 +208,11 @@ export default function AdminAiUsage() {
 
   // 요약 통계: reduce로 합산
   const stats = aiUsageList.reduce((acc, cur) => {
-    acc.totalCalls += cur.totalCalls || 0;
-    acc.failCount += cur.failCount || 0;
-    acc.inputTokens += cur.inputTokens || 0;
-    acc.outputTokens += cur.outputTokens || 0;
-    acc.totalCost += cur.totalCost || 0;
+    acc.totalCalls += Number(cur.totalCalls) || 0;
+    acc.failCount += Number(cur.failCount) || 0;
+    acc.inputTokens += Number(cur.inputTokens) || 0;
+    acc.outputTokens += Number(cur.outputTokens) || 0;
+    acc.totalCost += Number(cur.totalCost) || 0;
     return acc;
   }, { totalCalls: 0, failCount: 0, inputTokens: 0, outputTokens: 0, totalCost: 0 });
 
@@ -179,20 +221,20 @@ export default function AdminAiUsage() {
     { label: "AI 호출 성공률", value: stats.totalCalls ? `${((stats.totalCalls - stats.failCount) / stats.totalCalls * 100).toFixed(1)}%` : "0%" },
     { label: "AI 오류 건수", value: `${stats.failCount.toLocaleString()}건` },
     { label: "사용 토큰", value: `${(stats.inputTokens + stats.outputTokens).toLocaleString()}` },
-    { label: "예상 AI 사용 비용", value: `₩${stats.totalCost.toLocaleString()}` },
+    { label: "예상 AI 사용 비용", value: `₩${Math.round(stats.totalCost).toLocaleString()}` },
   ];
 
 
 
-  
+
   // 차트 데이터: aiUsageList → { cost, calls } 배열로 변환
   const chartData = aiUsageList.map(item => ({
-    cost: item.totalCost || 0,
-    calls: item.totalCalls || 0,
+    cost: Number(item.totalCost) || 0,
+    calls: Number(item.totalCalls) || 0,
   }));
 
-  // X축 라벨: API의 name 필드
-  const chartLabels = aiUsageList.map(item => item.name);
+  // X축 라벨: 기능 코드 → 한글명
+  const chartLabels = aiUsageList.map(item => featureLabel(item.name));
 
 
 
@@ -268,18 +310,26 @@ export default function AdminAiUsage() {
             </tr>
           </thead>
           <tbody>
-            {aiUsageList.map((row, i) => (
-              <tr key={i}>
-                <td>{row.name}</td>
-                <td>{(row.totalCalls || 0).toLocaleString()}</td>
-                <td>{(row.failCount || 0).toLocaleString()}</td>
-                <td>{row.totalCalls ? `${(((row.totalCalls - row.failCount) / row.totalCalls) * 100).toFixed(1)}%` : "0%"}</td>
-                <td>{(row.inputTokens || 0).toLocaleString()}</td>
-                <td>{(row.outputTokens || 0).toLocaleString()}</td>
-                <td>₩{(row.totalCost || 0).toLocaleString()}</td>
-                <td>₩{row.totalCalls ? (row.totalCost / row.totalCalls).toFixed(1) : "0"}</td>
-              </tr>
-            ))}
+            {aiUsageList.map((row, i) => {
+              const calls = Number(row.totalCalls) || 0;
+              const fails = Number(row.failCount) || 0;
+              const cost  = Number(row.totalCost) || 0;
+              return (
+                <tr key={row.name ?? i}>
+                  <td>
+                    {featureLabel(row.name)}
+                    {FEATURE_NAME[row.name] && <span style={S.codeSub}>{row.name}</span>}
+                  </td>
+                  <td>{calls.toLocaleString()}</td>
+                  <td>{fails.toLocaleString()}</td>
+                  <td>{calls ? `${(((calls - fails) / calls) * 100).toFixed(1)}%` : "0%"}</td>
+                  <td>{(Number(row.inputTokens) || 0).toLocaleString()}</td>
+                  <td>{(Number(row.outputTokens) || 0).toLocaleString()}</td>
+                  <td>₩{Math.round(cost).toLocaleString()}</td>
+                  <td>₩{calls ? (cost / calls).toFixed(1) : "0"}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

@@ -130,7 +130,7 @@ export default function AdminCertDetail() {
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: "16px" }}>
           <div className="cm-section-title" style={{ margin: "0" }}>
-            합격 인증 상세 · <span style={{ color: "#6c5ce7" }}>C-{cert.proofId}</span>
+            합격 인증 상세 · <span style={{ color: "#2b2727" }}>C-{cert.proofId}</span>
           </div>
           <span className="cm-small-link" onClick={() => navigate('/admin/certs/list')}>목록으로</span>
         </div>
@@ -279,7 +279,7 @@ export default function AdminCertDetail() {
           <>
             <div className="cm-section-title" style={{ marginTop: "24px" }}>반려 사유</div>
             <div style={{
-              background: "#fff5f5", border: "1px solid #ffcccc",
+              background: "#f7f7f7", border: "1px solid #f7f7f7",
               borderRadius: "8px", padding: "14px 16px",
               fontSize: "14px", lineHeight: 1.6
             }}>
@@ -296,7 +296,7 @@ export default function AdminCertDetail() {
             <table style={{ width: "100%" }}>
               <tbody>
                 <tr>
-                  <td style={tdLabel}>처리자</td>
+                  <td style={tdLabel}>처리 관리자 번호</td>
                   <td style={tdValue}>{cert.reviewedBy || '-'}</td>
                 </tr>
                 <tr>

@@ -131,7 +131,7 @@ export default function AdminCertList() {
                 <td>{fmtDate(cert.createdAt)}</td>
                 <td>
                   {cert.verificationStatus === 'PENDING' && (
-                    <span className="cm-badge cm-badge-soft">대기</span>
+                    <span className="cm-badge cm-badge-wait">대기</span>
                   )}
                   {cert.verificationStatus === 'APPROVED' && (
                     <span className="cm-badge cm-badge-good">승인</span>

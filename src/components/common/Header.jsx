@@ -95,6 +95,8 @@ export default function Header({ guest = false }) {
 
   const member = useAtomValue(memberAtom)
 
+  const [point, setPoint] = useState(0)
+
   // 토큰 갱신용 - kaxios가 토큰 만료 시 새 토큰을 저장할 때 씀
   const setToken = useSetAtom(tokenAtom);
 
@@ -111,6 +113,22 @@ export default function Header({ guest = false }) {
       });
   };
 
+
+  // 포인트
+  const handlePoint = () => {
+    kaxios(accessToken, setToken).post("/header/point")
+    .then(res=> {
+      return res.data
+    }).then(data=> {
+      setPoint(data)
+    }).catch(err=> {
+      console.log(err)
+    })
+  }
+
+  useEffect(()=> {
+    if (isLogin) handlePoint()
+  }, [])
 
 
   // 알림
@@ -347,7 +365,7 @@ export default function Header({ guest = false }) {
         {!isAdmin && (
         <div className="hd-pchip" title="포인트" onClick={() => navigate('/mypage/point')}>
           <span className="hd-p">P</span>
-          <span>{member?.point}</span>
+          <span>{point}</span>
         </div>
         )}
 
