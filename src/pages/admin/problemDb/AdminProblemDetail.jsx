@@ -200,25 +200,31 @@ export default function AdminProblemDetail() {
         {question.choices && (
           <div style={{ marginTop: '14px' }}>
             <div className="cm-section-title" style={{ fontSize: '13px', marginBottom: '8px' }}>선택지</div>
-            {JSON.parse(question.choices).map((choice, i) => (
-              <div key={i} style={{
-                padding: '10px 14px',
-                marginBottom: '6px',
-                borderRadius: '6px',
-                border: choice === question.correctAnswer
-                  ? '1.5px solid #222'
-                  : '1px solid #e0e0e0',
-                fontWeight: choice === question.correctAnswer ? 600 : 400,
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center'
-              }}>
-                <span>{'①②③④⑤'[i]} {choice}</span>
-                {choice === question.correctAnswer && (
-                  <span style={{ fontSize: '12px', fontWeight: 600 }}>정답</span>
-                )}
-              </div>
-            ))}
+            {JSON.parse(question.choices).map((choice, i) => {
+              // choices는 두 가지 포맷으로 저장돼 있음 — 둘 다 호환시키기 위해 꺼내는 로직
+              //   (a) 문자열 배열      : ["①답","②답", ...]
+              //   (b) 객체 배열        : [{value:"1", text:"①답"}, ...]
+              const text = typeof choice === 'object' && choice !== null ? choice.text : choice;
+              const value = typeof choice === 'object' && choice !== null ? choice.value : choice;
+              const isAnswer = value === question.correctAnswer || text === question.correctAnswer;
+              return (
+                <div key={i} style={{
+                  padding: '10px 14px',
+                  marginBottom: '6px',
+                  borderRadius: '6px',
+                  border: isAnswer ? '1.5px solid #222' : '1px solid #e0e0e0',
+                  fontWeight: isAnswer ? 600 : 400,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center'
+                }}>
+                  <span>{'①②③④⑤'[i]} {text}</span>
+                  {isAnswer && (
+                    <span style={{ fontSize: '12px', fontWeight: 600 }}>정답</span>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
 

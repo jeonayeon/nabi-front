@@ -103,3 +103,7 @@ export const jeongsiMake5Atom = atomWithStorage(
 // 플랜 수정하기에서 확인 화면으로 넘길 값. 새로고침하면 사라진다
 export const naesinEditAtom = atom(null);
 export const jeongsiEditAtom = atom(null);
+
+// 관리자 공통 토스트 — 어느 페이지에서든 setToast({type:'success'|'error'|'info', message:'...'}) 로 띄움
+// null 이면 아무것도 안 보이고, AdminLayout에 마운트된 <AdminToast /> 가 값 변화를 구독해서 렌더링
+export const adminToastAtom = atom(null);

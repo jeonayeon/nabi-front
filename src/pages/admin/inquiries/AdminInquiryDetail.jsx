@@ -81,9 +81,9 @@ export default function AdminInquiryDetail() {
   }
 
 
-  // 첨부파일 클릭 -> 미리보기 열기 (팀원이 만든 마이페이지 다운로드 엔드포인트 재사용)
+  // 첨부파일 클릭 -> 미리보기 열기 (관리자 전용 엔드포인트 — 작성자 체크 없음)
   const openPreview = () => {
-    kaxios(token, setToken).get(`/mypage/inquiry/download/${inquiryId}`,
+    kaxios(token, setToken).get(`/admin/inquiry/download/${inquiryId}`,
       { responseType: "blob" }
     ).then(res => {
       const url = URL.createObjectURL(res.data)
