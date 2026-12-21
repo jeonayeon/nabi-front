@@ -15,10 +15,10 @@ import { kaxios } from '../../../config';
 
 /* ========== 탭 설정 (상수 — 변경 없음) ========== */
 const TAB_CONFIG = [
-  { key: "inquiry",  title: "미답변 문의",     to: "/admin/inquiry" },
-  { key: "jokbo",    title: "검수 대기 족보",   to: "/admin/jokbo" },
-  { key: "problem",  title: "검수 대기 문제",   to: "/admin/problem" },
-  { key: "cert",     title: "대기 합격인증",    to: "/admin/cert" },
+  { key: "inquiry",  title: "미답변 문의",     to: "/admin/inquiries/list" },
+  { key: "jokbo",    title: "검수 대기 족보",   to: "/admin/jokbo/list" },
+  { key: "problem",  title: "검수 대기 문제",   to: "/admin/problemDb/list" },
+  { key: "cert",     title: "대기 합격인증",    to: "/admin/certs/list" },
   { key: "aiError",  title: "AI 오류 미처리",   to: "/admin/aiUsage/errors" },
 ];
 
@@ -84,6 +84,37 @@ const QUESTION_TYPE_LABEL = {
   SHORT_ANSWER: "단답형",
   ESSAY: "서술형",
 };
+
+/* ========== "처리 대기 현황" 리스트에 노출되는 영문 enum 한글화 ==========
+   매핑 안 된 값은 원문 그대로 노출 (새 값 추가되면 여기에만 추가하면 됨) */
+const labelOrRaw = (map) => (v) => map[v] || v || "-";
+
+// 문의 카테고리 (inquiry.category) — 유저 파트와 동일한 값들
+const INQUIRY_CATEGORY_LABEL = labelOrRaw({
+  SERVICE: "서비스", BUG: "오류", ACCOUNT: "계정",
+  PAYMENT: "결제", PAY: "결제",
+  SOLVE: "문제 풀이", PLANNER: "플래너", CONSULT: "상담",
+  ETC: "기타",
+});
+
+// 합격인증 전형/트랙 (admission_result.adm_type / track) — 알려진 값만, 새 값은 추가해주기
+const CERT_ADM_TYPE_LABEL = labelOrRaw({
+  SUSI: "수시", JEONGSI: "정시", TRANSFER: "편입", SPECIAL: "특별전형",
+});
+const CERT_TRACK_LABEL = labelOrRaw({
+  EARLY: "조기", REGULAR: "정규", FIRST: "1차", SECOND: "2차",
+});
+
+// AI 오류 유형 — AdminAiErrors의 매핑과 동일하게 유지
+const AI_ERROR_TYPE_LABEL = labelOrRaw({
+  ResourceAccessException: "AI 서버 접속 실패",
+  TIMEOUT: "시간 초과",
+  RECOGNITION_FAIL: "인식 실패",
+  GRADING_MISMATCH: "채점 불일치",
+  RATE_LIMIT: "요청 한도 초과",
+  INVALID_RESPONSE: "응답 형식 오류",
+  UNKNOWN: "알 수 없음",
+});
 
 
 /* ========== SVG 차트 컴포넌트 ========== */
@@ -298,19 +329,19 @@ export default function AdminDashboard() {
       <div style={S.statGrid}>
         <div style={S.statCard}>
           <div style={S.statLabel}>전체 회원 수</div>
-          <div style={S.statValue}>{memberCount}명</div>
+          <div style={S.statValue}>{memberCount.toLocaleString()}명</div>
         </div>
         <div style={S.statCard}>
           <div style={S.statLabel}>등록 문제 수</div>
-          <div style={S.statValue}>{questionCount}문제</div>
+          <div style={S.statValue}>{questionCount.toLocaleString()}문제</div>
         </div>
         <div style={S.statCard}>
           <div style={S.statLabel}>등록 학교 수</div>
-          <div style={S.statValue}>{schoolCount}교</div>
+          <div style={S.statValue}>{schoolCount.toLocaleString()}교</div>
         </div>
         <div style={S.statCard}>
           <div style={S.statLabel}>AI 총 사용 비용</div>
-          <div style={S.statValue}>₩{aiCost}</div>
+          <div style={S.statValue}>₩{aiCost.toLocaleString()}</div>
         </div>
       </div>
 
@@ -336,7 +367,7 @@ export default function AdminDashboard() {
             <div
               key={tab.key}
               style={activeTab === i ? S.tabActive : S.tab}
-              onMouseEnter={() => setActiveTab(i)}
+              onClick={() => setActiveTab(i)}
             >
               <div style={{ ...S.tabCount, color: activeTab === i ? "#D4968A" : "#333" }}>
                 {pendingCounts[tab.key] ?? 0}
@@ -357,7 +388,7 @@ export default function AdminDashboard() {
                 <div style={S.listLabel}>{item.title}</div>
                 <div style={S.listSub}>{item.content}</div>
               </div>
-              <span style={S.listTag}>{item.category}</span>
+              <span style={S.listTag}>{INQUIRY_CATEGORY_LABEL(item.category)}</span>
               <span style={S.listDate}>{item.createdAt}</span>
             </div>
           ))}
@@ -392,9 +423,9 @@ export default function AdminDashboard() {
             <div key={item.id ?? i} style={i < certPending.length - 1 ? S.listItem : S.listItemLast}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={S.listLabel}>{item.univName} · {item.majorName}</div>
-                <div style={S.listSub}>{item.admType}</div>
+                <div style={S.listSub}>{CERT_ADM_TYPE_LABEL(item.admType)}</div>
               </div>
-              <span style={S.listTag}>{item.track}</span>
+              <span style={S.listTag}>{CERT_TRACK_LABEL(item.track)}</span>
               <span style={S.listDate}>{item.createdAt}</span>
             </div>
           ))}
@@ -406,7 +437,7 @@ export default function AdminDashboard() {
                 <div style={S.listLabel}>{FEATURE_NAME[item.aiFnId] ?? item.aiFnId}</div>
                 <div style={S.listSub}>{item.errorMessage}</div>
               </div>
-              <span style={S.listTag}>{item.errorType}</span>
+              <span style={S.listTag}>{AI_ERROR_TYPE_LABEL(item.errorType)}</span>
               <span style={S.listDate}>{item.createdAt}</span>
             </div>
           ))}
