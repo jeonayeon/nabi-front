@@ -242,24 +242,20 @@ export default function AdminDashboard() {
   const [certPending, setCertPending] = useState([])
   const [aiErrorPending, setAiErrorPending] = useState([])
 
+  // 탭 뱃지 카운트 — 별도 API에서 가져옴 (findTop3 리스트 length 아님)
+  const [pendingCounts, setPendingCounts] = useState({
+    inquiry: 0, jokbo: 0, problem: 0, cert: 0, aiError: 0,
+  });
+
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState(0);
   const currentTab = TAB_CONFIG[activeTab];
 
-  // 탭 카운트 표시용 — TAB_CONFIG의 key와 매칭
-  const pendingCounts = {
-    inquiry: inquiryPending.length,
-    jokbo: jokboPending.length,
-    problem: questionPending.length,
-    cert: certPending.length,
-    aiError: aiErrorPending.length,
-  };
-
 
   useEffect(() => {
     const fetchAll = async () => {
-      const [member, question, school, cost, donut, line, aiError, inquiry, jokbo, questionPendingRes, cert] =
+      const [member, question, school, cost, donut, line, aiError, inquiry, jokbo, questionPendingRes, cert, counts] =
         await Promise.all([
           kaxios(token, setToken).get("/admin/dashboard/memberCount"),
           kaxios(token, setToken).get("/admin/dashboard/questionCount"),
@@ -272,6 +268,7 @@ export default function AdminDashboard() {
           kaxios(token, setToken).get("/admin/dashboard/jokboPending"),
           kaxios(token, setToken).get("/admin/dashboard/questionPending"),
           kaxios(token, setToken).get("/admin/dashboard/admissionResultPending"),
+          kaxios(token, setToken).get("/admin/dashboard/pendingCounts"),
         ]);
 
       setMemberCount(member.data)
@@ -300,6 +297,9 @@ export default function AdminDashboard() {
       setQuestionPending(questionPendingRes.data)
       setCertPending(cert.data)
       setAiErrorPending(aiError.data)
+
+      // 처리 대기 건수 — DB count 쿼리 결과 (리스트 length 아님)
+      if (counts.data) setPendingCounts(counts.data);
     };
     fetchAll();
   }, []);
@@ -383,7 +383,8 @@ export default function AdminDashboard() {
         <div style={S.listArea}>
 
           {currentTab.key === "inquiry" && inquiryPending.map((item, i) => (
-            <div key={item.id ?? i} style={i < inquiryPending.length - 1 ? S.listItem : S.listItemLast}>
+            <div key={item.inquiryId ?? i} style={{ ...(i < inquiryPending.length - 1 ? S.listItem : S.listItemLast), cursor: "pointer" }}
+                 onClick={() => navigate(`/admin/inquiries/detail?inquiryId=${item.inquiryId}`)}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={S.listLabel}>{item.title}</div>
                 <div style={S.listSub}>{item.content}</div>
@@ -394,7 +395,8 @@ export default function AdminDashboard() {
           ))}
 
           {currentTab.key === "jokbo" && jokboPending.map((item, i) => (
-            <div key={item.id ?? i} style={i < jokboPending.length - 1 ? S.listItem : S.listItemLast}>
+            <div key={item.jokboId ?? i} style={{ ...(i < jokboPending.length - 1 ? S.listItem : S.listItemLast), cursor: "pointer" }}
+                 onClick={() => navigate(`/admin/jokbo/detail?jokboId=${item.jokboId}`)}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={S.listLabel}>{item.subject}</div>
                 <div style={S.listSub}>{item.fileName}</div>
@@ -406,7 +408,8 @@ export default function AdminDashboard() {
 
           {/* 문제 — QuestionDto: title, questionText, subjectCode, createdAt */}
           {currentTab.key === "problem" && questionPending.map((item, i) => (
-            <div key={item.id ?? i} style={i < questionPending.length - 1 ? S.listItem : S.listItemLast}>
+            <div key={item.questionId ?? i} style={{ ...(i < questionPending.length - 1 ? S.listItem : S.listItemLast), cursor: "pointer" }}
+                 onClick={() => navigate(`/admin/problemDb/problem?questionId=${item.questionId}`)}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={S.listLabel}>{item.title}</div>
                 <div style={S.listSub}>{item.questionText}</div>
@@ -420,7 +423,8 @@ export default function AdminDashboard() {
 
           {/* 합격인증 — AdmissionResultDto: univName, majorName, admType, createdAt */}
           {currentTab.key === "cert" && certPending.map((item, i) => (
-            <div key={item.id ?? i} style={i < certPending.length - 1 ? S.listItem : S.listItemLast}>
+            <div key={item.proofId ?? i} style={{ ...(i < certPending.length - 1 ? S.listItem : S.listItemLast), cursor: "pointer" }}
+                 onClick={() => navigate(`/admin/certs/detail?proofId=${item.proofId}`)}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={S.listLabel}>{item.univName} · {item.majorName}</div>
                 <div style={S.listSub}>{CERT_ADM_TYPE_LABEL(item.admType)}</div>
@@ -432,7 +436,8 @@ export default function AdminDashboard() {
 
           {/* AI 오류 — AiCallLogDto: aiFnId, errorType, errorMessage, createdAt */}
           {currentTab.key === "aiError" && aiErrorPending.map((item, i) => (
-            <div key={item.id ?? i} style={i < aiErrorPending.length - 1 ? S.listItem : S.listItemLast}>
+            <div key={item.callId ?? i} style={{ ...(i < aiErrorPending.length - 1 ? S.listItem : S.listItemLast), cursor: "pointer" }}
+                 onClick={() => navigate(`/admin/aiUsage/errors`)}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={S.listLabel}>{FEATURE_NAME[item.aiFnId] ?? item.aiFnId}</div>
                 <div style={S.listSub}>{item.errorMessage}</div>

@@ -18,7 +18,6 @@ import usePagination from '../../../components/common/admin_paging/usePagination
 const TAB_LIST = [
   { on: true, to: "/admin/billing/subscribers", tab: "구독·결제 현황" },
   { on: false, to: "/admin/billing/membership", tab: "요금제 관리" },
-  { on: false, to: "/admin/billing/refunds", tab: "환불 처리" },
 ];
 
 
@@ -82,7 +81,7 @@ export default function AdminSubscriberList() {
               구독·결제 관리
             </h1>
           </div>
-          <p>회원 구독 현황과 결제·환불을 관리합니다.</p>
+          <p>회원 구독 현황과 결제를 관리합니다.</p>
         </div>
       </div>
 

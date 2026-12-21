@@ -201,7 +201,7 @@ export default function AdminMemberDetail() {
                     value={reason} onChange={(e) => setReason(e.target.value)} />
         )}
 
-        {member.status !== 'ACTIVE' && (
+        {member.status !== 'ACTIVE' && member.suspendedReason && (
           <div style={{ background: "var(--info-bg)", borderRadius: "12px", padding: "14px 16px", lineHeight: 1.7 }}>{member.suspendedReason}</div>
         )}
 

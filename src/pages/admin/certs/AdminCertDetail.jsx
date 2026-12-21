@@ -11,16 +11,6 @@ import { kaxios } from '../../../config';
  * URL: /admin/certs/detail
  */
 
-// 학생 실명 마스킹: "홍길동" → "홍*동", 2글자는 "홍*"
-// 개인정보 노출 방지용 — 토글로 전체 이름 볼 수 있음
-const maskName = (name) => {
-  if (!name) return "-";
-  const n = String(name).trim();
-  if (n.length <= 1) return n;
-  if (n.length === 2) return n[0] + "*";
-  return n[0] + "*".repeat(n.length - 2) + n[n.length - 1];
-};
-
 
 export default function AdminCertDetail() {
 
@@ -32,9 +22,6 @@ export default function AdminCertDetail() {
   const [modal, setModal] = useState(null)   // { type: 'approve' | 'reject' }
 
   const [imgUrl, setImgUrl] = useState(null)
-
-  // 학생 이름 마스킹 토글 — 기본은 마스킹 ON, 필요 시 관리자가 전체 이름 확인 가능
-  const [showFullName, setShowFullName] = useState(false)
 
   const [token, setToken] = useAtom(tokenAtom)
 
@@ -195,18 +182,7 @@ export default function AdminCertDetail() {
                 <tr>
                   <td style={tdLabel}>학생</td>
                   <td style={tdValue}>
-                    {showFullName ? cert.memberName : maskName(cert.memberName)}
-                    <button
-                      type="button"
-                      onClick={() => setShowFullName(v => !v)}
-                      style={{
-                        marginLeft: 8, padding: "2px 8px", fontSize: 12,
-                        border: "1px solid #d0d0d0", borderRadius: 4,
-                        background: "#fff", cursor: "pointer", color: "#666",
-                      }}
-                    >
-                      {showFullName ? "가리기" : "전체 보기"}
-                    </button>
+                    {cert.memberName}
                   </td>
                 </tr>
                 <tr>

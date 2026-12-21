@@ -98,8 +98,8 @@ export default function AdminAiErrors() {
 
   // 처리 완료
   const handleResolve = () => {
-    kaxios(token, setToken).post("/admin/aiErrorResolve", {
-      params: { callId: modal.callId, adminMemo: memo }
+    kaxios(token, setToken).post("/admin/aiErrorResolve", null, {
+      params: { callId: modal.callId, adminMemo: memo }  // null=body, params를 config 객체로 전달
     })
       .then(() => {
         setAiErrorList(prev => prev.map(item =>

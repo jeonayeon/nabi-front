@@ -64,6 +64,9 @@ export default function AdminMemberList() {
     const pad = (n) => String(n).padStart(2, '0')
     return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`
   }
+  // 학교급 영문 → 한글 매핑
+  const schoolLevelLabel = (v) => ({ HIGH: '고등학생', MIDDLE: '중학생' }[v] || v || '');
+
   // 상태값 -> 뱃지 클래스/라벨
   const statusInfo = (status) => {
     if (status === 'ACTIVE') return { label: '활성', cls: 'cm-badge cm-badge-good' }
@@ -163,7 +166,7 @@ export default function AdminMemberList() {
                       {member.name}
                     </td>
                     <td>{member.email}</td>
-                    <td>{member.schoolName || '-'}</td>
+                    <td>{member.schoolName || '-'}{member.schoolLevel ? ` ${schoolLevelLabel(member.schoolLevel)}` : ''}</td>
                     <td>
                       <span className={isPremium ? 'cm-badge cm-badge-dark' : 'cm-badge'}>
                         {isPremium ? '프리미엄' : '무료'}

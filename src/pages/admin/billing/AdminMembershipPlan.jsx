@@ -12,7 +12,6 @@ import { useNavigate } from 'react-router-dom';
 const TAB_LIST = [
   { on: false, to: "/admin/billing/subscribers", tab: "구독·결제 현황" },
   { on: true, to: "/admin/billing/membership", tab: "요금제 관리" },
-  { on: false, to: "/admin/billing/refunds", tab: "환불 처리" },
 ];
 
 
