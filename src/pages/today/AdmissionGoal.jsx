@@ -79,7 +79,7 @@ function GoalItem({ goal, index }) {
 
       {/* 목표 우선순위 */}
 
-      <span className="ag-rank">
+      <span className="ag-rank" aria-label={`${index + 1}순위`}>
         {index + 1}
       </span>
 
@@ -254,7 +254,7 @@ export default function AdmissionGoal() {
           aria-label="입시 목표 불러오는 중"
         >
 
-          {[0, 1, 2].map(index => (
+          {[0, 1, 2, 3].map(index => (
 
             <div
               key={index}
@@ -271,7 +271,6 @@ export default function AdmissionGoal() {
 
               </div>
 
-              <div className="ag-skeleton ag-sk-verdict" />
 
             </div>
 
@@ -397,18 +396,6 @@ export default function AdmissionGoal() {
 
           )}
 
-
-          {/* 안내 메시지 */}
-
-          <div className="ag-message">
-
-            <GraduationIcon size={20} />
-
-            <span>
-              목표 대학을 향해 꾸준히 학습해 보세요.
-            </span>
-
-          </div>
 
         </>
 

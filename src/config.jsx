@@ -1,3 +1,5 @@
+import { getDefaultStore } from 'jotai'
+import { scoreRevisionAtom, tokenAtom } from './atoms'
 import axios from "axios"
 import { resolvePath } from "react-router"
 
@@ -19,6 +21,15 @@ export const kaxios = (token, setToken) => {
         response=>{
             if(response.headers.authorization){
                 setToken(response.headers.authorization)
+            }
+            // 성적 등록·수정·삭제가 성공한 경우에만 공유 캐시를 갱신해요.
+            const { method, url } = response.config
+            if (method === 'post' && /^\/mypage\/score\/(naesin|mock)\//.test(url)) {
+                const store = getDefaultStore()
+                const current = store.get(tokenAtom)
+                if (current && (token === current || response.headers.authorization === current)) {
+                    store.set(scoreRevisionAtom, revision => revision + 1)
+                }
             }
             return response;
         },

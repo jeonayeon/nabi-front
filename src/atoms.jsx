@@ -9,6 +9,8 @@ export const tokenAtom = atomWithStorage(
     { getOnInit: true }
 );
 
+export const scoreRevisionAtom = atom(0);
+
 export const memberAtom = atomWithStorage(
     'member',
     null,

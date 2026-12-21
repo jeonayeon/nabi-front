@@ -355,6 +355,8 @@ export default function StudyPractice() {
   const [token, setToken] = useAtom(tokenAtom);
   const [data, setData] = useState(null);     // { title, studyDate, area, planType, problems: [{ no, level, passage, sub, q, opts }] }
   const [loadError, setLoadError] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [planType, setPlanType] = useState(null);  // 문제가 오기 전에도 로딩창을 내신·정시 색으로 띄우려고 먼저 받아 둔다  // 문제를 만들지 못해 크레딧을 돌려줌: 개념 화면에서 다시 시작한다
   const [cur, setCur] = useState(0);          // 보고 있는 문제 칸 번호(0부터)
   const [picks, setPicks] = useState({});     // { 문제 번호: 고른 칸(0~4) 또는 '?' } — 제출할 때 한 번에 보낸다(새로고침하면 사라짐)
   const [submitting, setSubmitting] = useState(false);
@@ -366,9 +368,14 @@ export default function StudyPractice() {
     let alive = true;
     setData(null);
     setLoadError(false);
+    setFailed(false);
     setCur(0);
     setPicks({});
-    // 처음 열 때는 AI가 문제 5개를 만들어 저장해서 30초쯤 걸린다. 두 번째부터는 저장된 문제를 바로 준다
+    kaxios(token, setToken)
+      .get('/plan/study/concept/state', { params: { studyId } })
+      .then((res) => alive && setPlanType(res.data.planType))
+      .catch((err) => console.log(err));
+    // 문제는 개념 화면의 [학습 시작] 뒤에 서버가 뒤에서 만든다. 아직 만드는 중이면 끝날 때까지 기다렸다가 준다
     kaxios(token, setToken)
       .post('/plan/study/problems', null, { params: { studyId } })
       .then((res) => {
@@ -384,8 +391,13 @@ export default function StudyPractice() {
       .catch((err) => {
         console.log(err);
         if (!alive) return;
-        // 개념 카드가 아직 없는 제안: 개념 화면에서 크레딧을 확인받고 시작한다
         if (err.response?.status === 409) {
+          // 문제를 만들지 못해 크레딧을 돌려준 세트: 안내하고 개념 화면에서 다시 시작하게 한다
+          if (err.response.data?.error === 'PROBLEMS_FAILED') {
+            setFailed(true);
+            return;
+          }
+          // 아직 시작하지 않은 제안: 개념 화면에서 크레딧을 확인받고 시작한다
           navigate(`/study/concept/${studyId}`, { replace: true });
           return;
         }
@@ -397,9 +409,21 @@ export default function StudyPractice() {
   if (view === 'retry') return <StudyPracticeRetry studyId={studyId} />;
 
   // 내신·정시 공통 화면: 응답의 planType으로 테마를 고른다 (불러오기 전에는 내신 테마)
-  const theme = data?.planType === 'JEONGSI' ? 'cm-theme-jeongsi' : 'cm-theme-naesin';
+  const isJeongsi = (data?.planType ?? planType) === 'JEONGSI';
+  const theme = isJeongsi ? 'cm-theme-jeongsi' : 'cm-theme-naesin';
   const conceptUrl = `/study/concept/${studyId}`;
 
+  if (failed) {
+    return (
+      <div className={theme}>
+        <div className="cm-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
+          <div style={{ fontWeight: 650, marginBottom: '6px' }}>예제 문제를 만들지 못했어요</div>
+          <div className="cm-muted" style={{ marginBottom: '14px' }}>쓴 크레딧은 모두 돌려드렸어요. 다시 만들면 크레딧을 다시 써요.</div>
+          <button className="cm-btn cm-primary" onClick={() => navigate(conceptUrl)}>다시 만들기</button>
+        </div>
+      </div>
+    );
+  }
   if (loadError) {
     return (
       <div className={theme}>
@@ -413,7 +437,7 @@ export default function StudyPractice() {
   if (!data) {
     // 저장된 문제는 1초 안에 오므로, 그 안에는 아무것도 띄우지 않는다
     return (
-      <AiWaiting variant="card" delayMs={600} title="예제 문제를 만들고 있어요" desc="처음 열 때만 AI가 만들고, 다음부터는 바로 열려요"
+      <AiWaiting variant="card" jeongsi={isJeongsi} delayMs={600} title="예제 문제를 만들고 있어요" desc="개념을 읽는 동안 만들기 시작했어요. 조금만 기다려 주세요"
         steps={['개념 카드의 문제 설계 읽기', '문제 5개 만들기', '정답을 다시 풀어 확인하기']} estSec={35} />
     );
   }

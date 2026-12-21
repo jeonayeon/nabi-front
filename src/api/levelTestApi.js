@@ -252,3 +252,16 @@ export const getLevelTestAnalysisCredit = async (
 
     return response.data;
 };
+// 메인 화면은 전체 이력 대신 진행 중인 시험과 과목별 페이지를 조회해요.
+export const getActiveLevelTestHome = async (signal) => {
+    const response = await axiosInstance.get('/level-test/home/active', { signal });
+    return response.data;
+};
+
+export const getSubjectHistory = async (subject, page, signal) => {
+    const response = await axiosInstance.get('/level-test/history/subject', {
+        params: { subject, page },
+        signal,
+    });
+    return response.data;
+};

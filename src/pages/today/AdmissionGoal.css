@@ -40,9 +40,21 @@
    3. 목표 대학 목록
 ======================================== */
 
-.ag-goal-list {
-  display: flex;
-  flex-direction: column;
+.ag-goal-list,
+.ag-loading {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ag-goal-item:first-child {
+  background: #fff5f0;
+  border-color: #f2d3bd;
+}
+
+.ag-goal-item:not(:first-child) .ag-rank {
+  background: #f7f6f2;
+  color: var(--muted);
 }
 
 .ag-goal-item {
@@ -50,11 +62,11 @@
   align-items: center;
 
   gap: 10px;
-  padding: 14px 4px;
+  padding: 14px;
 
   min-width: 0;
 
-  border-bottom: 1px solid var(--line, #efece6);
+  border: 1px solid var(--line, #efece6);
   border-radius: 8px;
 
   animation: ag-appear 0.4s ease both;
@@ -154,58 +166,6 @@
 
 
 /* ========================================
-   6. 입시 판정
-======================================== */
-
-.ag-verdict {
-  flex-shrink: 0;
-
-  padding: 5px 9px;
-  border-radius: 20px;
-
-  font-size: 11px;
-  font-weight: 650;
-
-  white-space: nowrap;
-}
-
-/* 판정 전 */
-
-.ag-verdict-none {
-  background: #f2f1ed;
-  color: #89847b;
-}
-
-/* 안정 */
-
-.ag-verdict-safe {
-  background: #e7f1e8;
-  color: #398765;
-}
-
-/* 적정 */
-
-.ag-verdict-fit {
-  background: #e4edf7;
-  color: #4676a3;
-}
-
-/* 소신 */
-
-.ag-verdict-try {
-  background: #fff0d9;
-  color: #b7791f;
-}
-
-/* 상향 */
-
-.ag-verdict-high {
-  background: #fbe4e2;
-  color: #d64545;
-}
-
-
-/* ========================================
    7. 전체 보기 및 안내 메시지
 ======================================== */
 
@@ -216,31 +176,6 @@
 
   font-size: 12px;
 }
-
-.ag-message {
-  display: flex;
-  align-items: center;
-
-  gap: 9px;
-  margin-top: 14px;
-  padding: 12px;
-
-  background: #f8f6f2;
-  border-radius: 10px;
-
-  font-size: 12px;
-  line-height: 1.6;
-
-  color: var(--muted, #807870);
-
-  word-break: keep-all;
-}
-
-.ag-message > svg {
-  flex-shrink: 0;
-  color: #c46d56;
-}
-
 
 /* ========================================
    8. 미등록 및 오류 상태
@@ -348,11 +283,6 @@
   height: 12px;
 }
 
-.ag-sk-verdict {
-  width: 45px;
-  height: 23px;
-}
-
 @keyframes ag-skeleton-motion {
 
   from {
@@ -370,7 +300,19 @@
    10. 모바일 반응형
 ======================================== */
 
+@media (max-width: 1024px) {
+  .ag-goal-list,
+  .ag-loading {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 600px) {
+  .ag-goal-list,
+  .ag-loading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
 
   .ag-goal-item {
     gap: 8px;
@@ -389,9 +331,7 @@
     font-size: 11px;
   }
 
-  .ag-verdict {
-    padding: 4px 7px;
-  }
+
 
 }
 

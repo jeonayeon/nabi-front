@@ -1043,3 +1043,24 @@ body{display:flex;flex-direction:column;min-height:100vh;}
    화살표가 학교 이름 위에 겹쳤음 → 화살표 자리만큼 오른쪽 여백을 다시 줌 */
 :where(.cm-root) select.cm-input.cm-sm:where(.cm-screen *, .cm-lock-card *),
 :where(.cm-root) select.cm-input.cm-xs:where(.cm-screen *, .cm-lock-card *){padding-right:30px}
+/* 공통 헤더 · 내신 및 최근 모의고사 평균 */
+#cm-head-right-user .hd-grades {
+  display: grid;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.hd-grades span { display: flex; justify-content: space-between; gap: 8px; }
+.hd-grades b { color: var(--ink); }
+@media (max-width: 1350px) {
+  #cm-app-header .cm-mainnav { gap: 10px !important; margin-left: 14px; }
+  #cm-head-right-user { gap: 8px; }
+}
+@media (max-width: 1150px) {
+  #cm-app-header:has(.hd-grades) { height: auto; min-height: 60px; flex-wrap: wrap; padding: 8px 14px; gap: 8px; }
+  #cm-app-header:has(.hd-grades) > div:first-child { flex-wrap: wrap; min-width: 0; }
+  #cm-app-header .cm-mainnav { flex-wrap: wrap; margin-left: 0; }
+  #cm-head-right-user:has(.hd-grades) { flex-wrap: wrap; max-width: 100%; }
+}

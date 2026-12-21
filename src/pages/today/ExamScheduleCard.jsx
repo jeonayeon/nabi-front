@@ -238,7 +238,10 @@ function CalendarIcon({ size = 22 }) {
 // 8. 시험 일정 컴포넌트
 // ========================================
 
-export default function ExamScheduleCard() {
+export default function ExamScheduleCard({ planTab }) {
+  const isSchool = planTab === 'naesin';
+  const examType = isSchool ? 'NAESIN' : 'JEONGSI';
+  const label = isSchool ? '내신' : '모의고사·수능';
 
   const navigate = useNavigate();
 
@@ -331,7 +334,7 @@ export default function ExamScheduleCard() {
   // ========================================
 
   const exam = selectExamSchedule(
-    schedules,
+    schedules.filter(item => item?.examType === examType),
     today
   );
 
@@ -340,22 +343,17 @@ export default function ExamScheduleCard() {
     : null;
 
 
-  // 시험 과목 중복 제거
-
-  const subjects = exam
-    ? [...new Set(
-
-        (Array.isArray(exam.subjects)
-          ? exam.subjects
-          : [])
-
-          .map(item => item?.subjectName?.trim())
-
-          .filter(Boolean)
-
-      )]
-    : [];
-
+  // 같은 과목도 날짜가 다를 수 있으므로 일정 단위로 표시해요.
+  const subjects = (Array.isArray(exam?.subjects) ? exam.subjects : [])
+    .filter(Boolean)
+    .map(item => ({
+      ...item,
+      date: parseDate(item.examDate) ? item.examDate : null,
+    }))
+    .sort((a, b) =>
+      (a.date ?? '9999-12-31').localeCompare(b.date ?? '9999-12-31')
+      || (a.startTime || '24:00').localeCompare(b.startTime || '24:00')
+    );
 
   const handleGoExam = () => {
     navigate(EXAM_PAGE_PATH);
@@ -368,13 +366,13 @@ export default function ExamScheduleCard() {
 
   return (
 
-    <div className="cm-card exam-schedule-card">
+    <div className="exam-schedule-card">
 
       {/* 카드 헤더 */}
 
       <div className="cm-flex-between">
 
-        <b>시험 일정</b>
+        <b>{label} 시험 일정</b>
 
         <button
           type="button"
@@ -445,7 +443,7 @@ export default function ExamScheduleCard() {
             <CalendarIcon size={25} />
           </span>
 
-          <b>예정된 시험이 없어요.</b>
+          <b>예정된 {label} 시험이 없어요.</b>
 
           <p>
             시험 일정을 등록하고
@@ -511,16 +509,27 @@ export default function ExamScheduleCard() {
 
             {subjects.length > 0 ? (
 
-              subjects.map(subject => (
+              subjects.map(subject => {
+                const { date, startTime, endTime } = subject;
+                const state = !date ? '미등록' : date === today
+                  ? '오늘' : date < today ? '종료' : '예정';
+                const time = [startTime, endTime]
+                  .filter(Boolean).map(value => value.slice(0, 5)).join(' – ');
 
-                <span
-                  key={subject}
-                  className="esc-subject-chip"
-                >
-                  {subject}
-                </span>
-
-              ))
+                return (
+                  <div
+                    key={subject.examSubjectId}
+                    className={date === today ? 'esc-subject is-today' : 'esc-subject'}
+                  >
+                    <div>
+                      <b>{subject.subjectName || '과목 미등록'}</b>
+                      <div>{date ? formatDate(date) : '날짜 미등록'}</div>
+                      {date && time && <div>{time}</div>}
+                    </div>
+                    {date && <b>{state}</b>}
+                  </div>
+                );
+              })
 
             ) : (
 

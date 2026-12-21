@@ -1,9 +1,11 @@
-import { useState, useEffect, useRef } from 'react';
+import ExamScheduleCard from './ExamScheduleCard';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import {
   getTodayDate,
   getTodayTasks,
+  getTodayTaskDetail,
   updateTodayTaskChecked,
 } from '../../api/todayApi';
 
@@ -18,7 +20,9 @@ import {
 
 const SUBJECT_LABELS = {
   KOR: '국어',
+  KOREAN: '국어',
   ENG: '영어',
+  ENGLISH: '영어',
   MATH: '수학',
 };
 
@@ -47,6 +51,91 @@ const PLAN_CONFIG = {
   },
 };
 
+const VISIBLE_TASK_COUNT = 6;
+
+function parseSteps(value) {
+  try {
+    const steps = typeof value === 'string' ? JSON.parse(value) : value;
+    if (!Array.isArray(steps)) return [];
+    return steps
+      .map(step => typeof step === 'string' ? { title: step } : step)
+      .filter(step => step?.title || step?.desc);
+  } catch {
+    return [];
+  }
+}
+
+function TaskDetail({ id, expanded, detail, onRetry }) {
+  const steps = detail?.steps ?? [];
+  return (
+    <div id={id} className="today-task-detail" aria-hidden={!expanded}>
+      <div>
+        <div className="today-task-content">
+          {!detail ? (
+            <span role="status">상세 내용을 불러오는 중이에요.</span>
+          ) : detail.error ? (
+            <div role="alert">
+              상세 내용을 불러오지 못했어요.{' '}
+              <button type="button" className="cm-small-link" onClick={onRetry}>
+                다시 시도
+              </button>
+            </div>
+          ) : (
+            <>
+              {detail.reason && <div>{detail.reason}</div>}
+              {steps.length > 0 && (
+                <ol>
+                  {steps.map((step, index) => (
+                    <li key={index}>
+                      {step.title && <b>{step.title}</b>}
+                      {step.desc && <div>{step.desc}</div>}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {detail.memo && <div>메모 · {detail.memo}</div>}
+              {!detail.reason && !steps.length && !detail.memo && '등록된 상세 내용이 없어요.'}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TaskList({ children }) {
+  const listRef = useRef(null);
+  const scrollable = children.length > VISIBLE_TASK_COUNT;
+
+  useLayoutEffect(() => {
+    if (!scrollable) return;
+
+    const list = listRef.current;
+    // 펼친 상세 영역을 제외한 첫 여섯 행의 실제 높이만 합산해요.
+    const rows = Array.from(list.querySelectorAll(
+      `.today-task-item:nth-child(-n+${VISIBLE_TASK_COUNT}) .today-task-row`
+    ));
+    const updateHeight = () => {
+      const height = rows.reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
+      list.style.maxHeight = Math.ceil(height) + 'px';
+    };
+
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    rows.forEach(row => observer.observe(row, { box: 'border-box' }));
+    return () => {
+      observer.disconnect();
+      list.style.removeProperty('max-height');
+    };
+  }, [children.length, scrollable]);
+
+  return (
+    <div ref={listRef} className={scrollable ? 'today-task-scroll' : undefined}>
+      {children}
+    </div>
+  );
+}
+
 export default function TodayTask() {
 
   const navigate = useNavigate();
@@ -72,6 +161,9 @@ export default function TodayTask() {
 
   const [reloadCount, setReloadCount] = useState(0);
 
+  const [expandedId, setExpandedId] = useState(null);
+  const [details, setDetails] = useState({});
+  const pendingDetails = useRef(new Map());
   const saveLock = useRef(false);
 
   const mountedRef = useRef(false);
@@ -86,6 +178,8 @@ export default function TodayTask() {
 
     return () => {
       mountedRef.current = false;
+      pendingDetails.current.forEach(controller => controller.abort());
+      pendingDetails.current.clear();
     };
 
   }, []);
@@ -180,8 +274,35 @@ export default function TodayTask() {
     completedCount === totalCount;
 
   // ========================================
-  // 6. 내신·정시 탭 변경
+  // 6. 할 일 상세 조회 및 내신·정시 탭 변경
   // ========================================
+
+  const loadDetail = async (studyId) => {
+    const key = `${planTab}-${studyId}`;
+    const pending = pendingDetails.current;
+    if (pending.has(key) || (details[key] && !details[key].error)) return;
+
+    const controller = new AbortController();
+    pending.set(key, controller);
+    if (details[key]?.error) setDetails(prev => ({ ...prev, [key]: null }));
+    try {
+      const data = await getTodayTaskDetail(planTab, studyId, controller.signal);
+      if (!controller.signal.aborted) {
+        const detail = {
+          reason: data.reason,
+          memo: data.memo,
+          steps: parseSteps(data.steps),
+        };
+        setDetails(prev => ({ ...prev, [key]: detail }));
+      }
+    } catch {
+      if (!controller.signal.aborted) {
+        setDetails(prev => ({ ...prev, [key]: { error: true } }));
+      }
+    } finally {
+      pending.delete(key);
+    }
+  };
 
   const handleTabChange = (nextTab) => {
 
@@ -198,6 +319,7 @@ export default function TodayTask() {
     setStudyList([]);
     setHasActivePlan(null);
 
+    setExpandedId(null);
     setPlanTab(nextTab);
   };
 
@@ -394,356 +516,378 @@ export default function TodayTask() {
 
       </div>
 
-      {/* 학습 제목 및 플래너 이동 */}
+      <div className="today-dashboard-grid today-main-grid">
+        <div className="today-plan-tasks">
+          {/* 학습 제목 및 플래너 이동 */}
 
-      <div className="cm-flex-between today-task-header">
+          <div className="cm-flex-between today-task-header">
 
-        <b>
-          {config.label} 플랜 · 오늘의 할 일
-        </b>
+            <b>
+              {config.label} 플랜 · 오늘의 할 일
+            </b>
 
-        <span className="cm-muted today-task-header-info">
+            <span className="cm-muted today-task-header-info">
 
-          {!loading && !error && (
-            <span>
-              {completedCount} / {totalCount} 완료
-              {' · '}
-            </span>
-          )}
-
-          <button
-            type="button"
-            className="cm-small-link today-task-link"
-            onClick={handleGoPlanner}
-            disabled={savingId !== null}
-          >
-            플래너에서 보기 →
-          </button>
-
-        </span>
-
-      </div>
-
-      {/* 조회 중 */}
-
-      {loading && (
-
-        <div className="today-task-loading">
-
-          <span className="today-task-spinner" />
-
-          <span>
-            오늘의 학습 과제를 불러오는 중이에요.
-          </span>
-
-        </div>
-
-      )}
-
-      {/* 조회 오류 */}
-
-      {!loading && error && (
-
-        <div className="today-task-empty" role="alert">
-
-          <b>학습 정보를 불러오지 못했어요.</b>
-
-          <p>{error}</p>
-
-          <button
-            type="button"
-            className="cm-btn cm-btn-outline"
-            onClick={handleReload}
-          >
-            다시 불러오기
-          </button>
-
-        </div>
-
-      )}
-
-      {/* 정상 조회 */}
-
-      {!loading && !error && (
-
-        <>
-
-          {/* 학습 진행률 */}
-
-          <div className="today-task-progress">
-
-            <div
-              className="cm-bar-bg"
-              role="progressbar"
-              aria-label="오늘의 학습 진행률"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={progress}
-            >
-
-              <div
-                className="cm-bar-fill today-task-fill"
-                style={{ width: `${progress}%` }}
-              />
-
-            </div>
-
-            <b>{progress}%</b>
-
-          </div>
-
-          {/* 플랜 미등록 상태 */}
-
-          {hasActivePlan === false && (
-
-            <div className="today-task-empty">
-
-              <span className="today-task-empty-icon">
-
-                <svg
-                  width="26"
-                  height="26"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect
-                    x="3"
-                    y="5"
-                    width="18"
-                    height="16"
-                    rx="3"
-                  />
-                  <path d="M8 3v4M16 3v4M3 10h18" />
-                  <path d="M12 13v5M9.5 15.5h5" />
-                </svg>
-
-              </span>
-
-              <b>
-                아직 진행 중인 {config.label} 플랜이 없어요.
-              </b>
-
-              <p>
-                나에게 맞는 학습 계획을 만들고
-                오늘의 학습을 시작해 보세요.
-              </p>
+              {!loading && !error && (
+                <span>
+                  {completedCount} / {totalCount} 완료
+                  {' · '}
+                </span>
+              )}
 
               <button
                 type="button"
-                className="cm-btn cm-primary"
+                className="cm-small-link today-task-link"
                 onClick={handleGoPlanner}
+                disabled={savingId !== null}
               >
-                {config.label} 플랜 만들기
+                플래너에서 보기 →
               </button>
+
+            </span>
+
+          </div>
+
+          {/* 조회 중 */}
+
+          {loading && (
+
+            <div className="today-task-loading">
+
+              <span className="today-task-spinner" />
+
+              <span>
+                오늘의 학습 과제를 불러오는 중이에요.
+              </span>
 
             </div>
 
           )}
 
-          {/* 플랜은 있지만 오늘 학습 과제 없음 */}
+          {/* 조회 오류 */}
 
-          {hasActivePlan === true &&
-            totalCount === 0 && (
+          {!loading && error && (
 
-            <div className="today-task-empty">
+            <div className="today-task-empty" role="alert">
 
-              <span className="today-task-empty-icon">
-                ✓
-              </span>
+              <b>학습 정보를 불러오지 못했어요.</b>
 
-              <b>오늘 예정된 학습 과제가 없어요.</b>
-
-              <p>
-                플래너에서 다음 학습 일정을 확인해 보세요.
-              </p>
+              <p>{error}</p>
 
               <button
                 type="button"
                 className="cm-btn cm-btn-outline"
-                onClick={handleGoPlanner}
+                onClick={handleReload}
               >
-                플래너 확인하기
+                다시 불러오기
               </button>
 
             </div>
 
           )}
 
-          {/* 학습 과제 목록 */}
+          {/* 정상 조회 */}
 
-          {studyList.map(item => {
+          {!loading && !error && (
 
-            const completed = item.checked === true;
+            <>
 
-            const saving = savingId === item.studyId;
+              {/* 학습 진행률 */}
 
-            // 레벨테스트 기반 학습 여부
-            const isLevelTest =
-                item.category === 'SUGGEST' &&
-                item.originType === 'LEVEL_TEST';
+              <div className="today-task-progress">
 
-            return (
+                <div
+                  className="cm-bar-bg"
+                  role="progressbar"
+                  aria-label="오늘의 학습 진행률"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={progress}
+                >
 
-              <div
-                key={item.studyId}
-                className={
-                  completed
-                    ? 'cm-ritem today-task-item is-completed'
-                    : 'cm-ritem today-task-item'
-                }
-              >
-
-                <div className="today-task-main">
-
-                  <input
-                    type="checkbox"
-                    checked={completed}
-                    disabled={savingId !== null}
-                    aria-label={`${item.title} 완료`}
-                    onChange={event =>
-                      handleCheckedChange(
-                        item.studyId,
-                        event.target.checked
-                      )
-                    }
+                  <div
+                    className="cm-bar-fill today-task-fill"
+                    style={{ width: `${progress}%` }}
                   />
 
-                  <span className="cm-badge">
+                </div>
 
-                      {SUBJECT_LABELS[item.subject]
-                          || item.subject
-                          || '학습'}
+                <b>{progress}%</b>
+
+              </div>
+
+              {/* 플랜 미등록 상태 */}
+
+              {hasActivePlan === false && (
+
+                <div className="today-task-empty">
+
+                  <span className="today-task-empty-icon">
+
+                    <svg
+                      width="26"
+                      height="26"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect
+                        x="3"
+                        y="5"
+                        width="18"
+                        height="16"
+                        rx="3"
+                      />
+                      <path d="M8 3v4M16 3v4M3 10h18" />
+                      <path d="M12 13v5M9.5 15.5h5" />
+                    </svg>
 
                   </span>
 
-                  {/* 레벨테스트 출처 배지 */}
-                  {isLevelTest && (
-                      <span
-                          className="cm-badge"
-                          style={LEVEL_TEST_TAG_STYLE}
-                      >
-                          레벨테스트
-                      </span>
-                  )}
+                  <b>
+                    아직 진행 중인 {config.label} 플랜이 없어요.
+                  </b>
 
-                  <span className="today-task-title">
+                  <p>
+                    나에게 맞는 학습 계획을 만들고
+                    오늘의 학습을 시작해 보세요.
+                  </p>
 
-                      {item.title}
-
-                  </span>
-
-                  <span className="today-task-title">
-
-                    {item.title}
-
-                  </span>
+                  <button
+                    type="button"
+                    className="cm-btn cm-primary"
+                    onClick={handleGoPlanner}
+                  >
+                    {config.label} 플랜 만들기
+                  </button>
 
                 </div>
 
-                <div className="today-task-actions">
+              )}
 
-                  {saving ? (
+              {/* 플랜은 있지만 오늘 학습 과제 없음 */}
 
-                    <span className="cm-muted">
-                      저장 중...
-                    </span>
+              {hasActivePlan === true &&
+                totalCount === 0 && (
 
-                  ) : (
+                <div className="today-task-empty">
 
-                    <span className="cm-muted">
-                      {item.estMinutes}분
-                    </span>
+                  <span className="today-task-empty-icon">
+                    ✓
+                  </span>
 
-                  )}
+                  <b>오늘 예정된 학습 과제가 없어요.</b>
 
-                  {!completed && (isProblemTask(item) || isLevelTest) && (
+                  <p>
+                    플래너에서 다음 학습 일정을 확인해 보세요.
+                  </p>
 
-                    <button
-                      type="button"
-                      className="cm-btn cm-sm cm-btn-outline"
-                      disabled={savingId !== null}
-                      onClick={() =>
-                        handleStartStudy(item)
+                  <button
+                    type="button"
+                    className="cm-btn cm-btn-outline"
+                    onClick={handleGoPlanner}
+                  >
+                    플래너 확인하기
+                  </button>
+
+                </div>
+
+              )}
+
+              {/* 학습 과제 목록 */}
+
+              <TaskList key={planTab}>
+                {studyList.map(item => {
+
+                  const completed = item.checked === true;
+
+                  const expanded = expandedId === item.studyId;
+                  const detailKey = `${planTab}-${item.studyId}`;
+                  const detailId = `today-detail-${detailKey}`;
+                  const saving = savingId === item.studyId;
+
+                  // 레벨테스트 기반 학습 여부
+                  const isLevelTest =
+                      item.category === 'SUGGEST' &&
+                      item.originType === 'LEVEL_TEST';
+
+                  return (
+
+                    <div
+                      key={item.studyId}
+                      className={
+                        completed
+                          ? 'today-task-item is-completed'
+                          : 'today-task-item'
                       }
                     >
-                      시작
-                    </button>
 
-                  )}
+                      <div className="today-task-row">
+                        <div className="today-task-main">
+
+                          <input
+                            type="checkbox"
+                            checked={completed}
+                            disabled={savingId !== null}
+                            aria-label={`${item.title} 완료`}
+                            onChange={event =>
+                              handleCheckedChange(
+                                item.studyId,
+                                event.target.checked
+                              )
+                            }
+                          />
+
+                          <span className="cm-badge">
+
+                              {SUBJECT_LABELS[item.subject?.toUpperCase()]
+                                  || item.subject
+                                  || '학습'}
+
+                          </span>
+
+                          {/* 레벨테스트 출처 배지 */}
+                          {isLevelTest && (
+                              <span
+                                  className="cm-badge"
+                                  style={LEVEL_TEST_TAG_STYLE}
+                              >
+                                  레벨테스트
+                              </span>
+                          )}
+
+                          <button
+                            type="button"
+                            className="today-task-title"
+                            aria-expanded={expanded}
+                            aria-controls={detailId}
+                            onClick={() => {
+                              setExpandedId(expanded ? null : item.studyId);
+                              if (!expanded) loadDetail(item.studyId);
+                            }}
+                          >
+                            {item.title}
+                            <svg viewBox="0 0 24 24" aria-hidden="true" className="today-task-chevron">
+                              <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                            </svg>
+                          </button>
+
+                        </div>
+
+                        <div className="today-task-actions">
+
+                          {saving ? (
+
+                            <span className="cm-muted">
+                              저장 중...
+                            </span>
+
+                          ) : (
+
+                            <span className="cm-muted">
+                              {item.estMinutes}분
+                            </span>
+
+                          )}
+
+                          {!completed && (isProblemTask(item) || isLevelTest) && (
+
+                            <button
+                              type="button"
+                              className="cm-btn cm-sm cm-btn-outline"
+                              disabled={savingId !== null}
+                              onClick={() =>
+                                handleStartStudy(item)
+                              }
+                            >
+                              시작
+                            </button>
+
+                          )}
+
+                        </div>
+
+                      </div>
+                      <TaskDetail
+                        id={detailId}
+                        expanded={expanded}
+                        detail={details[detailKey]}
+                        onRetry={() => loadDetail(item.studyId)}
+                      />
+                    </div>
+
+                  );
+
+                })}
+              </TaskList>
+
+              {/* 완료 상태 저장 오류 */}
+
+              {saveError && (
+
+                <div
+                  className="today-task-save-error"
+                  role="alert"
+                >
+                  {saveError}
+                </div>
+
+              )}
+
+              {/* 모든 학습 완료 */}
+
+              {allCompleted && (
+
+                <div className="today-task-achievement">
+
+                  <span className="today-task-achievement-icon">
+
+                    <svg
+                      width="25"
+                      height="25"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M8 3h8v6a4 4 0 0 1-8 0z" />
+                      <path d="M8 5H4v2a4 4 0 0 0 4 4" />
+                      <path d="M16 5h4v2a4 4 0 0 1-4 4" />
+                      <path d="M12 13v6M8 21h8M10 19h4" />
+                    </svg>
+
+                  </span>
+
+                  <div>
+
+                    <b>
+                      오늘의 학습 목표를 모두 달성했어요!
+                    </b>
+
+                    <p>
+                      오늘도 한 걸음 성장했어요. 정말 잘했어요!
+                    </p>
+
+                  </div>
 
                 </div>
 
-              </div>
+              )}
 
-            );
-
-          })}
-
-          {/* 완료 상태 저장 오류 */}
-
-          {saveError && (
-
-            <div
-              className="today-task-save-error"
-              role="alert"
-            >
-              {saveError}
-            </div>
+            </>
 
           )}
 
-          {/* 모든 학습 완료 */}
-
-          {allCompleted && (
-
-            <div className="today-task-achievement">
-
-              <span className="today-task-achievement-icon">
-
-                <svg
-                  width="25"
-                  height="25"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M8 3h8v6a4 4 0 0 1-8 0z" />
-                  <path d="M8 5H4v2a4 4 0 0 0 4 4" />
-                  <path d="M16 5h4v2a4 4 0 0 1-4 4" />
-                  <path d="M12 13v6M8 21h8M10 19h4" />
-                </svg>
-
-              </span>
-
-              <div>
-
-                <b>
-                  오늘의 학습 목표를 모두 달성했어요!
-                </b>
-
-                <p>
-                  오늘도 한 걸음 성장했어요. 정말 잘했어요!
-                </p>
-
-              </div>
-
-            </div>
-
-          )}
-
-        </>
-
-      )}
-
+        </div>
+        <ExamScheduleCard planTab={planTab} />
+      </div>
     </div>
 
   );

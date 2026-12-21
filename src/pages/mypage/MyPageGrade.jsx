@@ -1,3 +1,4 @@
+import { getScoreData } from '../../api/scoreApi';
 import { useState, useEffect } from 'react';
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
@@ -82,7 +83,7 @@ export default function MyPageGrade() {
   const [totalAvg, setTotalAvg] = useState(null); // 내신 전체 평균(학점 가중)
   // [과목별 평균] 추가: 국어·영어·수학 과목마다 따로 낸 평균 등급
   //   {naesin: {국어: 1.5, 영어: 1.2, 수학: 2.0}, mock: {국어: 2.0, 영어: null, 수학: 1.5}} (성적 없는 과목은 null)
-  const [subjectAvg, setSubjectAvg] = useState(null);
+  const [subjectAvg, setSubjectAvg] = useState(undefined); // undefined = 받는 중
 
   // 화면에 보여줄 목록 개수
   const LIMIT = 3; // 처음에 보여줄 개수
@@ -103,24 +104,26 @@ export default function MyPageGrade() {
     if(!token) return; // 토큰 없으면 기다림, 들어오면 실행
     const api = kaxios(token, setToken);
 
-    // 3개 동시에 보내고 다 끝나면 한 번에 연결
-    // 각각 다른 API에서 옴 → 각자 요청, 하지만 결과 기다릴 필요 없기에 동시 요쳥
     Promise.all([
       api.get("/mypage/score/naesin/list"),
-      api.get("/mypage/score/mock/list"),
-      api.get("/mypage/score/naesin/avg"),
-      api.get("/mypage/score/subject/avg") // [과목별 평균] 추가: 국영수 과목별 평균
+      getScoreData(token),
     ])
-      .then(([n,m,a,s]) => {
-        // 결과 저장 → react가 화면 다시 그리면서 최신 데이터 표시됨
+      .then(([n, { school, mocks }]) => {
         setNaesinList(n.data);
-        setMockList(m.data);
-        setTotalAvg(a.data || null);
-        setSubjectAvg(s.data || null); // [과목별 평균] 추가
+        setMockList(mocks);
+        setTotalAvg(school || null);
       })
         .catch((err) => console.log("성적 불러오기 오류", err))
         .finally(() => setLoaded(true));
   },[token]);
+
+  // [과목별 평균] 추가: 국영수 과목별 평균 - 위 성적 불러오기(팀 공통 getScoreData)와 따로 받음
+  useEffect(() => {
+    if(!token) return;
+    kaxios(token, setToken).get("/mypage/score/subject/avg")
+      .then((res) => setSubjectAvg(res.data || null))
+      .catch((err) => { console.log("과목별 평균 오류", err); setSubjectAvg(null); });
+  }, [token]);
 
   // 성적 등록하고 뜨는 알림
   useEffect(() => {
@@ -217,7 +220,7 @@ export default function MyPageGrade() {
                 {['국어', '영어', '수학'].map((sub) => (
                   <span key={sub} className="my-subavg-cell">
                     <small>{sub}</small>
-                    <b>{!loaded ? '...' : avgText(avg?.[sub])}</b>
+                    <b>{subjectAvg === undefined ? '...' : avgText(avg?.[sub])}</b>
                   </span>
                 ))}
               </div>

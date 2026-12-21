@@ -292,13 +292,6 @@ const total = Number(
 );
 
 
-// 지난주 동일 기간 문제 수
-
-const previousTotal = Number(
-  summary?.previousSolvedCount ?? 0
-);
-
-
 // 하루 평균 문제 수
 
 const average = elapsedDays > 0
@@ -425,72 +418,6 @@ const axisValues = [
     return `${value}`;
 
   };
-
-  // ========================================
-  // 11. 동기부여 메시지
-  // ========================================
-
-  const getMotivationMessage = () => {
-
-    if (total === 0 && previousTotal === 0) {
-
-      return {
-        title: '나만의 학습 기록을 만들어 보세요!',
-        description:
-          '문제 한 개부터 시작해도 충분해요.',
-      };
-
-    }
-
-    if (total === 0) {
-
-      return {
-        title: '이번 주 학습을 시작해 볼까요?',
-        description:
-          '오늘의 작은 실천이 새로운 기록이 돼요.',
-      };
-
-    }
-
-    if (previousTotal === 0) {
-
-      return {
-        title: '이번 주 학습의 첫걸음을 내디뎠어요!',
-        description:
-          '꾸준히 나만의 학습 기록을 쌓아 보세요.',
-      };
-
-    }
-
-    if (difference > 0) {
-
-      return {
-        title: '지난주보다 한 걸음 더 성장했어요!',
-        description:
-          `같은 기간보다 ${difference}문제를 더 풀었어요. 지금처럼 이어가 보세요.`,
-      };
-
-    }
-
-    if (difference === 0) {
-
-      return {
-        title: '꾸준한 학습 습관을 유지하고 있어요!',
-        description:
-          '오늘도 나만의 속도로 학습을 이어가 보세요.',
-      };
-
-    }
-
-    return {
-      title: '오늘부터 다시 차근차근 이어가 볼까요?',
-      description:
-        '작은 실천을 쌓아 이번 주 학습 기록을 채워 보세요.',
-    };
-
-  };
-
-  const motivation = getMotivationMessage();
 
   // ========================================
   // 12. 애니메이션 다시 재생
@@ -636,7 +563,7 @@ if (loading) {
         <div className="tw-stat">
 
           <span className="tw-stat-label">
-            이번 주 푼 문제
+            이번 주 학습량
           </span>
 
           <div className="tw-stat-value">
@@ -664,7 +591,7 @@ if (loading) {
         }>
 
           <span className="tw-stat-label">
-            지난주 같은 기간 대비
+            지난주 대비
           </span>
 
           <div className="tw-stat-value">
@@ -881,8 +808,7 @@ if (loading) {
         className="cm-muted"
         style={{
           fontSize: '12px',
-          textAlign: 'right',
-          marginBottom: '12px'
+          textAlign: 'right'
         }}
       >
         표시 상한 {chartMax}문제 · 초과 문항은 실제 수치로 표시
@@ -911,7 +837,7 @@ if (loading) {
           <div className="tw-detail-description">
 
             {selectedData.current === null
-              ? `아직 다가오지 않은 날짜예요 · 지난주 ${selectedData.previous}문제`
+              ? `학습 전 · 지난주 ${selectedData.previous}문제`
               : `이번 주 ${selectedData.current}문제 · 지난주 ${selectedData.previous}문제`
             }
 
@@ -994,41 +920,6 @@ if (loading) {
 
       </div>
 
-      {/* 학습 동기부여 메시지 */}
-
-      <div className="tw-motivation">
-
-        <span className="tw-motivation-icon">
-
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 3 14.5 9.5 21 12 14.5 14.5 12 21 9.5 14.5 3 12 9.5 9.5Z" />
-            <path d="M20 2v4M18 4h4" />
-          </svg>
-
-        </span>
-
-        <div>
-
-          <b>{motivation.title}</b>
-
-          <p>{motivation.description}</p>
-
-        </div>
-
-      </div>
-
     </div>
-
   );
-
 }
