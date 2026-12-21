@@ -1,6 +1,6 @@
-import { useAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { tokenAtom } from '../../../atoms';
+import { tokenAtom, adminToastAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
 import { useState, useEffect } from 'react';
 
@@ -30,6 +30,7 @@ export default function AdminNoticeDetail() {
   const [board, setBoard] = useState(null)
 
   const [token, setToken] = useAtom(tokenAtom)
+  const setToast = useSetAtom(adminToastAtom)   // 삭제 성공/실패 토스트
 
   const navigate = useNavigate();
 
@@ -56,10 +57,10 @@ export default function AdminNoticeDetail() {
     kaxios(token, setToken).post("/admin/boardDelete", null, {
       params: {boardId}
     }).then(() => {
-      alert("삭제되었습니다.");
+      setToast({ type: 'success', message: '삭제되었습니다.' });
       navigate('/admin/notice/list');
     }).catch(err => {
-      alert("삭제 실패");
+      setToast({ type: 'error', message: '삭제에 실패했습니다.' });
       console.log(err);
     });
   };

@@ -66,7 +66,6 @@ import JeongsiPlanerEditConfirm from './pages/planner/jeongsi/JeongsiPlanerEditC
 import StudyConcept from './pages/study/StudyConcept';
 import StudyPractice from './pages/study/StudyPractice';
 import StudyResult from './pages/study/StudyResult';
-import StudyReview from './pages/study/StudyReview';
 import StudyDone from './pages/study/StudyDone';
 import MyPageProfile from './pages/mypage/MyPageProfile';
 import MyPageGrade from './pages/mypage/MyPageGrade';
@@ -235,7 +234,7 @@ export default function App() {
         <Route path="/study/concept/:studyId" element={<StudyConcept />} />
         <Route path="/study/practice/:studyId" element={<StudyPractice />} />
         <Route path="/study/result/:studyId" element={<StudyResult />} />
-        <Route path="/study/review/:studyId" element={<StudyReview />} />
+        <Route path="/study/review/:studyId" element={<StudyResult />} />
         <Route path="/study/done/:studyId" element={<StudyDone />} />
         <Route path="/membership" element={<Membership />} />
         <Route path="/checkout" element={<Checkout />} />

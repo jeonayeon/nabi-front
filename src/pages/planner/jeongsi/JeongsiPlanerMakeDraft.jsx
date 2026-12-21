@@ -4,6 +4,7 @@ import { useAtom } from 'jotai';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../../components/common/Modal';
 import { jeongsiMake1Atom, jeongsiMake2Atom, jeongsiMake3Atom, jeongsiMake4Atom, jeongsiMake5Atom, tokenAtom } from '../../../atoms';
+import { usePlanCredit, creditShortText, CreditLine } from '../../../components/planner/planCredit';
 import { kaxios } from '../../../config';
 import { DraftDayList } from '../../../components/planner/PlanDayList';
 import { changedDays } from '../../../components/planner/planDaysData';
@@ -105,6 +106,8 @@ export default function JeongsiPlanerMakeDraft() {
   const [token, setToken] = useAtom(tokenAtom);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const credit = usePlanCredit();
+  const creditShort = !!credit && credit.remaining < credit.planSaveCost;
   const draft = jeongsiMake5?.result;
   const taskCount = draft?.taskCount ?? { mine: 0, suggest: 0, suggestOffered: 0 };
 
@@ -224,7 +227,7 @@ export default function JeongsiPlanerMakeDraft() {
       [setJeongsiMake1, setJeongsiMake2, setJeongsiMake3, setJeongsiMake4, setJeongsiMake5].forEach(set => set(null));
     } catch (err) {
       console.log(err);
-      setSaveError(err.response?.status === 409 ? '이미 진행 중인 플랜이 있어요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+      setSaveError(creditShortText(err) ? `${creditShortText(err)}. 만든 초안은 이 탭에 남아 있어요.` : err.response?.status === 409 ? '이미 진행 중인 플랜이 있어요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
       setSaving(false);
     }
   };
@@ -519,9 +522,14 @@ export default function JeongsiPlanerMakeDraft() {
           확인하면 오늘부터 시작돼요. 할 일은 플랜의 [수정하기]에서 고칠 수 있어요.
         </div>
         {saveError && <div style={{ color: "#d64545", fontSize: "12.5px", marginBottom: "8px", textAlign: "right" }}>{saveError}</div>}
+        {credit && !saveError && (
+          <div style={{ marginBottom: "8px", textAlign: "right" }}>
+            <CreditLine text="저장하면" cost={credit.planSaveCost} remaining={credit.remaining} />
+          </div>
+        )}
         <div style={{ display: "flex", justifyContent: "space-between" }}>
           <button className="cm-btn cm-btn-outline" disabled={saving} onClick={() => navigate('/jeongsiPlaner/make/subjects')}>이전</button>
-          <button className="cm-btn cm-primary" disabled={saving || !draft} onClick={goConfirm}>{saving ? '저장 중…' : '확인'}</button>
+          <button className="cm-btn cm-primary" disabled={saving || !draft || creditShort} onClick={goConfirm}>{saving ? '저장 중…' : '확인'}</button>
         </div>
       </div>
       {modal === 'ReportModal' && <ReportModal onClose={() => setModal(null)} />}

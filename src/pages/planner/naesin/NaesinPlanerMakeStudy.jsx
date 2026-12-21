@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import AiWaiting from '../../../components/common/AiWaiting';
 import Modal from '../../../components/common/Modal';
 import { naesinMake1Atom, naesinMake2Atom, tokenAtom } from '../../../atoms';
+import { creditShortText } from '../../../components/planner/planCredit';
 import { useAtom } from 'jotai/react';
 import { useNavigate } from 'react-router-dom';
 import { kaxios } from '../../../config';
@@ -726,7 +727,7 @@ export default function NaesinPlanerMakeStudy() {
       })
       .catch(err => {
         console.log(err)
-        setInterpError('정리하지 못했어요. 잠시 뒤 다시 시도해 주세요.')
+        setInterpError(creditShortText(err) ?? '정리하지 못했어요. 잠시 뒤 다시 시도해 주세요.')
       })
       .finally(() => setInterpLoading(false))
   }
@@ -804,7 +805,7 @@ export default function NaesinPlanerMakeStudy() {
       })
       .catch(err => {
         console.log(err)
-        setTocError('목차를 읽지 못했어요. 잠시 뒤 다시 시도해 주세요.')
+        setTocError(creditShortText(err) ?? '목차를 읽지 못했어요. 잠시 뒤 다시 시도해 주세요.')
       })
       .finally(() => setTocLoading(false))
   }

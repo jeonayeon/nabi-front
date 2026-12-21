@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtom } from 'jotai';
 import { kaxios } from '../../config';
 import { tokenAtom, memberAtom } from '../../atoms';
 
@@ -55,7 +55,7 @@ export default function MyPageNotiSetting() {
 
 
   const [token, setToken] = useAtom(tokenAtom);
-  const member = useAtomValue(memberAtom);
+  const [member, setMember] = useAtom(memberAtom);   // 저장 성공 시 아톰도 같이 갱신하려고 setter까지 받아옴
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 
 
@@ -73,13 +73,16 @@ export default function MyPageNotiSetting() {
     }
   }, [member]);
 
-  // 2. 토글 변경 → 즉시 저장 
+  // 2. 토글 변경 → 즉시 저장
+  //    저장 성공 시 memberAtom 도 함께 갱신해야 다른 페이지 갔다 와도 설정이 유지돼 보임
+  //    (atom 안에는 JSON 문자열 형태로 저장돼 있으므로 stringify)
   const handleToggle = async (key) => {
     const prev = settings;
     const next = { ...settings, [key]: !settings[key] };
     setSettings(next);
     try {
       await kaxios(token, setToken).put('/member/notificationSettings', next);
+      setMember({ ...member, notificationSettings: JSON.stringify(next) });
     } catch (e) {
       console.log('알림 설정 저장 실패', e);
       setSettings(prev);

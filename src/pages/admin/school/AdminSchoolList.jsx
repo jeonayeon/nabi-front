@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import usePagination from '../../../components/common/admin_paging/usePagination';
-import { useAtom } from 'jotai';
-import { tokenAtom } from '../../../atoms';
+import { useAtom, useSetAtom } from 'jotai';
+import { tokenAtom, adminToastAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
 import { useState, useEffect } from 'react';
 import Pager from '../../../components/common/admin_paging/Pager';
@@ -18,6 +18,7 @@ import Pager from '../../../components/common/admin_paging/Pager';
 export default function AdminSchoolList() {
 
   const [token, setToken] = useAtom(tokenAtom)
+  const setToast = useSetAtom(adminToastAtom)   // 공공데이터 갱신 성공/실패 토스트
 
   const [keyword, setKeyword] = useState('')
   const [address, setAddress] = useState('')
@@ -67,11 +68,11 @@ const handleSync = () => {
             const now = new Date().toISOString();
             localStorage.setItem('schoolSyncTime', now);
             setLastSync(now);
-            alert(res.data.count + "개 학교 데이터를 가져왔습니다.");
+            setToast({ type: 'success', message: `${res.data.count}개 학교 데이터를 가져왔습니다.` });
             submit();
         })
         .catch(err => {
-            alert("갱신 실패");
+            setToast({ type: 'error', message: '갱신 실패' });
             console.log(err);
         })
         .finally(() => setSyncing(false));

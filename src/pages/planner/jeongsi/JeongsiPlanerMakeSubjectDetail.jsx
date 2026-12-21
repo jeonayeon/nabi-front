@@ -3,6 +3,7 @@ import AiWaiting from '../../../components/common/AiWaiting';
 import { useAtom } from 'jotai';
 import { useNavigate, useParams } from 'react-router-dom';
 import { jeongsiMake1Atom, jeongsiMake2Atom, jeongsiMake3Atom, jeongsiMake4Atom, tokenAtom } from '../../../atoms';
+import { creditShortText } from '../../../components/planner/planCredit';
 import { kaxios } from '../../../config';
 import { SubjectDayList } from '../../../components/planner/PlanDayList';
 import { buildDraftBody, fetchPlanDays } from '../../../components/planner/planDaysData';
@@ -94,7 +95,7 @@ export default function JeongsiPlanerMakeSubjectDetail() {
       setJeongsiMake4(prev => ({ ...prev, days: next }));
     } catch (err) {
       console.log(err);
-      setDaysError('날짜별 할 일을 불러오지 못했어요. 잠시 뒤에 다시 눌러 주세요.');
+      setDaysError(creditShortText(err) ?? '날짜별 할 일을 불러오지 못했어요. 잠시 뒤에 다시 눌러 주세요.');
     } finally {
       setDaysLoading(false);
     }
@@ -145,7 +146,7 @@ export default function JeongsiPlanerMakeSubjectDetail() {
       window.scrollTo(0, 0);
     } catch (err) {
       console.log(err);
-      setRedoError('다시 만들지 못했어요. 잠시 뒤에 다시 눌러 주세요.');
+      setRedoError(creditShortText(err) ?? '다시 만들지 못했어요. 잠시 뒤에 다시 눌러 주세요.');
     } finally {
       setRedoing(false);
     }

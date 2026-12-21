@@ -4,6 +4,7 @@ import { useAtom } from 'jotai';
 import Modal from '../../../components/common/Modal';
 import { useNavigate } from 'react-router-dom';
 import { naesinMake1Atom, naesinMake2Atom, naesinMake3Atom, naesinMake4Atom, naesinMake5Atom, tokenAtom } from '../../../atoms';
+import { creditShortText } from '../../../components/planner/planCredit';
 import { kaxios } from '../../../config';
 import { buildDraftBody, withLabels } from '../../../components/planner/planDaysData';
 
@@ -118,7 +119,7 @@ export default function NaesinPlanerMakeSubjects() {
       navigate('/naesinPlaner/make/draft');
     } catch (err) {
       console.log(err);
-      setDraftError('초안을 만들지 못했어요. 다시 눌러 주세요.');
+      setDraftError(creditShortText(err) ?? '초안을 만들지 못했어요. 다시 눌러 주세요.');
     } finally {
       setDraftLoading(false);
     }

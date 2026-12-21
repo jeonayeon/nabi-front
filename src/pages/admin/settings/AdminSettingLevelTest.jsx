@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAtom } from 'jotai';
-import { tokenAtom } from '../../../atoms';
+import { useAtom, useSetAtom } from 'jotai';
+import { tokenAtom, adminToastAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
 
 /**
@@ -17,6 +17,7 @@ const TAB_LIST = [
 export default function AdminSettingLevelTest() {
   const navigate = useNavigate();
   const [token, setToken] = useAtom(tokenAtom)
+  const setToast = useSetAtom(adminToastAtom)   // 저장 성공 시 토스트 알림
 
   const [subjects, setSubjects] = useState([])
   const [retakeIntervalDays, setRetakeIntervalDays] = useState(30)
@@ -46,7 +47,7 @@ export default function AdminSettingLevelTest() {
     kaxios(token, setToken).post("/admin/setting/levelTestSave", {
       subjects, retakeIntervalDays, levelStage, firstLoginGuide
     }).then(() => {
-      alert("저장되었습니다.")
+      setToast({ type: 'success', message: '저장되었습니다.' })
       submit()
     }).catch(err => console.log(err))
   }

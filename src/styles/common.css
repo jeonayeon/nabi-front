@@ -141,6 +141,14 @@ svg.cm-chart{width:100%;height:220px;}
 .cm-upload-thumb .cm-fname{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .cm-upload-thumb .cm-rm{position:absolute;top:-5px;right:-5px;width:17px;height:17px;border-radius:50%;background:rgba(20,18,14,.55);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
 .cm-authwrap{margin:40px auto;}
+.cm-app[data-mod="auth"] #cm-view.cm-page{display:flex;align-items:center;justify-content:center;padding:0;}
+
+/* 관리자 공통 토스트 — 우상단, 2초 뒤 자동 사라짐 (fade-in만 CSS로) */
+.ad-toast{position:fixed;top:72px;right:24px;z-index:9999;padding:12px 20px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 8px 24px -8px rgba(0,0,0,0.25);animation:ad-toast-in 0.2s ease-out;}
+.ad-toast-success{background:#E8F3ED;color:#2F6D4E;border:1px solid #B5DAC6;}
+.ad-toast-error{background:#FCEEEA;color:#B04A3A;border:1px solid #F3BEB2;}
+.ad-toast-info{background:#E8F1FA;color:#375F91;border:1px solid #B6D2EE;}
+@keyframes ad-toast-in{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
 .cm-stepcircle{width:27px;height:27px;border-radius:50%;border:1.5px solid var(--line);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:650;background:#fff;}
 .cm-stepcircle.cm-on:where(:not(.cm-screen *, .cm-lock-card *)){background:var(--accent);border-color:var(--accent);color:#6b4321;}
 .cm-stepcircle.cm-done{background:var(--good-bg);border-color:var(--good);color:var(--good);}
