@@ -89,7 +89,7 @@ export default function StudyDone() {
       <div className={theme}>
         <div className="cm-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
           <div style={{ marginBottom: '12px' }}>학습 결과를 불러오지 못했어요.</div>
-          <button className="cm-btn cm-btn-outline" onClick={() => navigate(`/study/review/${studyId}`)}>← 해설로 돌아가기</button>
+          <button className="cm-btn cm-btn-outline" onClick={() => navigate(`/study/result/${studyId}`)}>← 결과로 돌아가기</button>
         </div>
       </div>
     );

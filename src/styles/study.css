@@ -44,7 +44,7 @@
 .st-nums span.cm-bad{color:var(--bad);background:var(--bad-bg);border-color:#f0c9c0;}
 .st-nums span.cm-cur{background:var(--ch-main);color:#fff;border-color:var(--ch-main);}
 .st-score{background:var(--accent-soft);}
-.st-ox{display:flex;gap:8px;margin-top:14px;}
+.st-ox{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px;}
 .st-ox>div{flex:1;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;font-size:12px;}
 .st-ox b{display:block;font-size:18px;color:var(--ch-main);}
 .st-ox .cm-x{background:var(--bad-bg);border-color:#f0c9c0;}
@@ -138,12 +138,16 @@
 .st-whybox .st-why:first-of-type{margin-top:8px;}
 .st-notebox{margin-top:12px;padding:12px 16px;border-radius:12px;background:#fcfbf8;border:1px solid var(--line);font-size:13px;}
 .st-solo .st-cardbar{margin-top:16px;}
-.st-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0 4px;}
-.st-tabs span{text-align:center;padding:9px 0;border:1px solid var(--line);border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;background:#fff;}
-.st-tabs span.cm-on:where(:not(.cm-screen *, .cm-lock-card *)){background:var(--ch-main);border-color:var(--ch-main);color:#fff;}
-.st-tabs span.cm-off{opacity:.45;cursor:default;}
 .st-wlist .cm-okrow b{font-weight:600;}
 .st-ox>div{cursor:pointer;}
+.st-ox .cm-now{border-color:var(--ch-main);box-shadow:0 0 0 1px var(--ch-main);font-weight:700;}
+/* 결과 화면: 점수 카드 안의 AI 한 줄 진단, 문제 아래 [AI에게 묻기] 버튼과 떠 있는 묻기 창 */
+.st-diag{margin-top:12px;padding:12px 14px;border:1px solid var(--accent-soft2);border-radius:12px;background:rgba(255,255,255,.7);font-size:13px;line-height:1.6;}
+.st-diag>div+div{margin-top:4px;}
+.st-askbtn{margin-left:auto;background:var(--accent-soft);border:1px solid var(--accent);color:var(--accent-text);font-weight:650;}
+.st-askpop{position:fixed;right:24px;bottom:24px;z-index:60;width:380px;max-width:calc(100vw - 32px);box-shadow:0 12px 36px rgba(40,50,45,.22);}
+.st-askpop .st-chatlog{max-height:min(360px,calc(100vh - 290px));}
+.st-askx{border:0;background:none;padding:4px 6px;font-size:14px;color:var(--muted);cursor:pointer;}
 .st-done{background:var(--good-bg)!important;color:var(--good)!important;}
 .st-hint.cm-open:where(:not(.cm-screen *, .cm-lock-card *)){border-color:var(--good)!important;}
 
