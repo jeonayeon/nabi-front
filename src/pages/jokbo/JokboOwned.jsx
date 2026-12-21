@@ -3,6 +3,7 @@ import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 import JokboAnswerKey from './JokboAnswerKey';
+import JokboTitle, { toneStyle } from '../../components/jokbo/JokboTitle'; // [족보 제목] 추가: 과목 색 태그 + 읽기 쉬운 제목
 
 
 // 시험 종류 code 
@@ -176,7 +177,7 @@ function PopupModal({ jokboId, hasAnswerKey, onClose }) {
       <section aria-label="족보 보기" aria-modal="true" className="cm-modal cm-lg" role="dialog">
         <div className="cm-modal-head">
           <div>
-            <h2>{info ? titleOf(info) : "족보 보기"}</h2>
+            {info ? <JokboTitle item={info} as="h2" /> : <h2>족보 보기</h2>} {/* [족보 제목] 수정 */}
             <p className="cm-desc">{info ? `${info.schoolName} · 시험지 ${total}장` : ''}</p>
           </div>
           <button aria-label="닫기" className="cm-modal-x" type="button"
@@ -314,12 +315,12 @@ export default function JokboOwned() {
 
         {/* 족보 카드 - 누르면 보기 팝업 */}
         {list.map((it) => (
-          <article key={it.jokboId} className="jb-card" style={{ cursor: "pointer" }}
+          <article key={it.jokboId} className="jb-card jb-sc" style={{ cursor: "pointer", ...toneStyle(it.subject) }}
             onClick={() => setViewItem(it)}>
             <div className="cm-grow">
-              <h3>{titleOf(it)}</h3>
-              <p className="cm-tiny cm-muted">
-                {it.schoolName} · 시험지 {it.pageCount}장 · {it.hasAnswerKey ? '답지 있음' : '답지 없음'} · {dayText(it.purchaseAt)} 구매</p>
+              <JokboTitle item={it} /> {/* [족보 제목] 수정 */}
+              <p className="cm-tiny cm-muted jb-meta">
+                <b>{it.schoolName}</b> · 시험지 {it.pageCount}장 · {it.hasAnswerKey ? '답지 있음' : '답지 없음'} · {dayText(it.purchaseAt)} 구매</p>
             </div>
           </article>
         ))}

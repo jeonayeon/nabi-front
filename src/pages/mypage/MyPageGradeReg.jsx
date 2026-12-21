@@ -43,8 +43,13 @@ const SUBJECT_KEYS = [
   { code: 'KOREAN',  keys: ['국어', '문학', '독서', '화법', '작문', '언어', '매체', '고전'] },
 ];
 
+// [제2외국어] 추가: 이름에 "국어"·"작문" 등이 들어 있어도 국어가 아닌 과목 (중국어 → "국어"가 들어 있음)
+const FOREIGN_KEYS = ['중국어', '일본어', '독일어', '프랑스어', '스페인어', '러시아어', '아랍어', '베트남어', '한문'];
+
 const subjectCodeOf = (name) => {
   const n = (name ?? '').replace(/\s/g, ''); // 띄어쓰기 지우기 → "확률과 통계"도 "확률과통계"로 비교
+  // [제2외국어] 추가: 영어·수학이 아니고 제2외국어 · 한문이면 국영수 아님 (국어로 잘못 잡히지 않게)
+  if (!/영어|영미|수학|대수|미적분|확률|통계|기하/.test(n) && FOREIGN_KEYS.some((k) => n.includes(k))) return null;
   const hit = SUBJECT_KEYS.find((s) => s.keys.some((k) => n.includes(k))); // 글자가 하나라도 들어 있는 첫 과목
   return hit ? hit.code : null;
 };
@@ -723,7 +728,6 @@ export default function MyPageGradeReg() {
     return {
       schoolGrade,
       semester,
-      subject: r.subject.trim(),
       subject: r.subject.trim(),
       subjectCode: subjectCodeOf(r.subject), // 과목 코드 - 백엔드가 이 코드로 과목 테이블과 연결      
       subjectType: r.subjectType || null,

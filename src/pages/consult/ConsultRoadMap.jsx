@@ -5,6 +5,10 @@ import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 
 import PremiumLock from '../../components/common/PremiumLock';
+import AiWaiting from '../../components/common/AiWaiting'; // [로드맵 로딩] 추가: AI 기다리는 동안 보여 주는 공통 로딩창
+import usePremium from '../../components/consult/usePremium'; // [프리미엄 잠금] 추가: 서버(/premium/check)에서 멤버십 확인
+import useConsultCredit from '../../components/consult/useConsultCredit'; // [입시 크레딧] 추가: 크레딧 금액 · 남은 크레딧
+import ConsultCreditNotice from '../../components/consult/ConsultCreditNotice'; // [입시 크레딧] 추가: 크레딧 안내 카드 (레벨테스트와 같은 모양)
 /**
  * 입시 로드맵 (?type=susi / ?type=jeongsi)
  * URL: /consult/roadmap
@@ -55,9 +59,11 @@ const ALL_SEMS = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2'];
 const CARD_COLOR = ['#5B7BD5', '#4E9CBD', '#3FA585', '#D6A548', '#D9806E'];
 
 // 판정 글자 → 배지 색 (상담 화면이랑 같은 class)
-const VERDICT_CLASS = { '안정': 'cm-v-safe', '적정': 'cm-v-fit', '소신': 'cm-v-try', '상향': 'cm-v-up' };
+// [판정 3단계] 수정: 소신 삭제 → 안정 · 적정 · 상향. 예전 상담에 남은 "소신"은 상향으로 보여 줌
+const VERDICT_CLASS = { '안정': 'cm-v-safe', '적정': 'cm-v-fit', '상향': 'cm-v-up', '소신': 'cm-v-up' };
+const verdictText = (v) => (v === '소신' ? '상향' : v);
 
-const IS_PREMIUM = true; // 더미 — 헤더 정보 API의 membership으로 바꾸세요
+// [프리미엄 잠금] 수정: 더미 `const IS_PREMIUM = true;` 삭제 → 컴포넌트 안에서 usePremium() 으로 서버 값을 받아 씀
 
 
 /* ---------- 글자 만드는 함수 ---------- */
@@ -96,10 +102,20 @@ const vacLabel = (s) => (s === '3-2' ? '' : s.endsWith('-1') ? '여름방학' : 
 // 모의고사 그래프 아래 이름 - "2026-09-03" + MOCK → "9월 모의" / SUNEUNG → "11월 수능"
 const mockLabel = (m) => {
   const month = m.date ? Number(m.date.split('-')[1]) : null;
-  const kind = m.kind === 'SUNEUNG' ? '수능' : '모의';
+  const kind = m.kind === 'SUNEUNG' ? '수능' : '모의고사'; // [로드맵 설명] 수정: "모의" → "모의고사"
   return month ? `${month}월 ${kind}` : (m.name ?? kind);
 };
 
+
+// [로드맵 접기] 추가: 예전 로드맵(과목 블록 없음)의 할 일 → 과목 줄
+//   "수학 틀린 문항을 유형별로…" → {name: "수학", goal: "", todos: ["틀린 문항을 유형별로…"]}
+const SUBJ_NAMES = ['국어', '수학', '영어', '한국사', '통합사회', '통합과학', '사회탐구', '과학탐구', '탐구',
+  '물리학', '화학', '생명과학', '지구과학', '미적분', '확률과 통계', '기하', '정보'];
+const subjOf = (t) => SUBJ_NAMES.find((n) => String(t).startsWith(n + ' ') || String(t).startsWith(n + 'Ⅰ') || String(t).startsWith(n + 'Ⅱ'));
+const subjectsFromTodos = (todos) => (todos ?? [])
+  .filter((t) => subjOf(t))
+  .map((t) => { const n = subjOf(t); return { name: n, goal: '', todos: [String(t).slice(n.length).trim()] }; });
+const etcTodos = (todos) => (todos ?? []).filter((t) => !subjOf(t));
 
 /* 팝업: 처음 오셨나요? · 페이지 안내 */
 function GuideModal({ onClose }) {
@@ -178,7 +194,7 @@ function PopupModal({ onClose }) {
 
 /* 팝업: 어떤 상담으로 (다시) 만들까요? - 끝낸 상담만 보여주고 체크해서 만들기
    typeName: "수시" / "정시" - 문구에 씀 */
-function PopupModal2({ typeName, picks, selected, onToggle, onMake, making, err, hasRoadmap, onClose }) {
+function PopupModal2({ typeName, picks, selected, onToggle, onMake, making, err, hasRoadmap, onClose, credit }) { // [입시 크레딧] credit: 크레딧 정보
   return (
     <>
     <div className="cm-modal-back">
@@ -200,11 +216,12 @@ function PopupModal2({ typeName, picks, selected, onToggle, onMake, making, err,
               <div className="cm-empty-box cm-small">끝낸 {typeName} 상담이 아직 없어요 · 상담을 끝내면 여기서 고를 수 있어요</div>
             )}
             {picks.map((it) => {
-              const on = selected.includes(it.consultId); // 체크했는지
+              const on = selected.includes(it.consultId); // 고른 상담인지
               return (
                 <label key={it.consultId} className={`cs-pick cm-check${on ? ' cm-on' : ''}`}
                   style={{ flexDirection: "row", alignItems: "flex-start", gap: "12px", cursor: "pointer" }}>
-                  <input style={{ marginTop: "4px" }} type="checkbox" checked={on}
+                  {/* [로드맵 상담 하나] 수정: checkbox(여러 개) → radio(하나만) - 상담 하나당 로드맵 하나 */}
+                  <input style={{ marginTop: "4px" }} type="radio" name="roadmap-consult" checked={on}
                     disabled={making} onChange={() => onToggle(it.consultId)} />
                   <span className="cm-stack" style={{ gap: "0px" }}>
                     <span className="cm-tiny cm-muted">{dayText(it.createdAt)} · {typeName}</span>
@@ -214,9 +231,12 @@ function PopupModal2({ typeName, picks, selected, onToggle, onMake, making, err,
                 </label>
               );
             })}
+            {/* [로드맵 상담 하나] 수정: 안내 문구 - 하나만 고름 · 걸리는 시간 30~40초 */}
             <p className="cm-hint-box">
-              끝낸 상담만 보여요 · 고른 상담에 나온 학교를 모두 담아요 · 만드는 데 20초쯤 걸려요</p>
+              끝낸 상담만 보여요 · 상담 하나로 로드맵 하나를 만들어요 · 그 상담에 나온 학교를 모두 담아요 · 만드는 데 30~40초쯤 걸려요</p>
             {/* 실패 문구 */}
+            {/* [입시 크레딧] 추가: 로드맵 크레딧 안내 */}
+            <ConsultCreditNotice compact title="로드맵 만들기" required={credit?.roadmap} credit={credit} />
             {err && <p className='cm-tiny cm-red'>{err}</p>}
           </div>
         </div>
@@ -239,7 +259,10 @@ export default function ConsultRoadMap() {
 
   const navigate = useNavigate();
   const [modal, setModal] = useState(null); // 열린 팝업 이름
+  const [openSem, setOpenSem] = useState(null); // [로드맵 접기] 할 일을 펼친 학기 카드 (하나만)
   const [token, setToken] = useAtom(tokenAtom);
+  const premium = usePremium(); // [프리미엄 잠금] 추가: null(확인 중) | true(프리미엄) | false(잠금)
+  const { credit, reload: reloadCredit } = useConsultCredit(premium); // [입시 크레딧] 추가: 로드맵 금액, 남은 크레딧
   const [params] = useSearchParams();
 
   // 수시 / 정시 - 주소 ?type=jeongsi 면 정시
@@ -277,10 +300,11 @@ export default function ConsultRoadMap() {
   const [making, setMaking] = useState(false);  // 만드는 중
   const [makeErr, setMakeErr] = useState('');
 
-  // 팝업 열기 - 상담 목록 받고, 지금 로드맵을 만든 상담은 미리 체크
+  // 팝업 열기 - 상담 목록 받고, 지금 로드맵을 만든 상담을 미리 골라 둠
+  // [로드맵 상담 하나] 수정: 예전 로드맵이 상담 여러 개로 만들어졌어도 첫 번째 하나만 골라 둠
   const openMake = () => {
     setMakeErr('');
-    setSelected((data?.roadmap?.consults ?? []).map((c) => c.consultId));
+    setSelected((data?.roadmap?.consults ?? []).slice(0, 1).map((c) => c.consultId));
     kaxios(token, setToken).get('/consult/roadmap/consults', {
       params: { type: TYPE }
     }).then((res) => setPicks((res.data ?? []).filter((it) => it.ready))) // 끝낸 상담만
@@ -288,9 +312,10 @@ export default function ConsultRoadMap() {
     setModal('PopupModal2');
   };
 
-  // 체크 켜고 끄기
+  // [로드맵 상담 하나] 수정: 여러 개 체크(켜고 끄기) → 누른 상담 하나만 고름
+  //   서버에는 그대로 consultIds 목록으로 보내지만 늘 1개
   const togglePick = (id) => {
-    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setSelected([id]);
   };
 
   // 만들기 - 성공하면 받은 로드맵을 바로 화면에 넣고 버전 목록 새로
@@ -306,11 +331,13 @@ export default function ConsultRoadMap() {
       setModal(null);
     }).catch((err) => {
       console.log('로드맵 만들기 오류', err);
-      setMakeErr(err.response?.status === 409
+      // [입시 크레딧] 크레딧 부족도 409라서 문구(message)가 없는 409만 "만드는 중"
+      setMakeErr(err.response?.status === 409 && !err.response?.data?.message
         ? '로드맵을 만드는 중이에요 · 잠시 기다려 주세요'
-        : (typeof err.response?.data === 'string' && err.response.data)
+        : err.response?.data?.message
+          || (typeof err.response?.data === 'string' && err.response.data)
           || '로드맵을 만들지 못했어요 · 다시 시도해 주세요');
-    }).finally(() => setMaking(false));
+    }).finally(() => { setMaking(false); reloadCredit(); });
   };
 
   // ---------- 기준 학교 ----------
@@ -327,12 +354,13 @@ export default function ConsultRoadMap() {
   // 수시 · 정시 탭이 바뀌거나 처음 들어오면 → 지금 버전 + 버전 목록
   useEffect(() => {
     if(!token) return;
+    if(premium !== true) return; // [프리미엄 잠금] 추가: 프리미엄일 때만 불러옴 - 잠금(false) · 확인 중(null)이면 서버가 403으로 막아서 요청 안 보냄
     setLoading(true);  // 다른 탭 화면이 잠깐 보이지 않게 비우고 시작
     setData(null);
     setVersions([]);
     loadRoadmap();
     loadVersions();
-  }, [token, TYPE]);
+  }, [token, TYPE, premium]); // [프리미엄 잠금] premium 추가
 
 
   /* ======================= 화면에 쓸 값 계산 ======================= */
@@ -511,13 +539,19 @@ export default function ConsultRoadMap() {
     // 정시 - 지금 학기는 지금 백분위, 앞으로 학기는 3학년 2학기(수능)까지 고르게 올린 목표
     const o = ALL_SEMS.indexOf(s);
     if(nowScore == null || nowOrder < 0) return '';
-    if(o === nowOrder) return `지금 백분위 ${pText(nowScore)}`;
+    // [로드맵 설명] 수정: "지금 백분위 93.8" → 합격 예상선과 비교해 "유지" 또는 "올리기"
+    if(o === nowOrder) {
+      if(goalV == null) return `모의고사 평균 백분위 ${pText(nowScore)}`;
+      return nowScore >= goalV
+        ? `평균 백분위 ${pText(nowScore)} 유지`
+        : `평균 백분위 ${pText(nowScore)} → ${pText(goalV)}`;
+    }
     if(goalV == null || o < nowOrder) return '';
     const end = Math.max(goalV, nowScore);
     const total = 5 - nowOrder; // 지금부터 3학년 2학기까지 남은 칸
     if(total <= 0) return '';
     const v = nowScore + (end - nowScore) * (o - nowOrder) / total;
-    return o === 5 ? `수능 백분위 ${pText(end)} 목표` : `백분위 ${pText(v)} 목표`;
+    return o === 5 ? `수능 평균 백분위 ${pText(end)} 목표` : `평균 백분위 ${pText(v)} 목표`;
   };
 
   // 카드 가로 스크롤 칸 - 처음 열 때 "지금" 카드가 보이게 옮기려고 잡아 둠
@@ -544,8 +578,17 @@ export default function ConsultRoadMap() {
   }));
 
 
+  // [프리미엄 잠금] 추가: 멤버십 확인이 끝나기 전에는 아무것도 안 그림 (잠금 화면이 깜빡이지 않게)
+  //   ※ 모든 훅(useState·useEffect 등) 뒤에 있어야 해서 여기(return 바로 위)에 둠
+  if (premium === null) return null;
+
+  // [프리미엄 잠금] 수정: locked={!IS_PREMIUM} → locked={!premium} (프리미엄이 아니면 잠금 카드가 뜸)
   return (
-    <PremiumLock locked={!IS_PREMIUM} title="입시 컨설팅">
+    // [프리미엄 잠금] 추가: 잠금 카드 색을 족보처럼 맞추려고 바깥을 화면 틀(cm-root cs-area cm-screen)로 감쌈
+    //   잠금 카드는 감싼 틀의 포인트 색(--cm-pt)을 따라감 → 족보와 같은 코랄색 + 같은 카드 모양
+    //   (감싸지 않으면 틀 바깥이라 앱 기본 주황색에 카드 글씨 크기 · 체크 표시 색이 달라짐)
+    <div className="cm-root cs-area cm-screen">
+    <PremiumLock locked={!premium} title="입시 컨설팅">
         <div className="cm-root cs-area cm-screen">
           <div className="cm-container cm-mid cm-main">
             <div className="cm-page-head">
@@ -568,8 +611,9 @@ export default function ConsultRoadMap() {
                   
                   <p className="cm-ph-desc">
                     {roadmap
-                      ? `고른 상담 ${roadmap.consults.length}개로 만들었어요 · 새 상담을 하면 [새로 만들기]로 다시 만들어요`
-                      : '상담 기록 중에서 골라서 만들어요 · 목표 성적과 시기별로 챙길 것을 정리해 드려요'}
+                      // [로드맵 상담 하나] 수정: "고른 상담 N개로" → 상담 하나로 만든다는 안내
+                      ? '상담 하나로 로드맵 하나를 만들어요 · 새 상담을 하면 [새로 만들기]로 다시 만들어요'
+                      : '상담 기록 중에서 하나를 골라 만들어요 · 목표 성적과 시기별로 챙길 것을 정리해 드려요'}
                   </p>
                 </div>
 
@@ -625,11 +669,197 @@ export default function ConsultRoadMap() {
               </section>
             ) : (
               <div className="cm-stack cm-s24">
+                {/* [로드맵 제목] 추가: 맨 위 제목 카드 - 이 로드맵이 어떤 상담으로 만든 건지 한눈에
+                      1줄: 수시/정시 로드맵 · 만든 날 (이전 버전이면 표시)
+                      2줄(큰 제목): '상담 제목' 상담으로 만든 로드맵 (예전에 상담 여러 개로 만든 버전은 "외 N개")
+                      3줄: 상담 바로가기 칩 + 목표 학교 이름 (3곳까지, 나머지는 "외 N곳") + 할 일 기준 학과
+                      원래 맨 아래 있던 "이 로드맵을 만든 상담" 칩을 여기로 옮김 */}
+                <section className="cm-card cm-strong cm-stack" style={{ gap: "6px" }}>
+                  <span className="cm-tiny cm-muted">
+                    {/* [로드맵 날짜] 수정: 만든 날짜 · 시간은 뺌 (버전 고르기에만 남김) */}
+                    {TYPE_NAME} 로드맵{roadmap.isCurrent === false ? ' · 이전 버전' : ''}
+                  </span>
+                  <h2 style={{ fontSize: "22px", margin: "0px", lineHeight: 1.4 }}>
+                    {roadmap.consults.length
+                      ? <>‘{roadmap.consults[0].title}’{roadmap.consults.length > 1 ? ` 외 ${roadmap.consults.length - 1}개` : ''} 상담으로 만든 로드맵</>
+                      : `${TYPE_NAME} 로드맵`}
+                  </h2>
+                  <div className="cm-row" style={{ gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                    {roadmap.consults.map((c) => (
+                      <a key={c.consultId} className="cs-from-chip" style={{ cursor: "pointer" }}
+                        title={c.title} onClick={() => navigate(`/consult/${c.consultId}`)}>
+                        <span className="cm-muted">{dayText(c.createdAt)} 상담</span>
+                        {' '}보러 가기 →
+                      </a>
+                    ))}
+                    {/* [목표 학교 표시] 수정: 내 목표 학교가 있으면 그 학교들을, 없으면 상담 학교를 보여 줌 */}
+                    {targets.length > 0 && (() => {
+                      const goalTs = targets.filter((t) => t.isGoal);
+                      const show = goalTs.length ? goalTs : targets;
+                      return (
+                        <span className="cm-small">
+                          <b>{goalTs.length ? '내 목표 학교' : '상담 학교'}</b>{' '}
+                          <span className="cm-muted">
+                            {show.slice(0, 3).map((t) => t.univ).join(' · ')}
+                            {show.length > 3 ? ` 외 ${show.length - 3}곳` : ''}
+                            {planMajor ? ` · ${planMajor}` : ''}
+                          </span>
+                        </span>
+                      );
+                    })()}
+                  </div>
+                </section>
+
+                {/* [로드맵 순서] 수정: 학기별 로드맵 카드를 위로 올리고, 목표 학교 · 성적 그래프는 아래로 내림 */}
+                {/* ---------- 학기별 로드맵 카드 ---------- */}
+                <section>
+                  <div className="cm-row" style={{ marginBottom: "12px" }}>
+                    <h2 className="cm-sec-title" style={{ margin: "0px" }}>학기별 로드맵</h2>
+                    <span className="cm-small cm-muted">
+                      {/* 할 일은 고정이라 "누른 학교 기준"이 아니라 희망 학과 기준임을 보여 줌 */}
+                      {planMajor ? `목표 학교 공통 · ${planMajor} 기준 · ` : ''}
+                      {JS ? '학기마다 올릴 백분위와 챙길 것' : '학기마다 올릴 등급과 챙길 것'}</span>
+                  </div>
+
+                  {semesters.length === 0 ? (
+                    // 할 일이 없는 로드맵 (남은 학기가 없을 때 등)
+                    <div className="cm-empty-box cm-small">학기별 할 일이 없어요</div>
+                  ) : (
+                    /* 가로 스크롤 칸 - 카드가 5장(시안 한 화면)보다 많으면 옆으로 넘겨서 봄
+                       묶음 너비 = 카드 수 ÷ 5 → 카드 한 장은 시안 크기 그대로
+                       5장 이하면 100% 안에 들어가서 스크롤 없이 가운데, 6장이면 120%라 옆으로 넘김
+                       (도로 · 핀도 묶음 안에 있어서 카드와 같이 움직임) */
+                    <div ref={cardScroll}
+                      style={{
+                        overflowX: "auto",
+                        overflowY: "hidden",   // 세로 스크롤바 안 생기게 (가로만 넘김)
+                        paddingTop: "12px",     // 지금 카드가 위로 떠 있어서 윗부분 안 잘리게
+                        paddingBottom: "34px",  // 핀 밑 "지금 여기" 말풍선 안 잘리게
+                        scrollbarWidth: "thin",                       // 목표 학교 목록과 같은 얇은 스크롤바
+                        scrollbarColor: "var(--cm-line) transparent",
+                      }}>
+                    <div className="rv-a"
+                      style={{ width: `${(cards.length / 5) * 100}%`, margin: "0px auto" }}>
+                      {/* 카드 수만큼 칸을 나눔 */}
+                      <div className="rv-a-cards" style={{ gridTemplateColumns: `repeat(${cards.length}, 1fr)` }}>
+                        {cards.map((s, i) => {
+                          const isNow = s.sem === data?.nowSem; // 지금 학기 카드 - rv-cur로 띄워짐
+                          const vac = s.past ? '' : vacLabel(s.sem); // 지난 학기는 방학 표시 안 함
+                          // 위 굵은 줄 - 목표 숫자 · 이 학기 핵심 (시안 "내신 1.8등급 · 국수영 합 7" 모양)
+                          const goal = [goalText(s.sem), s.focus].filter(Boolean).join(' · ');
+                          return (
+                            <div key={s.sem} className={`rv-a-card${isNow ? ' rv-cur' : ''}`}
+                              // 지난 학기 카드는 같은 색 그대로 흐리게
+                              style={{ "--sc": s.color, opacity: s.past ? 0.5 : 1 }}>
+                              <div className="rv-a-top" style={{ background: s.color }}>
+                                <span className="rv-a-no">{String(i + 1).padStart(2, '0')}</span>
+                                <b>
+                                  {semLabel(s.sem)}{' '}
+                                  {isNow && <span className="cm-badge cm-b-ink">지금</span>}
+                                </b>
+                                {vac && <span className="cm-tiny">+ {vac}</span>}
+                              </div>
+                              <div className="rv-a-body">
+                                {goal && <span className="cs-goal">{goal}</span>}
+                                {/* [로드맵 접기] 수정: 할 일을 다 펼치면 카드가 너무 길어서
+                                      - 기본: 과목 이름 · 목표만 한 줄씩 (할 일 숨김)
+                                      - "할 일 보기"를 누르면 그 카드만 과목별 할 일 + 그 밖에 할 일이 펼쳐짐
+                                      - 과목 블록이 없는 예전 로드맵은 할 일 목록을 그대로 보여 줌 */}
+                                {(() => {
+                                  // [로드맵 접기] 정시도 같게: 과목 블록 없이 만든 예전 로드맵이면
+                                  //   "수학 틀린 문항을…"처럼 과목 이름으로 시작하는 할 일을 과목 줄로 바꿔서 같은 모양으로
+                                  const subj = (s.subjects ?? []).length > 0 ? s.subjects : subjectsFromTodos(s.todos);
+                                  const etc = (s.subjects ?? []).length > 0 ? (s.todos ?? []) : etcTodos(s.todos);
+                                  return subj.length > 0 ? (
+                                  <>
+                                    <div className="cs-subj-rows">
+                                      {subj.slice(0, 5).map((sb, j) => (
+                                        <div key={j} className="cs-subj-row">
+                                          <b>{sb.name}</b>
+                                          {sb.goal && <span className="cs-subj-goal">{sb.goal}</span>}
+                                        </div>
+                                      ))}
+                                    </div>
+                                    {openSem === s.sem && (
+                                      <div className="cs-subj-detail">
+                                        {/* [정시 로드맵 디테일] 수정: 과목마다 할 일 첫 줄만 → 전부 (정시는 과목당 2~3개) */}
+                                        {subj.map((sb, j) => (sb.todos ?? []).length > 0 && (
+                                          <div key={j} className="cs-subj-dgroup">
+                                            <b>{sb.name}</b>
+                                            <ul>{sb.todos.map((t, k) => <li key={k}>{t}</li>)}</ul>
+                                          </div>
+                                        ))}
+                                        {etc.slice(0, 2).map((t, j) => <p key={'e' + j}>· {t}</p>)}
+                                      </div>
+                                    )}
+                                    <button type="button" className="cs-subj-more"
+                                      onClick={() => setOpenSem(openSem === s.sem ? null : s.sem)}>
+                                      {openSem === s.sem ? '접기 ▴' : '할 일 보기 ▾'}
+                                    </button>
+                                  </>
+                                ) : (
+                                  <ul>
+                                    {(s.todos ?? []).map((t, j) => <li key={j}>{t}</li>)}
+                                  </ul>
+                                );
+                                })()}
+                                {/* 지난 학기 카드 - 할 일 대신 한 줄 */}
+                                {s.past && (s.todos ?? []).length === 0 && (
+                                  <p className="cm-tiny cm-muted">지난 학기예요</p>
+                                )}
+                              </div>
+                              <div className="rv-a-foot">
+                                {/* 방학 할 일 - 방학이 있고 할 일이 있을 때만 */}
+                                {vac && (s.vacTodos ?? []).length > 0 && (
+                                  <div className="rv-vac">
+                                    <span className="rv-vac-h">{vac}</span>
+                                    <ul>
+                                      {s.vacTodos.map((t, j) => <li key={j}>{t}</li>)}
+                                    </ul>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div className="rv-a-roadbox">
+                        <svg aria-hidden="true" className="rv-a-road" preserveAspectRatio="none" viewBox="0 0 1000 80">
+                          <path d="M0 50 C120 50 120 22 200 22 S300 60 400 50 S520 14 600 22 S720 64 800 50 S920 22 1000 28" fill="none" stroke="#3A3D44" strokeLinecap="round" strokeWidth="20" />
+                          <path d="M0 50 C120 50 120 22 200 22 S300 60 400 50 S520 14 600 22 S720 64 800 50 S920 22 1000 28" fill="none" stroke="#fff" strokeDasharray="14 12" strokeWidth="2.5" />
+                        </svg>
+                        {/* 핀도 카드와 같은 칸 수 - 각 카드 밑에 오게, 지금 학기 핀에만 "지금 여기" */}
+                        <div className="rv-a-pins" style={{ gridTemplateColumns: `repeat(${cards.length}, 1fr)` }}>
+                          {cards.map((s) => {
+                            const isNow = s.sem === data?.nowSem;
+                            return (
+                              <span key={s.sem} className={`rv-a-pin${isNow ? ' rv-you' : ''}`}
+                                style={{ "--sc": s.color, opacity: s.past ? 0.5 : 1 }}>
+                                {isNow && <span className="rv-a-here">지금 여기</span>}
+                                <svg height="32" viewBox="0 0 26 34" width="24">
+                                  <path d="M13 33C13 33 2 20 2 12a11 11 0 0 1 22 0c0 8-11 21-11 21z" fill={s.color} stroke="#fff" strokeWidth="2" />
+                                  <circle cx="13" cy="12" fill="#fff" r="4.5" />
+                                </svg>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                    </div>
+                  )}
+                </section>
+
+                {/* [로드맵 순서] 수정: 목표 학교 · 성적 그래프 (원래 맨 위에 있던 것) */}
                 <div className="cs-rm-top">
                   {/* ---------- 왼쪽: 목표 학교 ---------- */}
                   <section className="cm-card cm-strong cm-stack cm-s8">
                     <div className="cm-row">
-                      <b>목표 학교 {targets.length}곳</b>
+                      {/* [목표 학교 표시] 수정: 이제 상담 학교를 전부 넣어서 "상담 학교 N곳 · 내 목표 M곳" */}
+                      <b>
+                        상담 학교 {targets.length}곳
+                        {targets.some((t) => t.isGoal) ? ` · 내 목표 ${targets.filter((t) => t.isGoal).length}곳` : ''}
+                      </b>
                       <span className="cm-tiny cm-muted">누르면 그 학교 기준으로 바뀌어요</span>
                     </div>
 
@@ -648,6 +878,9 @@ export default function ConsultRoadMap() {
                           <span>
                             <b className="cm-small">{t.univ} {t.major}</b>
                             {' '}
+                            {/* [목표 학교 표시] 추가: 마이페이지 목표와 같은 학교 · 학과 (서버가 목록 맨 앞에 둠) */}
+                            {t.isGoal && <span className="cm-badge cm-b-hl">내 목표</span>}
+                            {t.isGoal && i === base && ' '}
                             {i === base && <span className="cm-badge cm-b-ink">기준</span>}
                             {/* 전형(정시는 군) - 이름이 길어서 한 줄 따로 */}
                             <span className="cm-tiny cm-muted" style={{ display: "block" }}>{t.method}</span>
@@ -660,7 +893,7 @@ export default function ConsultRoadMap() {
                                   : '내신 기준 정보 없음')}
                             </span>
                           </span>
-                          <span className={`cm-verdict ${VERDICT_CLASS[t.verdict] ?? ''}`}>{t.verdict}</span>
+                          <span className={`cm-verdict ${VERDICT_CLASS[t.verdict] ?? ''}`}>{verdictText(t.verdict)}</span>
                         </button>
                       ))}
                     </div>            
@@ -679,19 +912,27 @@ export default function ConsultRoadMap() {
                               {JS ? '모의고사를 등록하면 지금 성적과 비교해 드려요' : '내신을 등록하면 지금 성적과 비교해 드려요'}</span>
                           ) : (
                             <>
-                              {/* 1줄: 라벨 - nowScore는 평균이 아니라 수시는 마지막 학기 내신, 정시는 가장 최근 모의고사 하나라서 이름을 맞춤 */}
-                              <span className="cm-small">{JS ? '최근 모의고사 백분위' : '지난 학기 내신'}</span>
-                              {/* 2줄: 지금 → 목표 */}
-                              <div>
-                                <b style={{ fontSize: "20px" }}>{sText(nowScore)}</b>
-                                {' '}→{' '}
-                                <b className="cm-hl" style={{ fontSize: "20px" }}>
-                                  {JS ? pText(baseGoal) : `${gText(baseGoal)}등급`}</b>
+                              {/* [로드맵 설명] 수정: "93.8 → 86 유지하기"처럼 목표가 지금보다 낮게 보이던 것
+                                    → 내 점수 · 합격 예상선을 따로 이름 붙여 보여 주고, 이미 넘었으면 "얼마나 여유 · 유지"로 */}
+                              {/* [로드맵 설명] 다시 수정: 긴 설명 줄 두 개 → 숫자 상자 두 칸 (이름은 짧게, 숫자는 크게) */}
+                              <div className="cs-goaltiles">
+                                <div className="cs-goaltile">
+                                  <span>내 점수</span>
+                                  <b>{JS ? pText(nowScore) : gText(nowScore)}</b>
+                                  <small>{JS ? (mocks.length ? mockLabel(mocks[mocks.length - 1]) : '최근 모의고사') : '지난 학기 내신'}</small>
+                                </div>
+                                <div className="cs-goaltile">
+                                  <span>합격 예상선</span>
+                                  <b>{JS ? pText(baseGoal) : gText(baseGoal)}</b>
+                                  <small>{JS ? '추정' : '내신 등급'}</small>
+                                </div>
                               </div>
-                              {/* 3줄: 얼마나 올려야 하는지 */}
-                              <span className="cm-hand cm-red" style={{ fontSize: "17px" }}>
-                                {needUp ? `${sText(gap)} 올리기` : '유지하기'}
-                              </span>
+                              <p className={`cs-goalmsg ${needUp ? 'cs-up' : 'cs-keep'}`}>
+                                {needUp
+                                  ? `${sText(gap)}${JS ? '점' : '등급'} 더 올리기`
+                                  : `${sText(Math.round(Math.abs(nowScore - baseGoal) * 100) / 100)}${JS ? '점' : '등급'} 여유 · 지금 수준 유지`}
+                              </p>
+                              {JS && <p className="cs-goalnote">국어 · 수학 · 탐구 평균 백분위예요</p>}
                             </>
                           )}
                         </div>
@@ -810,117 +1051,7 @@ export default function ConsultRoadMap() {
                   </section>
                 </div>
 
-                {/* ---------- 학기별 로드맵 카드 ---------- */}
-                <section>
-                  <div className="cm-row" style={{ marginBottom: "12px" }}>
-                    <h2 className="cm-sec-title" style={{ margin: "0px" }}>학기별 로드맵</h2>
-                    <span className="cm-small cm-muted">
-                      {/* 할 일은 고정이라 "누른 학교 기준"이 아니라 희망 학과 기준임을 보여 줌 */}
-                      {planMajor ? `목표 학교 공통 · ${planMajor} 기준 · ` : ''}
-                      {JS ? '학기마다 올릴 백분위와 챙길 것' : '학기마다 올릴 등급과 챙길 것'}</span>
-                  </div>
-
-                  {semesters.length === 0 ? (
-                    // 할 일이 없는 로드맵 (남은 학기가 없을 때 등)
-                    <div className="cm-empty-box cm-small">학기별 할 일이 없어요</div>
-                  ) : (
-                    /* 가로 스크롤 칸 - 카드가 5장(시안 한 화면)보다 많으면 옆으로 넘겨서 봄
-                       묶음 너비 = 카드 수 ÷ 5 → 카드 한 장은 시안 크기 그대로
-                       5장 이하면 100% 안에 들어가서 스크롤 없이 가운데, 6장이면 120%라 옆으로 넘김
-                       (도로 · 핀도 묶음 안에 있어서 카드와 같이 움직임) */
-                    <div ref={cardScroll}
-                      style={{
-                        overflowX: "auto",
-                        overflowY: "hidden",   // 세로 스크롤바 안 생기게 (가로만 넘김)
-                        paddingTop: "12px",     // 지금 카드가 위로 떠 있어서 윗부분 안 잘리게
-                        paddingBottom: "34px",  // 핀 밑 "지금 여기" 말풍선 안 잘리게
-                        scrollbarWidth: "thin",                       // 목표 학교 목록과 같은 얇은 스크롤바
-                        scrollbarColor: "var(--cm-line) transparent",
-                      }}>
-                    <div className="rv-a"
-                      style={{ width: `${(cards.length / 5) * 100}%`, margin: "0px auto" }}>
-                      {/* 카드 수만큼 칸을 나눔 */}
-                      <div className="rv-a-cards" style={{ gridTemplateColumns: `repeat(${cards.length}, 1fr)` }}>
-                        {cards.map((s, i) => {
-                          const isNow = s.sem === data?.nowSem; // 지금 학기 카드 - rv-cur로 띄워짐
-                          const vac = s.past ? '' : vacLabel(s.sem); // 지난 학기는 방학 표시 안 함
-                          // 위 굵은 줄 - 목표 숫자 · 이 학기 핵심 (시안 "내신 1.8등급 · 국수영 합 7" 모양)
-                          const goal = [goalText(s.sem), s.focus].filter(Boolean).join(' · ');
-                          return (
-                            <div key={s.sem} className={`rv-a-card${isNow ? ' rv-cur' : ''}`}
-                              // 지난 학기 카드는 같은 색 그대로 흐리게
-                              style={{ "--sc": s.color, opacity: s.past ? 0.5 : 1 }}>
-                              <div className="rv-a-top" style={{ background: s.color }}>
-                                <span className="rv-a-no">{String(i + 1).padStart(2, '0')}</span>
-                                <b>
-                                  {semLabel(s.sem)}{' '}
-                                  {isNow && <span className="cm-badge cm-b-ink">지금</span>}
-                                </b>
-                                {vac && <span className="cm-tiny">+ {vac}</span>}
-                              </div>
-                              <div className="rv-a-body">
-                                {goal && <span className="cs-goal">{goal}</span>}
-                                <ul>
-                                  {(s.todos ?? []).map((t, j) => <li key={j}>{t}</li>)}
-                                </ul>
-                                {/* 지난 학기 카드 - 할 일 대신 한 줄 */}
-                                {s.past && (s.todos ?? []).length === 0 && (
-                                  <p className="cm-tiny cm-muted">지난 학기예요</p>
-                                )}
-                              </div>
-                              <div className="rv-a-foot">
-                                {/* 방학 할 일 - 방학이 있고 할 일이 있을 때만 */}
-                                {vac && (s.vacTodos ?? []).length > 0 && (
-                                  <div className="rv-vac">
-                                    <span className="rv-vac-h">{vac}</span>
-                                    <ul>
-                                      {s.vacTodos.map((t, j) => <li key={j}>{t}</li>)}
-                                    </ul>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                      <div className="rv-a-roadbox">
-                        <svg aria-hidden="true" className="rv-a-road" preserveAspectRatio="none" viewBox="0 0 1000 80">
-                          <path d="M0 50 C120 50 120 22 200 22 S300 60 400 50 S520 14 600 22 S720 64 800 50 S920 22 1000 28" fill="none" stroke="#3A3D44" strokeLinecap="round" strokeWidth="20" />
-                          <path d="M0 50 C120 50 120 22 200 22 S300 60 400 50 S520 14 600 22 S720 64 800 50 S920 22 1000 28" fill="none" stroke="#fff" strokeDasharray="14 12" strokeWidth="2.5" />
-                        </svg>
-                        {/* 핀도 카드와 같은 칸 수 - 각 카드 밑에 오게, 지금 학기 핀에만 "지금 여기" */}
-                        <div className="rv-a-pins" style={{ gridTemplateColumns: `repeat(${cards.length}, 1fr)` }}>
-                          {cards.map((s) => {
-                            const isNow = s.sem === data?.nowSem;
-                            return (
-                              <span key={s.sem} className={`rv-a-pin${isNow ? ' rv-you' : ''}`}
-                                style={{ "--sc": s.color, opacity: s.past ? 0.5 : 1 }}>
-                                {isNow && <span className="rv-a-here">지금 여기</span>}
-                                <svg height="32" viewBox="0 0 26 34" width="24">
-                                  <path d="M13 33C13 33 2 20 2 12a11 11 0 0 1 22 0c0 8-11 21-11 21z" fill={s.color} stroke="#fff" strokeWidth="2" />
-                                  <circle cx="13" cy="12" fill="#fff" r="4.5" />
-                                </svg>
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                    </div>
-                  )}
-                </section>
-
-                {/* ---------- 이 로드맵을 만든 상담 - 누르면 그 상담으로 ---------- */}
-                <div className="cs-from">
-                  <span className="cm-tiny cm-muted">이 로드맵을 만든 상담 {roadmap.consults.length}개</span>
-                  {roadmap.consults.map((c) => (
-                    <a key={c.consultId} className="cs-from-chip" style={{ cursor: "pointer" }}
-                      title={c.title} onClick={() => navigate(`/consult/${c.consultId}`)}>
-                      <span className="cm-muted">{dayText(c.createdAt)}</span>
-                      {' '}{c.title} →
-                    </a>
-                  ))}
-                </div>
+                {/* [로드맵 제목] 수정: "이 로드맵을 만든 상담" 칩은 맨 위 제목 카드로 옮김 */}
               </div>
             )}
 
@@ -928,12 +1059,27 @@ export default function ConsultRoadMap() {
           {/* 만들기 팝업 - 판정 색 · cm-on 스타일이 cs-area 안에서만 먹어서 root 안에서 그림 */}
           {modal === 'PopupModal2' && (
             <PopupModal2 typeName={TYPE_NAME} picks={picks} selected={selected} onToggle={togglePick}
-              onMake={makeRoadmap} making={making} err={makeErr}
+              onMake={makeRoadmap} making={making} err={makeErr} credit={credit}
               hasRoadmap={!!roadmap} onClose={() => !making && setModal(null)} />
           )}
         </div>
         {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
         {modal === 'PopupModal' && <PopupModal onClose={() => setModal(null)} />}
+        {/* [로드맵 로딩] 추가: 고른 상담으로 로드맵을 만드는 동안(making) 화면 전체를 덮는 로딩창
+              - 만들기 팝업보다 위에 뜸 (로딩창 z-index 2000 > 팝업 100)
+              - 40초 기준으로 단계 문구가 넘어가고, 마지막 단계는 끝날 때까지 머묾
+              - 끝나면 팝업이 닫히고 새 로드맵이 보이고, 실패하면 만들기 팝업에 오류 문구가 보임 */}
+        {making && (
+          <AiWaiting
+            variant="overlay"
+            title={`AI가 ${TYPE_NAME} 로드맵을 만들고 있어요`}
+            desc="고른 상담 내용으로 목표 학교와 학기별 계획을 짜고 있어요 · 창을 닫지 마세요"
+            steps={["고른 상담 요약 모으기", "목표 학교 · 판정 정리", "목표 내신 · 최저 기준 계산", "학기별 할 일 만들기"]}
+            estSec={40}
+          />
+        )}
     </PremiumLock>
+    {/* [프리미엄 잠금] 추가: 아래 </div> = 위 화면 틀 닫기 */}
+    </div>
   );
 }

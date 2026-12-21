@@ -397,9 +397,15 @@ footer.cm-site-footer{background:#FAF8F2!important;border-top:none!important;}
 #cm-view .cm-badge.cm-vd:where(:not(.cm-screen *, .cm-lock-card *))::before,.cm-screen .cm-verdict::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none;}
 #cm-view .cm-badge.cm-vd:where(:not(.cm-screen *, .cm-lock-card *)){--v:var(--pt);--vd:var(--pt-d);--vl:var(--pt-l);}
 .cm-screen .cm-verdict{--v:var(--cm-pt);--vd:var(--cm-pt-d);--vl:var(--cm-pt-l);}
-#cm-view .cm-badge.vd-safe:where(:not(.cm-screen *, .cm-lock-card *)),.cm-screen .cm-verdict.cm-v-safe{background:var(--v)!important;color:#fff!important;}
-#cm-view .cm-badge.vd-fit:where(:not(.cm-screen *, .cm-lock-card *)),.cm-screen .cm-verdict.cm-v-fit{background:color-mix(in srgb,var(--v) 55%,#fff)!important;color:color-mix(in srgb,var(--vd) 85%,#000)!important;}
-#cm-view .cm-badge.vd-try:where(:not(.cm-screen *, .cm-lock-card *)),.cm-screen .cm-verdict.cm-v-try{background:color-mix(in srgb,var(--v) 28%,#fff)!important;color:var(--vd)!important;}
+/* [판정 색] 수정: 꽉 찬 진한 바탕 → 연한 바탕 + 진한 글자 (화면의 차분한 톤에 맞춤). 색 구분은 그대로 - 안정 초록 · 적정 파랑 · 소신 주황 · 상향 빨강
+   --v: 점 색 / --vd: 글자 색 / --vl: 바탕색. 아래 배지 규칙들이 이 값을 씀 */
+#cm-view .cm-badge.vd-safe:where(:not(.cm-screen *, .cm-lock-card *)),.cm-screen .cm-verdict.cm-v-safe{--v:#4E9B74;--vd:#2F7A55;--vl:#E4F2EA;}
+#cm-view .cm-badge.vd-fit:where(:not(.cm-screen *, .cm-lock-card *)),.cm-screen .cm-verdict.cm-v-fit{--v:#5B86BF;--vd:#3C669E;--vl:#E6EEF8;}
+#cm-view .cm-badge.vd-try:where(:not(.cm-screen *, .cm-lock-card *)),.cm-screen .cm-verdict.cm-v-try{--v:#D4914A;--vd:#9C6326;--vl:#FAEEDD;}
+#cm-view .cm-badge.vd-up:where(:not(.cm-screen *, .cm-lock-card *)),.cm-screen .cm-verdict.cm-v-up{--v:#D7695C;--vd:#A9473B;--vl:#FBE6E2;}
+#cm-view .cm-badge.vd-safe:where(:not(.cm-screen *, .cm-lock-card *)),.cm-screen .cm-verdict.cm-v-safe{background:var(--vl)!important;color:var(--vd)!important;}
+#cm-view .cm-badge.vd-fit:where(:not(.cm-screen *, .cm-lock-card *)),.cm-screen .cm-verdict.cm-v-fit{background:var(--vl)!important;color:var(--vd)!important;}
+#cm-view .cm-badge.vd-try:where(:not(.cm-screen *, .cm-lock-card *)),.cm-screen .cm-verdict.cm-v-try{background:var(--vl)!important;color:var(--vd)!important;}
 #cm-view .cm-badge.vd-up:where(:not(.cm-screen *, .cm-lock-card *)),.cm-screen .cm-verdict.cm-v-up{background:var(--vl)!important;color:var(--vd)!important;}
 #cm-view .cm-badge.vd-none:where(:not(.cm-screen *, .cm-lock-card *)),.cm-screen .cm-verdict:not([class*="cm-v-"]){background:#fff!important;color:var(--vd)!important;border:1px dashed color-mix(in srgb,var(--v) 45%,#fff)!important;font-weight:600!important;}
 #cm-view .cm-badge.vd-none:where(:not(.cm-screen *, .cm-lock-card *))::before,.cm-screen .cm-verdict:not([class*="cm-v-"])::before{display:none;}
@@ -1025,3 +1031,7 @@ body{display:flex;flex-direction:column;min-height:100vh;}
   color: var(--cm-pt-d) !important;
   border: 1px solid var(--cm-pt-fill) !important;
 }
+/* [select 화살표 겹침] 추가: 작은 select(.cm-sm · .cm-xs)는 여백 규칙(오른쪽 9px)이 화살표 여백(30px)을 덮어서
+   화살표가 학교 이름 위에 겹쳤음 → 화살표 자리만큼 오른쪽 여백을 다시 줌 */
+:where(.cm-root) select.cm-input.cm-sm:where(.cm-screen *, .cm-lock-card *),
+:where(.cm-root) select.cm-input.cm-xs:where(.cm-screen *, .cm-lock-card *){padding-right:30px}

@@ -3,7 +3,7 @@ import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 import { useNavigate } from 'react-router-dom';
-import PremiumLock from '../../components/common/PremiumLock';
+// [프리미엄 잠금] 삭제: PremiumLock import 삭제 — 합격자 등록 화면은 멤버십 없어도 쓸 수 있게 열어 둠 (서버도 /consult/result/** 는 안 막음)
 
 
 /**
@@ -224,7 +224,7 @@ function ResultList({ list, onOpen, onCapture }) {
 }
 
 
-const IS_PREMIUM = true; // 더미 — 헤더 정보 API의 membership으로 바꾸세요
+// [프리미엄 잠금] 삭제: 더미 `const IS_PREMIUM = true;` 삭제 — 이 화면은 잠그지 않아서 필요 없음
 
 export default function ConsultResult() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
@@ -455,8 +455,10 @@ export default function ConsultResult() {
     setAgreeCheck(false);
   };
 
+  // [프리미엄 잠금] 수정: <PremiumLock locked={!IS_PREMIUM} ...> 감싸기 → <> (빈 묶음)으로 바꿈
+  //   합격자 등록은 멤버십 없이도 쓰는 화면이라 잠금 카드를 안 띄움
   return (
-    <PremiumLock locked={!IS_PREMIUM} title="입시 컨설팅">
+    <>
         <div className="cm-root cs-area cm-screen">
           <div className="cm-container cm-mid cm-main">
             <div className="cm-page-head">
@@ -681,6 +683,7 @@ export default function ConsultResult() {
         </div>
         {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
         {modal === 'ConfirmModal' && <ConfirmModal onClose={closeDone} />}
-    </PremiumLock>
+        {/* [프리미엄 잠금] 수정: 아래 </PremiumLock> → </> */}
+    </>
   );
 }

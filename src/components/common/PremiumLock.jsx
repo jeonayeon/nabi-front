@@ -62,7 +62,7 @@ export default function PremiumLock({ locked, title = '이 기능', children }) 
             <li key={b}>{b}</li>
           ))}
         </ul>
-        <Link to="/membership" className="cm-btn cm-primary cm-block">
+        <Link to="/mypage/membership" className="cm-btn cm-primary cm-block">
           요금제 보기
         </Link>
         <span className="cm-tiny cm-muted">해지해도 결제한 기간까지는 계속 쓸 수 있어요</span>
