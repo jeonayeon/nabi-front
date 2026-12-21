@@ -18,40 +18,47 @@ const TAB_LIST = [
 ];
 
 
-/* ========== AI 기능 코드 → 한글명 (팀 DB feature_policy.name 기준) ==========
-   ai_call_log.ai_fn_id = feature_policy.feature_code
-   순서 = 표/차트 정렬 순서 (그룹별로 묶어서 나열) */
-const FEATURE_NAME = {
-  AI_GRADING: "AI 채점",
-  AI_GRADING_OBJECTIVE: "객관식·단답형 AI 채점",
-  AI_GRADING_DESCRIPTIVE: "서술형 AI 채점",
-  AI_GRADING_MATH: "수학 풀이 과정 AI 채점",
-  AI_RECOGNITION: "이미지·PDF 문제 인식",
-  AI_WEAKNESS_ANALYSIS: "AI 심층 약점 분석",
-  AI_LEVEL_TEST_ANALYSIS: "레벨테스트 AI 분석",
-  AI_JOKBO_ANALYSIS: "족보 경향 분석",
-  AI_ASK: "AI에게 묻기",
-  AI_HINT: "단계별 AI 힌트",
-  AI_CONCEPT: "AI 개념 카드 생성",
-  AI_EXPLANATION: "AI 맞춤 해설 생성",
-  AI_PRACTICE: "AI 예제 문제 생성",
-  AI_STUDY_PLAN: "AI 학습 플래너",
-  AI_TEXTBOOK_PLAN: "교재 기반 AI 플래너",
-  AI_ADMISSION: "AI 입시 컨설팅",
-  AI_ADMISSION_REANALYSIS: "입시 플래너 재분석",
-};
-const FEATURE_ORDER = Object.keys(FEATURE_NAME);
+/* ========== AI 기능 그룹 (대시보드와 동일 체계) ==========
+   feature_policy 33개를 6개 그룹 + 기타로 묶음.
+   팀원이 feature_code를 추가해도 '기타'로 흡수돼서 차트·표가 늘어나지 않음 */
+const FEATURE_GROUPS = [
+  {
+    label: "AI 채점",
+    codes: ["AI_GRADING", "AI_GRADING_BASE", "AI_GRADING_QUESTION", "AI_GRADING_DESCRIPTIVE", "AI_GRADING_MATH", "AI_GRADING_OBJECTIVE", "GRADING", "GRADING_QUESTION_LIMIT", "GRADING_RETRY_COUNT"],
+    names: ["AI 채점 사용량 기록", "AI 채점 기본 비용", "AI 채점 문항별 비용", "서술형 AI 채점", "수학 풀이 과정 AI 채점", "객관식 AI 채점", "AI 채점", "채점 문항 수 제한", "문항별 재풀이 횟수 제한"],
+  },
+  {
+    label: "이미지·PDF 인식",
+    codes: ["AI_RECOGNITION", "AI_RECOGNITION_BASE", "AI_RECOGNITION_QUESTION", "OCR", "UPLOAD_IMAGE_COUNT", "UPLOAD_IMAGE_SIZE", "UPLOAD_MONTHLY", "UPLOAD_PDF_PAGE"],
+    names: ["AI 문항 인식 사용량 기록", "AI 문항 인식 기본 비용", "AI 문항 인식 문항별 비용", "이미지·PDF 인식", "1회 이미지 업로드", "파일당 최대 크기(MB)", "월간 업로드 페이지 제한", "1회 PDF 합산 페이지"],
+  },
+  {
+    label: "분석",
+    codes: ["AI_WEAKNESS_ANALYSIS", "AI_LEVEL_TEST_ANALYSIS", "AI_JOKBO_ANALYSIS", "WEAKNESS"],
+    names: ["AI 약점 분석", "레벨테스트 AI 분석", "족보 경향 분석", "약점 분석"],
+  },
+  {
+    label: "학습 도우미",
+    codes: ["AI_ASK", "AI_HINT", "AI_CONCEPT", "AI_EXPLANATION", "AI_PRACTICE", "RECOMMEND"],
+    names: ["AI 질문", "AI 힌트 제공", "AI 개념 생성", "AI 해설 제공", "AI 연습 문제 생성", "맞춤 문제 추천"],
+  },
+  {
+    label: "플래너",
+    codes: ["AI_STUDY_PLAN", "AI_TEXTBOOK_PLAN", "PLANNER"],
+    names: ["AI 학습 플랜 생성", "AI 교재 학습 플랜 생성", "플래너 생성"],
+  },
+  {
+    label: "입시 컨설팅",
+    codes: ["AI_ADMISSION", "AI_ADMISSION_REANALYSIS", "CONSULTING"],
+    names: ["AI 입시 컨설팅", "AI 입시 재분석", "입시 컨설팅"],
+  },
+];
 
-/** API의 name 필드가 기능 코드면 한글명으로, 이미 한글명이면 그대로 */
-const featureLabel = (name) => FEATURE_NAME[name] ?? name ?? "-";
+const GROUP_ORDER = [...FEATURE_GROUPS.map(g => g.label), "기타"];
 
-/** 정렬 키: 코드든 한글명이든 FEATURE_ORDER 위치를 찾고, 모르면 맨 뒤 */
-const featureOrder = (name) => {
-  const byCode = FEATURE_ORDER.indexOf(name);
-  if (byCode >= 0) return byCode;
-  const byName = FEATURE_ORDER.findIndex((c) => FEATURE_NAME[c] === name);
-  return byName >= 0 ? byName : 999;
-};
+/** 코드로도 한글명으로도 그룹을 찾고, 모르는 건 '기타' */
+const getGroupLabel = (v) =>
+  FEATURE_GROUPS.find(g => g.codes.includes(v) || g.names.includes(v))?.label ?? "기타";
 
 
 
@@ -87,8 +94,8 @@ function DualChart({ data, labels }) {
   const cH = H - T - B;
   const n = data.length;
   const gW = cW / n;
-  const barW = Math.min(24, gW * 0.6);           // 기능이 많아져도 막대가 겹치지 않게
-  const labelSize = n > 8 ? 9.5 : 11.5;          // 기능이 많으면 라벨 글자 축소
+  const barW = Math.min(24, gW * 0.6);
+  const labelSize = n > 8 ? 9.5 : 11.5;
 
   const rawCostMax = Math.max(...data.map(d => d.cost));
   const rawCallMax = Math.max(...data.map(d => d.calls));
@@ -192,9 +199,7 @@ export default function AdminAiUsage() {
     kaxios(token, setToken).post("/admin/aiUsageList", null)
       .then(res => res.data)
       .then(data => {
-        // 팀 DB 기능 순서(채점 → 인식 → 분석 → 학습 → 플래너 → 입시)로 정렬
-        const sorted = [...(data ?? [])].sort((a, b) => featureOrder(a.name) - featureOrder(b.name));
-        setAiUsageList(sorted);
+        setAiUsageList(data ?? []);
       })
       .catch(err => {
         console.log(err);
@@ -227,14 +232,25 @@ export default function AdminAiUsage() {
 
 
 
-  // 차트 데이터: aiUsageList → { cost, calls } 배열로 변환
-  const chartData = aiUsageList.map(item => ({
-    cost: Number(item.totalCost) || 0,
-    calls: Number(item.totalCalls) || 0,
-  }));
+  // 그룹별 집계 → 차트·표 모두 이걸 사용 (최대 7줄)
+  const groupedUsage = Object.values(
+    aiUsageList.reduce((acc, row) => {
+      const label = getGroupLabel(row.name);
+      if (!acc[label]) {
+        acc[label] = { label, calls: 0, fails: 0, inputTokens: 0, outputTokens: 0, cost: 0, featureCount: 0 };
+      }
+      acc[label].calls        += Number(row.totalCalls) || 0;
+      acc[label].fails        += Number(row.failCount) || 0;
+      acc[label].inputTokens  += Number(row.inputTokens) || 0;
+      acc[label].outputTokens += Number(row.outputTokens) || 0;
+      acc[label].cost         += Number(row.totalCost) || 0;
+      acc[label].featureCount += 1;
+      return acc;
+    }, {})
+  ).sort((a, b) => GROUP_ORDER.indexOf(a.label) - GROUP_ORDER.indexOf(b.label));
 
-  // X축 라벨: 기능 코드 → 한글명
-  const chartLabels = aiUsageList.map(item => featureLabel(item.name));
+  const chartData   = groupedUsage.map(g => ({ cost: g.cost, calls: g.calls }));
+  const chartLabels = groupedUsage.map(g => g.label);
 
 
 
@@ -310,26 +326,21 @@ export default function AdminAiUsage() {
             </tr>
           </thead>
           <tbody>
-            {aiUsageList.map((row, i) => {
-              const calls = Number(row.totalCalls) || 0;
-              const fails = Number(row.failCount) || 0;
-              const cost  = Number(row.totalCost) || 0;
-              return (
-                <tr key={row.name ?? i}>
-                  <td>
-                    {featureLabel(row.name)}
-                    {FEATURE_NAME[row.name] && <span style={S.codeSub}>{row.name}</span>}
-                  </td>
-                  <td>{calls.toLocaleString()}</td>
-                  <td>{fails.toLocaleString()}</td>
-                  <td>{calls ? `${(((calls - fails) / calls) * 100).toFixed(1)}%` : "0%"}</td>
-                  <td>{(Number(row.inputTokens) || 0).toLocaleString()}</td>
-                  <td>{(Number(row.outputTokens) || 0).toLocaleString()}</td>
-                  <td>₩{Math.round(cost).toLocaleString()}</td>
-                  <td>₩{calls ? (cost / calls).toFixed(1) : "0"}</td>
-                </tr>
-              );
-            })}
+            {groupedUsage.map((g) => (
+              <tr key={g.label}>
+                <td>
+                  {g.label}
+                  <span style={S.codeSub}>기능 {g.featureCount}개</span>
+                </td>
+                <td>{g.calls.toLocaleString()}</td>
+                <td>{g.fails.toLocaleString()}</td>
+                <td>{g.calls ? `${(((g.calls - g.fails) / g.calls) * 100).toFixed(1)}%` : "0%"}</td>
+                <td>{g.inputTokens.toLocaleString()}</td>
+                <td>{g.outputTokens.toLocaleString()}</td>
+                <td>₩{Math.round(g.cost).toLocaleString()}</td>
+                <td>₩{g.calls ? (g.cost / g.calls).toFixed(1) : "0"}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

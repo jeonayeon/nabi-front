@@ -215,7 +215,7 @@ export default function MyPageProfile() {
               <label htmlFor="pf-mail">이메일</label>
               <input className="cm-input" readOnly defaultValue={info.email || '이메일 정보 없음'}/>
               <span className="cm-help">
-                {info.provider ? `${info.provider === 'KAKAO' ? '카카오' : '네이버'}로 가입한 계정이에요.` : '가입할 때 인증한 이메일이에요'}</span>
+                {info.provider ? `${info.provider === 'Kakao' ? '카카오' : '네이버'}로 가입한 계정이에요.` : '가입할 때 인증한 이메일이에요'}</span>
             </div>
           </div>
         </section>
