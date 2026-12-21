@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Modal from '../../../components/common/Modal';
 import { useAtom, useSetAtom } from 'jotai';
 import { naesinMake1Atom, naesinMake2Atom, naesinMake3Atom, naesinMake4Atom, naesinMake5Atom, tokenAtom } from '../../../atoms';
+import { usePlanCredit, CreditLine } from '../../../components/planner/planCredit';
 import { kaxios } from '../../../config';
 
 /**
@@ -60,6 +61,7 @@ export default function NaesinPlanerEmpty() {
   const navigate = useNavigate();
   const [modal, setModal] = useState(null); // 열린 팝업 이름
   const [token, setToken] = useAtom(tokenAtom);
+  const credit = usePlanCredit();   // 확인 중이거나 실패면 안내를 띄우지 않는다 (막는 것은 만들기 화면과 서버가 한다)
   const [pastPlanList, setPastPlanList] = useState([]);
   const [showAll, setShowAll] = useState(false); // 종료된 플랜을 전부 펼쳤는지
   const clearMake = [useSetAtom(naesinMake1Atom), useSetAtom(naesinMake2Atom), useSetAtom(naesinMake3Atom), useSetAtom(naesinMake4Atom), useSetAtom(naesinMake5Atom)];
@@ -114,7 +116,15 @@ export default function NaesinPlanerEmpty() {
             국어·영어·수학을 한 번에 짜는 내신 플랜을 만들어 보세요. 플랜 기간·목표 시험과 지금 하는 공부만 알려 주면 AI가 초안을 만들어요.
           </div>
           <div className="cm-muted" style={{ marginBottom: "20px" }}>총 4단계 · 약 3분이면 돼요</div>
-          <button className="cm-btn cm-primary" onClick={startMake}>+ 새 플랜 만들기</button>
+          <button className="cm-btn cm-primary" disabled={!!credit && credit.remaining < credit.planSaveCost} onClick={startMake}>+ 새 플랜 만들기</button>
+          {credit && (
+            <div style={{ marginTop: "12px" }}>
+              <CreditLine text="플랜을 저장할 때" cost={credit.planSaveCost} remaining={credit.remaining} />
+              {credit.remaining >= credit.planSaveCost && (
+                <div className="cm-muted" style={{ fontSize: "12.5px", marginTop: "2px" }}>만들어 보기만 하고 저장하지 않으면 크레딧을 쓰지 않아요</div>
+              )}
+            </div>
+          )}
         </div>
         <div className="cm-flex-between" style={{ marginTop: "22px" }}>
           <div className="cm-section-title" style={{ margin: "0" }}>

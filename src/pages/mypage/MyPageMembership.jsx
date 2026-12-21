@@ -571,12 +571,22 @@ export default function MyPageMembership() {
   // 9-1. 현재 이용권 조회
   // ========================================
   const loadMembership = async () => {
-    const data = await getCurrentMembership();
+  const data = await getCurrentMembership();
 
-    setMembership(data);
+  // 유효한 이용권 정보인지 확인
+  if (
+    !data ||
+    !["FREE", "PREMIUM"].includes(data.type)
+  ) {
+    throw new Error(
+      "이용권 정보를 정상적으로 확인하지 못했어요."
+    );
+  }
 
-    return data;
-  };
+  setMembership(data);
+
+  return data;
+};
 
   // ========================================
   // 9-2. 페이지 초기 데이터 조회

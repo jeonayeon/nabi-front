@@ -83,7 +83,6 @@ function StudyPracticeRetry({ studyId }) {
   const [token, setToken] = useAtom(tokenAtom);
   const [data, setData] = useState(null);     // { title, subject, studyDate, area, planType, retryNo, problems: [{ studyProblemId, no, passage, q, sub, opts, hints, prevChoice, prevStatus, prevMistake }] }
   const [loadError, setLoadError] = useState(false);
-  const [reload, setReload] = useState(0);    // [남은 문제 다시 풀기]를 누르면 다시 불러온다
   const [cur, setCur] = useState(0);
   const [picks, setPicks] = useState({});     // { studyProblemId: 0~4 또는 '?' }
   const [hints, setHints] = useState({});     // { studyProblemId: 연 힌트 수 0~3 }
@@ -92,7 +91,6 @@ function StudyPracticeRetry({ studyId }) {
   const [asking, setAsking] = useState(false);
   const [modal, setModal] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const [result, setResult] = useState(null); // 제출 뒤 { retryNo, total, correct, remaining, items }
   const startedAt = useRef(null);
   const logRef = useRef(null);                // 대화창: 정해진 높이 안에서 스크롤, 새 말이 오면 맨 아래로
 
@@ -104,7 +102,7 @@ function StudyPracticeRetry({ studyId }) {
   useEffect(() => {
     if (!token) return;
     let alive = true;
-    setData(null); setLoadError(false); setCur(0); setPicks({}); setHints({}); setChats({}); setResult(null);
+    setData(null); setLoadError(false); setCur(0); setPicks({}); setHints({}); setChats({});
     kaxios(token, setToken)
       .post('/plan/study/retry', null, { params: { studyId } })
       .then((res) => {
@@ -117,11 +115,10 @@ function StudyPracticeRetry({ studyId }) {
       })
       .catch((err) => { console.log(err); if (alive) setLoadError(true); });
     return () => { alive = false; };
-  }, [token, studyId, reload]);
+  }, [token, studyId]);
 
   const theme = data?.planType === 'JEONGSI' ? 'cm-theme-jeongsi' : 'cm-theme-naesin';
   const resultUrl = `/study/result/${studyId}`;
-  const reviewUrl = `/study/review/${studyId}`;
 
   if (loadError) {
     return (
@@ -168,92 +165,6 @@ function StudyPracticeRetry({ studyId }) {
     </>
   );
 
-  // 다시 제출한 결과: 처음 결과 화면과 같은 모양. 맞았는지와 고른 답의 실수만 보여 준다(정답은 해설 보기에서)
-  if (result) {
-    const items = result.items;
-    const left = result.remaining;
-    const rate = result.total ? Math.round((result.correct / result.total) * 100) : 0;
-    const sec = result.elapsedSec ?? 0;
-    const took = sec < 60 ? `${sec}초` : `${Math.floor(sec / 60)}분${sec % 60 ? ` ${sec % 60}초` : ''}`;
-    const hintUsed = items.reduce((n, it) => n + (it.hintLevel || 0), 0);
-    return (
-      <>
-        <div className={theme}>
-          {head}
-          <div className="st-wide st-g2">
-            <div>
-              <div className="cm-card st-score">
-                <span className="dt-chip">다시 풀기 {result.retryNo}회 결과</span>
-                {' '}
-                <span className="dt-chip cm-line">{data.area}</span>
-                <h2 className="st-h2">{result.total}문제 중 {result.correct}문제를 맞혔어요</h2>
-                <div style={{ color: "var(--accent-text)", fontWeight: 650, fontSize: "13px" }}>
-                  다시 푼 문제 정답률 {rate}%
-                  <span className="cm-muted" style={{ fontWeight: 500 }}> · 걸린 시간 {took} · 본 힌트 {hintUsed}개</span>
-                </div>
-                <div className="st-ox">
-                  {items.map((it) => (
-                    <div key={it.no} className={it.isCorrect ? 'cm-o' : 'cm-x'} style={{ cursor: "pointer" }} onClick={() => navigate(`${reviewUrl}?no=${it.no}`)}>
-                      <span>{it.no}번</span>
-                      <b>{it.isCorrect ? '○' : '✕'}</b>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="cm-card">
-                <div className="cm-flex-between">
-                  <b className="dt-h" style={{ margin: "0" }}>문제별 결과</b>
-                  <span className="cm-muted" style={{ fontSize: "12px" }}>누르면 그 문제의 해설을 봐요</span>
-                </div>
-                {items.map((it) => {
-                  const r = RETRY_RESULT[it.status] || RETRY_RESULT.WRONG;
-                  const sub = [
-                    it.myChoice != null ? `내 답 ${it.myChoice + 1}${!it.isCorrect && it.mistake ? ` · ${it.mistake}에서 나오는 답이에요` : ''}` : null,
-                    it.hintLevel > 0 ? `힌트 ${it.hintLevel}개 봄` : null,
-                  ].filter(Boolean).join(' · ');
-                  return (
-                    <div key={it.no} className="dt-step st-rowlink" onClick={() => navigate(`${reviewUrl}?no=${it.no}`)}>
-                      <span className="cm-n">{it.no}</span>
-                      <div style={{ flex: 1 }}>
-                        <b className={`st-res ${r.cls}`}><span className="st-res-ic">{r.icon}</span>{r.text}</b>
-                        {sub && <div className="cm-muted" style={{ fontSize: "12px" }}>{sub}</div>}
-                      </div>
-                      <span className="cm-muted" style={{ marginLeft: "8px" }}>해설 ›</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="st-side">
-              <div className="cm-card st-next">
-                <b className="dt-h">{left > 0 ? `아직 못 맞힌 문제가 ${left}개 있어요` : '틀렸던 문제를 모두 맞혔어요'}</b>
-                <div className="cm-muted" style={{ fontSize: "12.5px", margin: "4px 0 12px" }}>
-                  {left > 0 ? '정답을 보기 전에 힌트를 더 열어 보거나 AI에게 물어보며 한 번 더 풀어 보세요' : '해설로 풀이를 한 번 더 확인하고 오늘 학습을 마치면 돼요'}
-                </div>
-                <div style={{ display: "flex", gap: "8px" }}>
-                  <button className="cm-btn cm-btn-outline" style={{ flex: 1 }} onClick={() => navigate(reviewUrl)}>전체 문제 보기</button>
-                  {left > 0 && (
-                    <button className="cm-btn cm-btn-outline" style={{ flex: 1 }} onClick={() => navigate(`${reviewUrl}?filter=wrong`)}>틀린 문제 보기</button>
-                  )}
-                </div>
-                {left > 0 && (
-                  <button className="cm-btn cm-primary" style={{ width: "100%", marginTop: "8px" }}
-                    onClick={() => { setReload((n) => n + 1); window.scrollTo(0, 0); }}>남은 {left}문제 다시 풀기 →</button>
-                )}
-              </div>
-              <div className="cm-card">
-                <b className="dt-h">체크는 자동으로 돼요</b>
-                <div className="dt-p">해설을 보고 [오늘 학습 마치기]를 누르면 오늘의 할 일이 체크돼요. 지금 나가도 결과는 풀이 내역에 저장돼 있어요.</div>
-                {/* 처음 풀기를 낸 뒤에는 어느 화면에서든 학습을 마칠 수 있게. 다시 풀 문제가 없으면 강조 */}
-                <button className={`cm-btn ${left > 0 ? 'cm-btn-outline' : 'cm-primary'}`} style={{ width: "100%", marginTop: "10px" }} onClick={() => navigate(`/study/done/${studyId}`)}>오늘 학습 마치기</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </>
-    );
-  }
-
   const pick = (v) => setPicks({ ...picks, [pid]: v });
   const openHint = () => setHints({ ...hints, [pid]: Math.min(3, opened + 1) });
 
@@ -289,9 +200,9 @@ function StudyPracticeRetry({ studyId }) {
     const elapsedSec = startedAt.current ? Math.round((Date.now() - startedAt.current) / 1000) : null;
     kaxios(token, setToken)
       .post('/plan/study/retry/submit', { answers, hintLevels, elapsedSec }, { params: { studyId } })
-      .then((res) => { setResult({ ...res.data, elapsedSec }); window.scrollTo(0, 0); })
-      .catch((err) => { console.log(err); alert('제출하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); })
-      .finally(() => setSubmitting(false));
+      // 채점되면 결과 화면으로. 이번에 다시 푼 점수는 함께 넘겨 한 줄로 보여 준다
+      .then(({ data: r }) => { navigate(resultUrl, { state: { retry: { retryNo: r.retryNo, total: r.total, correct: r.correct } } }); window.scrollTo(0, 0); })
+      .catch((err) => { console.log(err); alert('제출하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); setSubmitting(false); });
   };
 
   const prev = p.prevChoice != null
@@ -427,13 +338,6 @@ function StudyPracticeRetry({ studyId }) {
   );
 }
 
-const RETRY_RESULT = {
-  CORRECT: { text: '맞았어요', icon: '✓', cls: 'st-res-good' },
-  WRONG: { text: '틀렸어요', icon: '✕', cls: 'st-res-bad' },
-  UNKNOWN: { text: '모르겠어요', icon: '?', cls: 'st-res-unknown' },
-  UNANSWERED: { text: '안 풀었어요', icon: '–', cls: 'st-res-unknown' },
-};
-
 const SUBJECT_NAME = { KOREAN: '국어', ENGLISH: '영어', MATH: '수학' };
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
 // "2026-12-09" → "12/9 (수)"
@@ -479,7 +383,13 @@ export default function StudyPractice() {
       })
       .catch((err) => {
         console.log(err);
-        if (alive) setLoadError(true);
+        if (!alive) return;
+        // 개념 카드가 아직 없는 제안: 개념 화면에서 크레딧을 확인받고 시작한다
+        if (err.response?.status === 409) {
+          navigate(`/study/concept/${studyId}`, { replace: true });
+          return;
+        }
+        setLoadError(true);
       });
     return () => { alive = false; };
   }, [token, studyId, view]);
