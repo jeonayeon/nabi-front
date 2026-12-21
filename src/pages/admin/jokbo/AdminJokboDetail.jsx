@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { kaxios } from '../../../config';
-import { useAtom } from 'jotai';
-import { tokenAtom } from '../../../atoms';
+import { useAtom, useSetAtom } from 'jotai';
+import { tokenAtom, adminToastAtom } from '../../../atoms';
 
 
 
@@ -20,6 +20,7 @@ export default function AdminJokboDetail() {
   const jokboId = searchParams.get('jokboId');
 
   const [token, setToken] = useAtom(tokenAtom)
+  const setToast = useSetAtom(adminToastAtom)   // 반려/승인 처리 토스트
 
   const [jokbo, setJokbo] = useState(null)
   const [rejectReason, setRejectReason] = useState('')
@@ -52,13 +53,13 @@ export default function AdminJokboDetail() {
 
   //
   const reject = () => {
-    if (!rejectReason.trim()) return alert("반려 사유를 입력하세요.");
+    if (!rejectReason.trim()) return setToast({ type: 'error', message: '반려 사유를 입력하세요.' });
     kaxios(token, setToken).post("/admin/jokboReject", null, {
       params: {jokboId, rejectReason}
     }).then(res=> {
       return res.data
     }).then(data=> {
-      alert("반려 처리 완료");
+      setToast({ type: 'success', message: '반려 처리 완료' });
       submit()
     }).catch(err=> {
       console.log(err)
@@ -71,7 +72,7 @@ export default function AdminJokboDetail() {
     }).then(res=> {
       return res.data
     }).then(data=> {
-      alert("승인 완료");
+      setToast({ type: 'success', message: '승인 완료' });
       submit()
     }).catch(err=> {
       console.log(err)

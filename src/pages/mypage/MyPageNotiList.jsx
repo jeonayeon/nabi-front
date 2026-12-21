@@ -3,6 +3,7 @@ import { useAtom } from 'jotai';
 import { useNavigate } from 'react-router-dom';
 import { kaxios } from '../../config';
 import { tokenAtom } from '../../atoms';
+import NotiIcon from '../../components/common/NotiIcon';   // 알림 아이콘 공통 컴포넌트 (Header와 공유)
 
 
 
@@ -41,49 +42,7 @@ const CATEGORY_GROUP = {
   SYSTEM: 'notice',
 };
 
-/* ── 그룹별 아이콘 (원본 디자인 그대로) ── */
-function NotiIcon({ group }) {
-  const base = { fill: 'none', height: 18, width: 18, stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', strokeWidth: 1.8, viewBox: '0 0 24 24' };
-
-  if (group === 'study') {
-    // 시계
-    return (
-      <svg aria-hidden="true" {...base}>
-        <circle className="cm-i-fill" cx="12" cy="12" r="8.5" />
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="M12 7.5V12l3 2" />
-      </svg>
-    );
-  }
-  if (group === 'payment') {
-    // 카드
-    return (
-      <svg aria-hidden="true" {...base}>
-        <rect className="cm-i-fill" height="3" width="18" x="3" y="9" />
-        <rect height="14" rx="2" width="18" x="3" y="5" />
-        <path d="M3 9h18M3 12h18M7 16h4" />
-      </svg>
-    );
-  }
-  if (group === 'inquiry') {
-    // 편지
-    return (
-      <svg aria-hidden="true" {...base}>
-        <rect className="cm-i-fill" height="13" rx="2" width="18" x="3" y="5.5" />
-        <rect height="13" rx="2" width="18" x="3" y="5.5" />
-        <path d="M3.5 7l8.5 6 8.5-6" />
-      </svg>
-    );
-  }
-  // notice (기본)
-  // 확성기
-  return (
-    <svg aria-hidden="true" {...base}>
-      <path className="cm-i-fill" d="M4 10v4h3l8 4V6l-8 4z" />
-      <path d="M4 10v4h3l8 4V6l-8 4zM7 14l1 5h3l-1-4M18 9a3 3 0 0 1 0 6" />
-    </svg>
-  );
-}
+// NotiIcon은 ../../components/common/NotiIcon.jsx 로 분리됨 (Header와 공유)
 
 /* ── 그룹별 한글 라벨 ── */
 const GROUP_LABEL = {
@@ -123,6 +82,7 @@ export default function MyPageNotiList() {
   
 
   /* 알림 목록 가져오기 */
+  // deps 빈 배열 = 페이지 최초 진입 시에만 조회 (칩 필터는 프론트에서 filter만 함)
   useEffect(() => {
     const fetchList = async () => {
       try {
@@ -150,6 +110,19 @@ export default function MyPageNotiList() {
 
   /* 안 읽은 알림 수 */
   const unreadCount = notiList.filter(n => !n.isRead).length;
+
+  /* 모두 읽음 처리 — 안 읽은 알림이 있을 때만 호출됨 */
+  const handleAllConfirm = async () => {
+    try {
+      const res = await kaxios(token, setToken).post('/member/fcmNoticeAllConfirm');
+      if (res.data === true) {
+        // 로컬 상태의 모든 알림을 읽음 처리로 바꿔줌
+        setNotiList(prev => prev.map(n => ({ ...n, isRead: true })));
+      }
+    } catch (e) {
+      console.log('모두 읽음 처리 실패', e);
+    }
+  };
 
   /* 알림 클릭 → 읽음 처리 + 이동 */
   const handleClick = async (noti) => {
@@ -192,6 +165,10 @@ export default function MyPageNotiList() {
             )}
           </div>
           <div className="cm-ph-actions">
+            {/* 모두 읽음 버튼 — 안 읽은 알림이 있을 때만 */}
+            {unreadCount > 0 && (
+              <a className="cm-btn cm-sm cm-ghost" onClick={handleAllConfirm}>모두 읽음</a>
+            )}
             <a className="cm-btn cm-sm cm-ghost" onClick={() => navigate('/mypage/notiSetting')}>알림 설정</a>
           </div>
         </div>

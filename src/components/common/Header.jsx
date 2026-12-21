@@ -1,9 +1,11 @@
 import { baseUrl, kaxios } from '../../config';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { fcmMessageAtom, tokenAtom } from '../../atoms';
 import { memberAtom } from '../../atoms';
+import NotiIcon from './NotiIcon';   // 알림 아이콘 공통 컴포넌트 (MyPageNotiList와 공유)
+import { getCurrentMembership } from '../../api/membershipApi';   // 헤더 프리미엄 뱃지 표시용
 
 
 
@@ -37,46 +39,7 @@ const CATEGORY_GROUP = {
   SYSTEM: 'notice',
 };
 
-/* ── 그룹별 아이콘 ── */
-function NotiIcon({ group }) {
-  const base = { fill: 'none', height: 18, width: 18, stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', strokeWidth: 1.8, viewBox: '0 0 24 24' };
-
-  if (group === 'study') {
-    return (
-      <svg aria-hidden="true" {...base}>
-        <circle className="cm-i-fill" cx="12" cy="12" r="8.5" />
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="M12 7.5V12l3 2" />
-      </svg>
-    );
-  }
-  if (group === 'payment') {
-    return (
-      <svg aria-hidden="true" {...base}>
-        <rect className="cm-i-fill" height="3" width="18" x="3" y="9" />
-        <rect height="14" rx="2" width="18" x="3" y="5" />
-        <path d="M3 9h18M3 12h18M7 16h4" />
-      </svg>
-    );
-  }
-  if (group === 'inquiry') {
-    return (
-      <svg aria-hidden="true" {...base}>
-        <rect className="cm-i-fill" height="13" rx="2" width="18" x="3" y="5.5" />
-        <rect height="13" rx="2" width="18" x="3" y="5.5" />
-        <path d="M3.5 7l8.5 6 8.5-6" />
-      </svg>
-    );
-  }
-  return (
-    <svg aria-hidden="true" {...base}>
-      <path className="cm-i-fill" d="M4 10v4h3l8 4V6l-8 4z" />
-      <path d="M4 10v4h3l8 4V6l-8 4zM7 14l1 5h3l-1-4M18 9a3 3 0 0 1 0 6" />
-    </svg>
-  );
-}
-
-
+// NotiIcon은 ../components/common/NotiIcon.jsx 로 분리됨 (MyPageNotiList와 공유)
 
 // UserLayout.jsx도 맞춰서 바꿔야 함
 
@@ -96,6 +59,10 @@ export default function Header({ guest = false }) {
   const member = useAtomValue(memberAtom)
 
   const [point, setPoint] = useState(0)
+
+  // 현재 이용권 타입 ('FREE' | 'BASIC' | 'PREMIUM' | null)
+  // PREMIUM일 때만 헤더에 "프리미엄" 뱃지 표시 (FREE/BASIC/비로그인은 미표시)
+  const [membershipType, setMembershipType] = useState(null)
 
   // 토큰 갱신용 - kaxios가 토큰 만료 시 새 토큰을 저장할 때 씀
   const setToken = useSetAtom(tokenAtom);
@@ -130,12 +97,21 @@ export default function Header({ guest = false }) {
     if (isLogin) handlePoint()
   }, [])
 
+  // 로그인 상태면 현재 이용권 타입 조회 → 프리미엄 뱃지 표시 결정
+  useEffect(() => {
+    if (!isLogin) { setMembershipType(null); return; }
+    getCurrentMembership()
+      .then(data => setMembershipType(data?.type ?? null))
+      .catch(() => setMembershipType(null))   // 조회 실패 시 안전하게 뱃지 미표시
+  }, [isLogin])
+
 
   // 알림
   const [fcmMessage, setFcmMessage] = useAtom(fcmMessageAtom)
   const [fcmNoticeList, setFcmNoticeList] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef(null)   // 바깥 클릭 감지용 — 종+드롭다운을 감싸는 div에 붙임
 
   //   1) 처음 화면 열릴 때, 읽지 않은 알림 목록 + 개수 가져오기
   const getFcmNoticeList = () => {
@@ -158,18 +134,40 @@ export default function Header({ guest = false }) {
 
 
 
-  //   2) 종 아이콘 클릭할 때, 모달 열고 읽지 않은 알림 목록 가져오기
+  //   2) 종 아이콘 클릭할 때, 모달 열고/닫기 (닫혀있던 경우엔 목록도 새로 가져옴)
   const fcmNoticeClick = () => {
-    if (unreadCount === 0) return
     if (!notifOpen) getFcmNoticeList()
     setNotifOpen(!notifOpen)
   }
 
+  //   2-1) 드롭다운 바깥을 누르면 자동으로 닫히게
+  //       notifRef가 가리키는 영역 밖에서 마우스 다운이 일어나면 닫음
+  useEffect(() => {
+    if (!notifOpen) return
+    const handleOutside = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false)
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [notifOpen])
+
+  //   2-2) 모두 읽음 처리 — 드롭다운/알림 내역에서 호출
+  const confirmAll = () => {
+    kaxios(accessToken, setToken).post("/member/fcmNoticeAllConfirm")
+      .then(res => {
+        if (res.data === true) {
+          setFcmNoticeList([])
+          setUnreadCount(0)
+        }
+      }).catch(err => console.log(err))
+  }
+
 
   //   3) 새 알림이 실시간으로 올 때
+  //      setUnreadCount(prev => prev + 1) 처럼 함수형으로 써야 짧게 2개 연속 올 때 카운트 유실 없음
   useEffect(()=> {
     if (fcmMessage) {
-      setUnreadCount(unreadCount+1)
+      setUnreadCount(prev => prev + 1)
       setFcmMessage(null)
     }
   }, [fcmMessage])
@@ -371,7 +369,7 @@ export default function Header({ guest = false }) {
 
 
         {/* 4. 알림 */}
-        <div aria-label="알림" className="cm-bell" onClick={fcmNoticeClick}>
+        <div aria-label="알림" className="cm-bell" onClick={fcmNoticeClick} ref={notifRef}>
           <svg aria-hidden="true" fill="none" height="17" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" viewBox="0 0 24 24" width="17">
             <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
             <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
@@ -386,39 +384,58 @@ export default function Header({ guest = false }) {
                     안 읽은 알림{' '}
                     <b>{unreadCount}</b>
                   </span>
+                  {/* 모두 읽음 버튼 — 안 읽은 알림이 있을 때만 표시 */}
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      className="cm-btn cm-sm cm-ghost"
+                      style={{ marginLeft: 'auto', fontSize: 12, padding: '2px 8px' }}
+                      onClick={(e) => { e.stopPropagation(); confirmAll(); }}
+                    >
+                      모두 읽음
+                    </button>
+                  )}
                 </div>
                 <div className="nt-list">
-                  {showFive.map(fcmNotice => {
-                    const group = CATEGORY_GROUP[fcmNotice.category] || 'notice';
-                    return (
-                      <button className="nt-li" type="button" key={fcmNotice.notiId} onClick={() => confirm(fcmNotice)}>
-                        <span className="cm-line-item">
-                          <NotiIcon group={group} />
-                        </span>
-                        {' '}
-                        <span className="nt-body">
-                          <span className="nt-top">
-                            <b className="nt-title">{fcmNotice.title}</b>
-                            <span className="nt-time">{fmtDate(fcmNotice.createdAt)}</span>
-                          </span>
-                          <span className="nt-sub">{fcmNotice.content}</span>
-                        </span>
-                        {' '}
-                        <span className="nt-dot" onClick={(e) => { e.stopPropagation(); confirm(fcmNotice); }}></span>
-                      </button>
-                    );
-                  })}
+                  {fcmNoticeList.length === 0 ? (
+                    <p className="cm-muted" style={{ padding: '28px 0', textAlign: 'center', fontSize: '14px', margin: 0 }}>
+                      모든 알림을 확인했어요
+                    </p>
+                  ) : (
+                    <>
+                      {showFive.map(fcmNotice => {
+                        const group = CATEGORY_GROUP[fcmNotice.category] || 'notice';
+                        return (
+                          <button className="nt-li" type="button" key={fcmNotice.notiId} onClick={() => confirm(fcmNotice)}>
+                            <span className="cm-line-item">
+                              <NotiIcon group={group} />
+                            </span>
+                            {' '}
+                            <span className="nt-body">
+                              <span className="nt-top">
+                                <b className="nt-title">{fcmNotice.title}</b>
+                                <span className="nt-time">{fmtDate(fcmNotice.createdAt)}</span>
+                              </span>
+                              <span className="nt-sub">{fcmNotice.content}</span>
+                            </span>
+                            {' '}
+                            <span className="nt-dot" onClick={(e) => { e.stopPropagation(); confirm(fcmNotice); }}></span>
+                          </button>
+                        );
+                      })}
 
-                  {/* 더보기 버튼 */}
-                  {fcmNoticeList.length > 5 && (
-                    <button
-                      className="cm-btn cm-sm cm-ghost"
-                      style={{ width: '100%', marginTop: 8 }}
-                      type="button"
-                      onClick={() => setShowAll(prev => !prev)}
-                    >
-                      {showAll ? '접기 ▲' : `더보기 (${fcmNoticeList.length - 5}) ▼`}
-                    </button>
+                      {/* 더보기 버튼 */}
+                      {fcmNoticeList.length > 5 && (
+                        <button
+                          className="cm-btn cm-sm cm-ghost"
+                          style={{ width: '100%', marginTop: 8 }}
+                          type="button"
+                          onClick={() => setShowAll(prev => !prev)}
+                        >
+                          {showAll ? '접기 ▲' : `더보기 (${fcmNoticeList.length - 5}) ▼`}
+                        </button>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
@@ -429,14 +446,17 @@ export default function Header({ guest = false }) {
 
 
 
-        {/* 5. 프리미엄 여부
-        {`${member?.membership === 'PREMINUM'}` && (
-            <div className="cm-premium" id="cm-premium-badge" style={{ cursor: "pointer" }} onClick={() => navigate('/mypage/membership')}>
-            프리미엄</div>
-        )} */}
+        {/* 5. 프리미엄 뱃지 — membershipType이 PREMIUM일 때만 표시 */}
+        {membershipType === 'PREMIUM' && (
+          <div className="cm-premium" id="cm-premium-badge" style={{ cursor: "pointer" }} onClick={() => navigate('/mypage/membership')}>
+            프리미엄
+          </div>
+        )}
 
         {/* 6. 프로필 사진/이름 */}
-        <div className="cm-mypage" style={{ cursor: "pointer" }} onClick={() => navigate(isAdmin ? '/admin/dashboard' : '/mypage/profile')}>
+        {/* 관리자 계정이면 어느 페이지에 있든 대시보드로, 일반 유저는 마이페이지 프로필로 이동 */}
+        {/* isAdmin(URL 기반)과 달리 role로 체크해야 관리자가 /today 같은 일반 화면에 있을 때도 올바르게 동작 */}
+        <div className="cm-mypage" style={{ cursor: "pointer" }} onClick={() => navigate(member?.role === 'ADMIN' ? '/admin/dashboard' : '/mypage/profile')}>
           <img src={member?.profileImg ? `${baseUrl}/image/pupload?filename=${member?.profileImg}`
                                       : "/person.svg"}
               className="cm-avatar" id="cm-head-avatar"
