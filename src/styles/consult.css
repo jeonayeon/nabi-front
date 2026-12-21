@@ -249,3 +249,21 @@
    - 흐려지는 건 0.3초 뒤에 시작, 다 받으면 바로 원래대로 (빨리 오면 깜빡이지 않게) */
 .cs-stat-body{transition:opacity .15s;}
 .cs-stat-body.cs-refetch{opacity:.4;pointer-events:none;transition:opacity .2s .3s;}
+
+/* [통계 상세] 추가: 합격자 통계 - 표 줄 누르기 + 오른쪽 합격자와 나 비교 (ConsultStats) */
+.cs-area tr.cs-row-pick{cursor:pointer}
+.cs-area tr.cs-row-pick:hover td{background:var(--cm-soft)}
+.cs-area tr.cs-row-on td{background:var(--cm-pt-l)}
+.cs-area tr.cs-row-on td:first-child{box-shadow:inset 3px 0 0 var(--cm-pt-d)}
+.cs-sub{font-size:14px;font-weight:700;margin:10px 0 0}
+.cs-el-row{display:grid;grid-template-columns:minmax(0,7em) 1fr 3.2em 5em;align-items:center;gap:8px}
+.cs-el-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-bar{position:relative;height:8px;border-radius:4px;background:var(--cm-soft);overflow:hidden}
+.cs-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--cm-pt-fill)}
+.cs-bar.cs-bar-me i{background:var(--cm-pt-d)}
+.cs-ai-box{border-top:1px dashed var(--cm-line);padding-top:12px;margin-top:4px}
+.cs-ai-list{margin:2px 0 0;padding-left:18px}
+.cs-ai-list li{font-size:13px;line-height:1.6}
+
+/* [통계 상세] 수정: 내 목표 별표 */
+.cs-star{color:var(--cm-pt-d);font-weight:700}
