@@ -1,0 +1,180 @@
+/* 응시 메인 전용 과목 색상 */
+.lth-home {
+    --lth-accent: #b65540;
+    --lth-soft: #fcebe4;
+    font-variant-numeric: tabular-nums;
+}
+.lth-home [data-subject="ENG"] { --lth-accent: #30765b; --lth-soft: #e6f4ec; }
+.lth-home [data-subject="MATH"] { --lth-accent: #326fa8; --lth-soft: #e7f1fb; }
+.lth-home h2, .lth-home h3 { margin: 0; font-size: 18px; }
+.lth-line, .lth-hero-main, .lth-confirm-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.lth-muted, .lth-home small { font-size: 12px; color: var(--muted); }
+.lth-home .lth-hero {
+    background: linear-gradient(110deg, #fffdf9 20%, #fff1ea);
+    border-color: #efd6cb;
+    padding: 26px 30px 16px;
+}
+.lth-hero-main { gap: 22px; }
+.lth-hero h2 { margin: 15px 0 10px; font-size: clamp(20px, 2.2vw, 26px); }
+.lth-hero p { font-size: 14px; line-height: 1.65; margin: 0; color: #70635c; word-break: keep-all; }
+.lth-subjects, .lth-subjects > span, .lth-card h3, .lth-credit, .lth-trend-caption {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.lth-subjects { gap: 18px; font-size: 14px; font-weight: 650; }
+.lth-icon {
+    display: inline-grid;
+    place-items: center;
+    color: var(--lth-accent);
+    background: var(--lth-soft);
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+}
+.lth-action { display: grid; gap: 9px; width: 245px; max-width: 100%; font-size: 13px; }
+.lth-action progress { width: 100%; height: 8px; accent-color: #db745b; }
+.lth-home .lth-start.cm-primary { min-height: 52px; font-size: 16px; gap: 14px; background: #df765e; color: white; }
+.lth-home .lth-start.cm-primary:hover { background: #c66450; }
+.lth-credit {
+    margin-top: 20px;
+    padding-top: 13px;
+    border-top: 1px solid #efdcd1;
+    gap: 5px 18px;
+    color: #78675f;
+    font-size: 12px;
+}
+.lth-credit b { color: #a34e3b; }
+.lth-confirm { max-height: 90vh; overflow-y: auto; }
+.lth-confirm-actions { margin-top: 14px; justify-content: flex-end; }
+
+/* 과목별 요약과 독립된 이력 스크롤 */
+.lth-heading { margin: 28px 0 14px; }
+.lth-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.lth-cards > .lth-card.cm-card { min-width: 0; padding: 18px; margin: 0; }
+.lth-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+}
+.lth-summary small { display: block; margin-bottom: 5px; }
+.lth-summary strong { font-size: 23px; color: var(--lth-accent); }
+.lth-summary > div:last-child { text-align: right; font-size: 14px; }
+.lth-summary > div:last-child b { line-height: 28px; }
+.lth-change, .lth-recent {
+    padding: 3px 6px;
+    font-size: 11px;
+    border-radius: 7px;
+    font-weight: 650;
+    color: var(--lth-accent);
+    background: var(--lth-soft);
+    white-space: nowrap;
+}
+.lth-recent { margin-left: 6px; }
+.lth-list {
+    --row-height: 104px;
+    max-height: calc(3 * var(--row-height));
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #dfd9d0 transparent;
+    padding-right: 5px;
+}
+.lth-entry {
+    min-height: var(--row-height);
+    box-sizing: border-box;
+    display: grid;
+    align-content: center;
+    gap: 6px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.lth-entry time { font-weight: 650; }
+.lth-entry .lth-line { gap: 4px; }
+.lth-entry:last-child { border-bottom: 0; }
+.lth-links { display: flex; justify-content: flex-end; gap: 16px; }
+.lth-links a, .lth-links button, .lth-more {
+    background: transparent;
+    border: 0;
+    padding: 3px 0;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--lth-accent);
+    cursor: pointer;
+    text-decoration: none;
+}
+.lth-links a:hover, .lth-links button:hover, .lth-more:hover { text-decoration: underline; }
+.lth-more { width: 100%; padding: 14px 0; }
+.lth-empty { text-align: center; padding: 24px 0; color: var(--muted); font-size: 13px; }
+
+/* 최근 6회 추이 */
+.lth-growth { margin-top: 20px; }
+.lth-tabs { display: flex; padding: 4px; border: 1px solid var(--line); border-radius: 24px; }
+.lth-tabs button {
+    border: 0;
+    border-radius: 20px;
+    padding: 7px 16px;
+    font: inherit;
+    font-size: 13px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+.lth-tabs button[aria-pressed="true"] { color: var(--lth-accent); background: var(--lth-soft); font-weight: 700; }
+.lth-trend-caption { margin-top: 15px; font-size: 14px; }
+.lth-chart-scroll { overflow-x: auto; }
+.lth-chart { position: relative; margin: 42px 8px 38px 44px; height: 150px; color: var(--lth-accent); }
+.lth-gridline {
+    position: absolute;
+    right: 0;
+    left: 0;
+    border-bottom: 1px dashed var(--line);
+    font-size: 11px;
+    line-height: 0;
+    text-indent: -39px;
+    color: var(--muted);
+}
+.lth-chart svg { width: 100%; height: 100%; display: block; }
+.lth-point { position: absolute; inset-block: 0; color: inherit; font-size: 12px; }
+.lth-point b, .lth-point time { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.lth-point b { padding-bottom: 10px; }
+.lth-point b::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translate(-50%, 50%);
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0 2px white;
+}
+.lth-point time { top: calc(100% + 12px); color: var(--muted); }
+.lth-point:hover b, .lth-point:focus-visible b { text-decoration: underline; }
+@media (max-width: 1024px) {
+    .lth-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 800px) {
+    .lth-action { width: 100%; }
+    .lth-home .lth-hero { padding: 20px; }
+}
+@media (max-width: 680px) {
+    .lth-cards { grid-template-columns: minmax(0, 1fr); }
+    .lth-subjects { gap: 10px; }
+    .lth-subjects > span { gap: 4px; }
+    .lth-tabs button { padding: 6px 12px; }
+}

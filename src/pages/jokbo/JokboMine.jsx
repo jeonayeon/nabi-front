@@ -3,6 +3,7 @@ import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 import JokboAnswerKey from './JokboAnswerKey';
+import JokboTitle, { toneStyle } from '../../components/jokbo/JokboTitle'; // [족보 제목] 추가: 과목 색 태그 + 읽기 쉬운 제목
 
 
 /**
@@ -91,7 +92,7 @@ function ConfirmModal({ item, onClose }) {
       <section aria-label={`${item.subject} 시험지`} aria-modal="true" className="cm-modal cm-lg" role="dialog">
         <div className="cm-modal-head">
           <div>
-            <h2>{item.year}년 · {item.grade}학년 {item.semester}학기 · {EXAM_LABEL[item.examType]} · {item.subject}</h2>
+            <JokboTitle item={item} as="h2" /> {/* [족보 제목] 수정 */}
             <p className="cm-desc">
               {item.schoolName} · 시험지 {total}장 · 내가 업로드한 시험지 원본이에요</p>
           </div>
@@ -209,12 +210,12 @@ export default function JokboMine() {
         <p className="cm-hint-box">올린 시험지는 이름 없이 통계에만 쓰여요. 업로드 동의에 따라 한 번 올린 자료는 삭제할 수 없어요. 반영이 끝나면 50P가 적립돼요.</p>
         {/* 올린 자료 카드 - 누르면 원본 보기 */}
         {list.map((it) => (
-          <article key={it.jokboId} className="jb-card" style={{ cursor: "pointer" }}
+          <article key={it.jokboId} className="jb-card jb-sc" style={{ cursor: "pointer", ...toneStyle(it.subject) }}
             onClick={() => setViewItem(it)}>
             <div className="cm-grow">
-              <h3>{it.year}년 · {it.grade}학년 {it.semester}학기 · {EXAM_LABEL[it.examType]} · {it.subject}</h3>
-              <p className="cm-tiny cm-muted">
-                {it.schoolName} · 시험지 {it.pageCount}장 · {it.hasAnswerKey ? '답지 있음' : '답지 없음'} · {dayText(it.createdAt)} 올림
+              <JokboTitle item={it} /> {/* [족보 제목] 수정 */}
+              <p className="cm-tiny cm-muted jb-meta">
+                <b>{it.schoolName}</b> · 시험지 {it.pageCount}장 · {it.hasAnswerKey ? '답지 있음' : '답지 없음'} · {dayText(it.createdAt)} 올림
               </p>
             </div>
 

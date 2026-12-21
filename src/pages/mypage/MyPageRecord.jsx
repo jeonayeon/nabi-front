@@ -3,6 +3,7 @@ import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import AiWaiting from '../../components/common/AiWaiting'; // [학생부 로딩] 추가: AI 기다리는 동안 보여 주는 공통 로딩창
 
 /**
  * 학생부 기록 (?tab=CREATIVE/SUBJECT/BEHAVIOR)
@@ -220,6 +221,18 @@ function PopupModal({ file, counts, onDone, onClose }) {
         </div>
       </section>
     </div>
+    {/* [학생부 로딩] 추가: 파일을 읽는 동안(loading) 화면 전체를 덮는 로딩창
+          - 팝업보다 위에 뜸 (로딩창 z-index 2000 > 팝업 100)
+          - 30초 기준으로 단계 문구가 넘어가고, 마지막 단계는 끝날 때까지 머묾 */}
+    {loading && (
+      <AiWaiting
+        variant="overlay"
+        title="AI가 학생부를 읽고 있어요"
+        desc="끝나면 학생부 항목이 자동으로 채워져요 · 창을 닫지 마세요"
+        steps={["PDF 파일 확인", "학생부 글자 읽기", "교과 세특 · 창체 · 행동특성 나누기", "학생부 항목 저장"]}
+        estSec={30}
+      />
+    )}
     </>
   );
 }

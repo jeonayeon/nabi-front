@@ -7,7 +7,7 @@ import Modal from '../common/Modal';
 
 /**
  * 플래너 크레딧 (내신·정시·제안 학습 공통)
- * - 플랜은 저장할 때, AI 제안은 개념 카드를 처음 만들 때 크레딧을 쓴다. 금액은 서버의 정책 값을 그대로 쓴다
+ * - 플랜은 저장할 때, AI 제안은 [학습 시작]을 누를 때(개념 카드 + 예제 5문제 한 세트) 크레딧을 쓴다. 금액은 서버의 정책 값을 그대로 쓴다
  * - 화면은 미리 알려 주기만 하고, 실제로 막고 차감하는 것은 서버다 (모자라면 402)
  */
 
@@ -49,6 +49,42 @@ export function CreditLine({ text, cost, remaining }) {
         ? <>크레딧이 부족해요. 필요 {num(cost)} · 보유 {num(remaining)} <Link to="/membership" style={{ textDecoration: 'underline' }}>이용권 보기</Link></>
         : <>{text} <b>{num(cost)} 크레딧</b>을 써요 · 보유 {num(remaining)}</>}
     </span>
+  );
+}
+
+/**
+ * 할 일 상세의 [학습하기] 아래 안내: 이 제안 학습을 시작하면 크레딧을 쓰는지.
+ * 개념 카드 + 예제 5문제가 한 세트이고, 이미 낸 세트는 다시 볼 때 쓰지 않는다. 확인하지 못하면(멤버십 등) 아무것도 띄우지 않는다
+ */
+export function SuggestCreditNote({ studyId }) {
+  const [token, setToken] = useAtom(tokenAtom);
+  const [state, setState] = useState(null);   // /plan/study/concept/state 응답
+  const credit = usePlanCredit(studyId);
+
+  useEffect(() => {
+    if (!token || !studyId) return;
+    let alive = true;
+    setState(null);
+    kaxios(token, setToken)
+      .get('/plan/study/concept/state', { params: { studyId } })
+      .then((res) => alive && setState(res.data))
+      .catch((err) => {
+        console.log(err);
+        if (alive) setState(false);
+      });
+    return () => { alive = false; };
+  }, [token, studyId]);
+
+  if (!state || !credit || !state.canMake) return null;
+  const box = { marginTop: '8px', textAlign: 'right' };
+  if (!state.needCredit) {
+    if (!state.made) return null;   // 만드는 중
+    return <div style={box}><span style={{ fontSize: '12.5px', color: 'var(--muted)' }}>이미 만든 학습이라 크레딧을 쓰지 않아요</span></div>;
+  }
+  return (
+    <div style={box}>
+      <CreditLine text={state.made ? '예제 문제를 다시 만들면' : '개념 카드와 예제 5문제를 만들면'} cost={credit.suggestCost} remaining={credit.remaining} />
+    </div>
   );
 }
 

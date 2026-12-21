@@ -1,11 +1,8 @@
-import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { getTodayStatistics } from '../../api/todayApi';
-import LearningSummary from './LearningSummary';
 import TodayTask from './TodayTask';
 import WeeklyLearning from './WeeklyLearning';
 import LevelTestBanner from './LevelTestBanner';
-import ExamScheduleCard from './ExamScheduleCard';
 import WeaknessReview from './WeaknessReview';
 import AdmissionGoal from './AdmissionGoal';
 import './TodayLearning.css';
@@ -14,11 +11,9 @@ import './TodayLearning.css';
  * 오늘의 학습 홈 (TOD-01~07을 모아 보여 줘요)
  * URL: /today
  * 정의서: 용택_오늘의 학습 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
  */
 
 export default function TodayLearning() {
-  const navigate = useNavigate();
   // ========================================
   // 학습 통계 상태 관리
   // ========================================
@@ -146,20 +141,12 @@ export default function TodayLearning() {
 
         <LevelTestBanner />
 
-        <LearningSummary
-          statistics={statistics}
-          loading={statisticsLoading}
-          error={statisticsError}
-          onReload={handleStatisticsReload}
-        />
+        <TodayTask />
 
         <div className="today-dashboard-grid">
 
           {/* 왼쪽 학습 영역 */}
           <div className="today-dashboard-left">
-
-            <TodayTask />
-
             <div className="today-weekly-area">
               <WeeklyLearning
                 statistics={statistics}
@@ -168,21 +155,16 @@ export default function TodayLearning() {
                 onReload={handleStatisticsReload}
               />
             </div>
-
           </div>
 
           {/* 오른쪽 정보 영역 */}
           <div className="today-dashboard-right">
-
-            <ExamScheduleCard />
-
             <WeaknessReview />
-
-            <AdmissionGoal />
-
           </div>
 
         </div>
+
+        <AdmissionGoal />
 
       </div>
     </>

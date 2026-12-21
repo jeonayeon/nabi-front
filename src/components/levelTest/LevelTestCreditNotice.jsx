@@ -12,7 +12,9 @@ import {
 export default function LevelTestCreditNotice({
   sessionId = null,
   refreshKey = 0,
-  compact = false
+  compact = false,
+  summary = false,
+  onReady
 }) {
 
   // ========================================
@@ -69,6 +71,9 @@ export default function LevelTestCreditNotice({
 
         setCreditPolicy(policyData);
         setMembership(membershipData);
+        onReady?.(!policyData.analysisInProgress && !policyData.analysisCompleted
+          && (policyData.requiredCredits === 0 ||
+              membershipData?.remainingCredits >= policyData.requiredCredits));
 
       } catch (err) {
 
@@ -94,12 +99,26 @@ export default function LevelTestCreditNotice({
 
     return () => controller.abort();
 
-  }, [sessionId, refreshKey]);
+  }, [sessionId, refreshKey, onReady]);
 
 
   // ========================================
   // 3. 화면 표시 데이터
   // ========================================
+
+  if (summary) {
+    if (loading) return <span>AI 분석 크레딧 확인 중…</span>;
+    if (error || !creditPolicy) return <span>AI 분석 비용 정보를 불러오지 못했어요.</span>;
+    return (
+      <>
+        <span>보유 <b>{membership?.remainingCredits?.toLocaleString("ko-KR") ?? "—"}C</b></span>
+        <span>AI 분석 실행 시 <b>{creditPolicy.firstAnalysisFree
+          ? `최초 1회 무료 · 이후 ${creditPolicy.paidAnalysisCredits}C`
+          : `${creditPolicy.requiredCredits}C`}</b></span>
+        <span>응시와 결과 조회는 무료예요.</span>
+      </>
+    );
+  }
 
   if (loading) {
 
@@ -207,7 +226,7 @@ export default function LevelTestCreditNotice({
 
       </div>
 
-      {!compact && expectedBalance !== null && (
+      {expectedBalance !== null && (
 
         <div className="lt-credit-row">
 

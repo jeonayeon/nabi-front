@@ -1,3 +1,4 @@
+import { getScoreData } from '../../api/scoreApi';
 import { useState, useEffect } from 'react';
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
@@ -80,6 +81,9 @@ export default function MyPageGrade() {
   const [naesinList, setNaesinList] = useState([]); // 학기별 내신(최신 학기부터)
   const [mockList, setMockList] = useState([]); // 모의고사
   const [totalAvg, setTotalAvg] = useState(null); // 내신 전체 평균(학점 가중)
+  // [과목별 평균] 추가: 국어·영어·수학 과목마다 따로 낸 평균 등급
+  //   {naesin: {국어: 1.5, 영어: 1.2, 수학: 2.0}, mock: {국어: 2.0, 영어: null, 수학: 1.5}} (성적 없는 과목은 null)
+  const [subjectAvg, setSubjectAvg] = useState(undefined); // undefined = 받는 중
 
   // 화면에 보여줄 목록 개수
   const LIMIT = 3; // 처음에 보여줄 개수
@@ -100,22 +104,26 @@ export default function MyPageGrade() {
     if(!token) return; // 토큰 없으면 기다림, 들어오면 실행
     const api = kaxios(token, setToken);
 
-    // 3개 동시에 보내고 다 끝나면 한 번에 연결
-    // 각각 다른 API에서 옴 → 각자 요청, 하지만 결과 기다릴 필요 없기에 동시 요쳥
     Promise.all([
       api.get("/mypage/score/naesin/list"),
-      api.get("/mypage/score/mock/list"),
-      api.get("/mypage/score/naesin/avg")
+      getScoreData(token),
     ])
-      .then(([n,m,a]) => {
-        // 결과 저장 → react가 화면 다시 그리면서 최신 데이터 표시됨
+      .then(([n, { school, mocks }]) => {
         setNaesinList(n.data);
-        setMockList(m.data);
-        setTotalAvg(a.data || null);
+        setMockList(mocks);
+        setTotalAvg(school || null);
       })
         .catch((err) => console.log("성적 불러오기 오류", err))
         .finally(() => setLoaded(true));
   },[token]);
+
+  // [과목별 평균] 추가: 국영수 과목별 평균 - 위 성적 불러오기(팀 공통 getScoreData)와 따로 받음
+  useEffect(() => {
+    if(!token) return;
+    kaxios(token, setToken).get("/mypage/score/subject/avg")
+      .then((res) => setSubjectAvg(res.data || null))
+      .catch((err) => { console.log("과목별 평균 오류", err); setSubjectAvg(null); });
+  }, [token]);
 
   // 성적 등록하고 뜨는 알림
   useEffect(() => {
@@ -174,7 +182,8 @@ export default function MyPageGrade() {
             <Link to="/mypage/grade/reg" className="cm-btn cm-primary">+ 성적 등록</Link>
           </div>
         </div>
-        <div className="cm-stats cm-c3">
+        {/* [과목별 평균] 수정: 카드 3개(cm-c3) → 4개 (내신 평균 · 최근 모의고사 · 내신 과목별 · 모의고사 과목별) */}
+        <div className="cm-stats">
           <div className="cm-stat cm-pop">
             <span className="cm-k">내신 평균</span>
             <span className="cm-v">
@@ -202,10 +211,21 @@ export default function MyPageGrade() {
                 : '등록된 모의고사가 없어요'}
             </span>
           </div>
-          <div className="cm-stat">
-            <span className="cm-k">등록된 성적</span>
-            <span className="cm-v">{!loaded ? '...' : `내신 ${naesinList.length} · 모의고사 ${mockList.length}`}</span>
-          </div>
+          {/* [과목별 평균] 수정: "등록된 성적(개수)" 카드 → 과목별 평균 카드 2개 (내신 / 모의고사)
+                카드 안은 국어 · 영어 · 수학 3칸, 칸마다 위에 과목 이름 · 아래에 평균 등급 (없으면 -) */}
+          {[['내신 과목별 평균', subjectAvg?.naesin], ['모의고사 과목별 평균', subjectAvg?.mock]].map(([title, avg]) => (
+            <div key={title} className="cm-stat">
+              <span className="cm-k">{title}</span>
+              <div className="my-subavg">
+                {['국어', '영어', '수학'].map((sub) => (
+                  <span key={sub} className="my-subavg-cell">
+                    <small>{sub}</small>
+                    <b>{subjectAvg === undefined ? '...' : avgText(avg?.[sub])}</b>
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
         <section className="cm-card cm-strong">
           <div className="cm-card-head">

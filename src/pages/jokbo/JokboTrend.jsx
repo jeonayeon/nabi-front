@@ -2,6 +2,20 @@ import { useState, useEffect } from 'react';
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
+import PremiumLock from '../../components/common/PremiumLock'; // [프리미엄 잠금] 추가: 잠금 화면
+import usePremium from '../../components/consult/usePremium';   // [프리미엄 잠금] 추가: 서버(/premium/check)에서 멤버십 확인
+import { toneOf, SubjectTag } from '../../components/jokbo/JokboTitle'; // [족보 과목 색] 추가: 족보 목록과 같은 과목 색 (결과 그래프에만)
+import AiWaiting from '../../components/common/AiWaiting'; // [경향 로딩] 추가: 기다리는 동안 보여 주는 공통 로딩 카드
+
+/* [경향 로딩] 추가: 처음 화면을 열 때(아직 경향 데이터가 없을 때)만 그래프 자리에 뜨는 로딩 카드
+   - card: 화면을 덮지 않고 그래프 자리에만 들어감 → 위쪽 탭 · 필터는 그대로 누를 수 있음
+   - 10초 기준으로 단계 문구가 넘어감 / 0.4초 안에 끝나면 아예 안 보임 (빠를 때 깜빡임 방지)
+   - 필터를 바꿀 때는 data를 비우지 않아서 이 카드가 다시 뜨지 않고, 새 결과가 오면 그래프만 바뀜 */
+// [필터 로딩] 수정: 큰 로딩 카드(✦ · 단계 3개 · 진행 막대) → 필터 바꿀 때와 같은 작은 한 줄 표시
+//   저장된 값만 세서 보통 금방 오니까 큰 카드는 과함 / 0.3초 안에 오면 아예 안 보임
+const TrendLoading = () => (
+  <AiWaiting variant="inline" title="족보 경향을 불러오고 있어요" estSec={3} delayMs={300} />
+);
 
 /**
  * 오답·출제 경향
@@ -132,7 +146,7 @@ const circled = (v) => String(v).split(',').map((n) => CIRCLED[Number(n.trim()) 
 
 /* 오답 경향 화면 - data: /jokbo/trend 응답 그대로 (출제 경향과 같은 응답을 나눠 씀) */
 function WrongTrend({ onUpload, data, gradeText, examText }) {
-  if(!data) return <span className='cm-muted'>불러오는 중...</span>;
+  if(!data) return <TrendLoading />; // [경향 로딩] 수정: "불러오는 중..." 글자 → 로딩 카드
   const w = data.wrongSummary;
 
   // 채점된 답이 하나도 없으면 안내 - 학생 답 · 채점이 있는 시험지가 모여야 오답 경향이 생김
@@ -140,7 +154,7 @@ function WrongTrend({ onUpload, data, gradeText, examText }) {
     return (
       <div className="cm-empty-box">
         <b style={{ color: "var(--cm-ink)" }}>
-          아직 채점된 {gradeText} {examText} 시험지가 없어요</b>
+          아직 채점된 시험지가 없어요</b>
         <p className="cm-small" style={{ marginTop: "4px" }}>
           내 답과 정답을 같이 넣어 시험지를 올리면 · 모이는 대로 많이 틀리는 유형을 알려 드릴게요</p>
         {onUpload && (
@@ -296,6 +310,7 @@ function WrongTrend({ onUpload, data, gradeText, examText }) {
 
 export default function JokboTrend({ onUpload }) {
   const [token, setToken] = useAtom(tokenAtom);
+  const premium = usePremium(); // [프리미엄 잠금] 추가: null(확인 중) | true(프리미엄) | false(잠금)
   const [mode, setMode] = useState('EXAM'); // EXAM 출제 경향 / WRONG 오답 경향
 
   // 필터 - grade, exam → 전체면 ''
@@ -310,6 +325,7 @@ export default function JokboTrend({ onUpload }) {
   // 서버에서 받은 거
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
+  const [refetching, setRefetching] = useState(false); // [필터 로딩] 추가: 필터를 바꿔 다시 받는 중 (예전 그래프는 흐리게 남겨 둠)
 
   // 과목 목록 - 시험지 올리기 팝업과 같은 API
   useEffect(() => {
@@ -328,19 +344,27 @@ export default function JokboTrend({ onUpload }) {
   // 필터가 바뀌면 경향 다시 받기 - 저장된 값만 세는 거라 AI 비용 없음
   useEffect(() => {
     if(!token || !subject) return;
+    if(premium !== true) return; // [프리미엄 잠금] 추가: 프리미엄일 때만 불러옴 - 잠금(false) · 확인 중(null)이면 서버가 403으로 막아서 요청 안 보냄
     setErr('');
+    // [필터 로딩] 추가: 받는 동안 표시 + 빠르게 여러 번 바꿨을 때 늦게 온 예전 결과는 버림 (alive)
+    let alive = true;
+    setRefetching(true);
     kaxios(token, setToken).get('/jokbo/trend', {
       params: {
         subject, grade: grade || undefined, exam: exam || undefined
       },
     }).then((res) => {
+        if(!alive) return;
         setData(res.data);
       })
       .catch((err) => {
+        if(!alive) return;
         console.log('경향 불러오기 오류', err);
         setErr(typeof err.response?.data === 'string' ? err.response.data : '족보 경향을 불러오지 못했어요');
-      });
-  }, [token, subject, grade, exam]);
+      })
+      .finally(() => { if(alive) setRefetching(false); });
+    return () => { alive = false; };
+  }, [token, subject, grade, exam, premium]); // [프리미엄 잠금] premium 추가
 
   // 필터가 바뀌면 저장 - 다음에 이 화면을 다시 그릴 때 (1)에서 꺼내 씀
   useEffect(() => {
@@ -355,8 +379,20 @@ export default function JokboTrend({ onUpload }) {
   const subjectText = subjectList.find((s) => s.subjectCode === subject)?.name ?? '';
   const examText = EXAM_LIST.find((x) => x.key === exam)?.label ?? '전체 시험';
 
+  // [족보 과목 색] 추가: 과목 색 → 그래프 색 값(--cm-pt 묶음)
+  const subjectTone = (name) => {
+    const t = toneOf(name);
+    return { '--cm-pt': t.bg, '--cm-pt-d': t.text, '--cm-pt-l': t.soft, '--cm-pt2': t.bg,
+      '--cm-pt-fill': `color-mix(in srgb, ${t.bg} 55%, #fff)` };
+  };
+
+  // [프리미엄 잠금] 추가: 멤버십 확인이 끝나기 전에는 아무것도 안 그림 (잠금 화면이 깜빡이지 않게)
+  //   ※ 모든 훅(useState·useEffect 등) 뒤에 있어야 해서 여기(return 바로 위)에 둠
+  if (premium === null) return null;
+
+  // [프리미엄 잠금] 수정: 원래 <> ... </> 로 묶던 화면을 <PremiumLock> 으로 감쌈 (프리미엄이 아니면 흐리게 + 잠금 카드)
   return (
-    <>
+    <PremiumLock locked={!premium} title="오답·출제 경향">
       <div className="cm-stack">
         <div className="cm-seg" role="tablist">
           <button aria-selected={mode === 'EXAM'} className={mode === 'EXAM' ? 'cm-on' : ''} role="tab" type="button" onClick={() => setMode('EXAM')}>출제 경향</button>
@@ -387,22 +423,38 @@ export default function JokboTrend({ onUpload }) {
 
         {/* 상단 - 학교, 학년, 과목, 시험 / 몇 번 시험 기준 */}
         <div className="cm-between">
-          <span>
-            <b style={{ fontSize: "18px" }}>{data?.schoolName ?? ''}</b>
-            {' '}
-            <span className="cm-small cm-muted">· {gradeText} · {subjectText} · {examText}</span>          </span>
+          {/* [경향 제목] 수정: 흐린 작은 글씨 "· 고1 · 수학 · 2학기 기말고사" → 학교 이름 + 과목 색 태그 + 학년 · 시험 굵게
+                지금 어떤 과목 · 시험을 보는 중인지 한눈에 보이게 (과목 색은 아래 결과 그래프와 같음) */}
+          <div className="jb-trend-head">
+            <b className="jb-th-school">{data?.schoolName ?? ''}</b>
+            {subjectText && <SubjectTag subject={subjectText} />}
+            <b className="jb-th-exam">{gradeText} · {examText}</b>
+          </div>
           <span className="cm-tiny cm-muted">시험 {data?.summary?.examCount ?? 0}회 기준</span>
         </div>
         {err && <p className='cm-small cm-red'>{err}</p>}
 
+        {/* [족보 과목 색] 추가: 아래 결과(요약 · 그래프 · 막대)만 고른 과목 색으로 - 위 탭 · 필터는 그대로
+              그래프들이 쓰는 --cm-pt 색 값을 이 묶음 안에서만 과목 색으로 바꿈 (국어 분홍 · 영어 보라 · 수학 파랑) */}
+        {/* [필터 로딩] 추가: 필터를 바꿔 다시 받는 동안(이미 그래프가 있을 때만) 그래프를 흐리게 + 위에 작은 표시
+              0.3초 안에 오면 아무것도 안 보임 (흐려지는 것도 0.3초 뒤에 시작 - styles/jokbo.css [필터 로딩]) */}
+        <div className={`cm-stack jb-trend-body${refetching && data ? ' jb-refetch' : ''}`} style={subjectTone(subjectText)}
+          aria-busy={refetching && !!data}>
+        {refetching && data && (
+          <div className="jb-refetch-tag">
+            <AiWaiting variant="inline" title="경향을 다시 불러오고 있어요" estSec={3} delayMs={300} />
+          </div>
+        )}
         {mode === 'WRONG' ? (
-          <WrongTrend data={data} gradeText={gradeText} examText={examText} onUpload={onUpload} />
+          // [경향 로딩] 수정: 처음 불러오다 오류가 났으면 로딩 카드 대신 위 오류 문구만 보이게
+          err && !data ? null : <WrongTrend data={data} gradeText={gradeText} examText={examText} onUpload={onUpload} />
         ) : !data ? (
-          <span className='cm-muted'>불러오는 중...</span>
+          // [경향 로딩] 수정: "불러오는 중..." 글자 → 로딩 카드 (오류가 났으면 위 오류 문구만 보이게 카드는 안 띄움)
+          err ? null : <TrendLoading />
         ) : data.summary.examCount === 0? (
-          // 분석된 시험지 없을 때
-          <div className='cm-empt-box'>
-            <b style={{ color: "var(--cm-ink)" }}>아직 분석된 {gradeText} {examText} 시험지가 없어요</b>
+          // 분석된 시험지 없을 때 - [빈 화면 통일] 수정: class 오타 cm-empt-box → cm-empty-box (오답 경향과 같은 점선 상자)
+          <div className='cm-empty-box'>
+            <b style={{ color: "var(--cm-ink)" }}>아직 분석된 시험지가 없어요</b>
             <p className="cm-small" style={{ marginTop: "4px" }}>
               우리 학교 시험지를 올리면 포인트를 드려요 · 승인된 시험지는 자동으로 분석돼요
             </p>
@@ -526,7 +578,9 @@ export default function JokboTrend({ onUpload }) {
         </div>
         </>
         )}
+        </div>{/* [족보 과목 색] 결과 묶음 끝 */}
       </div>
-    </>
+      {/* [프리미엄 잠금] 수정: 아래 </> → </PremiumLock> */}
+    </PremiumLock>
   );
 }

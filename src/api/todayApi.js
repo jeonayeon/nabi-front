@@ -140,6 +140,22 @@ export const getTodayTasks = async (
   };
 };
 
+// 주간 목록에서 생략되는 단계와 메모는 첫 펼침 시 조회
+export const getTodayTaskDetail = async (planTab, studyId, signal) => {
+  const { path } = getPlanConfig(planTab);
+  const { data } = await axiosInstance.get(`${path}/study/detail`, {
+    baseURL: baseUrl,
+    params: { studyId },
+    signal,
+  });
+
+  if (data?.studyId !== studyId) {
+    throw new Error('학습 상세 정보가 올바르지 않아요.');
+  }
+
+  return data;
+};
+
 // ========================================
 // 5. 학습 완료 및 완료 취소
 // ========================================

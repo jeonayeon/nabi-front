@@ -7,7 +7,7 @@ import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 import { selectAtom } from 'jotai/utils';
 import MarkedText from '../../components/common/MarkedText';
-import { usePlanCredit, creditShortText, CreditLine } from '../../components/planner/planCredit';
+import { creditShortText } from '../../components/planner/planCredit';
 
 /**
  * 학습 1단계 · 개념 설명 (19번)
@@ -458,8 +458,7 @@ export default function StudyConcept() {
   const [data, setData] = useState(null);   // { title, studyDate, area, reason, concept, ... }
   const [loadError, setLoadError] = useState(false);
   const [shortText, setShortText] = useState('');   // 크레딧이 모자라서 만들지 못했을 때
-  const [ask, setAsk] = useState(null);     // 카드가 없는 제안 { title, planType }: 크레딧을 쓴다고 확인받는 중
-  const credit = usePlanCredit(studyId);
+  const [planType, setPlanType] = useState(null);  // 카드가 오기 전에도 로딩창을 내신·정시 색으로 띄우려고 먼저 받아 둔다
   // 대화 [{ q, a, err }] — a가 null이면 답을 기다리는 중. 질문 칩(답이 미리 만들어져 있음)도 여기에 넣는다. 저장하지 않는다
   const [chat, setChat] = useState([]);
   const logRef = useRef(null);              // 대화창: 정해진 높이 안에서 스크롤, 새 말이 오면 맨 아래로
@@ -496,27 +495,20 @@ export default function StudyConcept() {
     setData(null);
     setLoadError(false);
     setShortText('');
-    setAsk(null);
     setChat([]);
+    setPlanType(null);
     let alive = true;
-    // 이미 만든 카드는 바로 열고, 처음 여는 제안은 크레딧을 쓴다고 확인받은 뒤에 만든다
     kaxios(token, setToken)
       .get('/plan/study/concept/state', { params: { studyId } })
-      .then((res) => {
-        if (!alive) return;
-        if (!res.data.made && res.data.canMake) setAsk(res.data);
-        else openCard();
-      })
-      .catch((err) => {
-        console.log(err);
-        if (alive) setLoadError(true);
-      });
+      .then((res) => alive && setPlanType(res.data.planType))
+      .catch((err) => console.log(err));
+    openCard();
     return () => { alive = false; };
   }, [token, studyId]);
 
-  // 개념 카드 불러오기. 처음이면 AI가 만들어서 10초쯤 걸리고(크레딧 차감), 두 번째부터는 저장된 카드를 바로 준다
+  // 들어오면 바로 시작: 처음이면 크레딧을 쓰고 AI가 개념 카드를 만든다(10초쯤). 예제 문제는 개념을 읽는 동안 서버가 뒤에서 만든다
+  // 크레딧 안내는 할 일 상세의 [학습하기] 아래에서 한다. 두 번째부터는 저장된 카드를 바로 준다
   const openCard = () => {
-    setAsk(null);
     kaxios(token, setToken)
       .post('/plan/study/concept', null, { params: { studyId } })
       .then((res) => setData(res.data))
@@ -528,27 +520,10 @@ export default function StudyConcept() {
   };
 
   // 내신·정시 공통 화면: 응답의 planType으로 테마와 뒤로 가기 주소를 고른다 (불러오기 전에는 내신 테마)
-  const isJeongsi = (data ?? ask)?.planType === 'JEONGSI';
+  const isJeongsi = (data?.planType ?? planType) === 'JEONGSI';
   const theme = isJeongsi ? 'cm-theme-jeongsi' : 'cm-theme-naesin';
   const detailUrl = `/${isJeongsi ? 'jeongsiPlaner' : 'naesinPlaner'}/study/detail/${studyId}`;
 
-  if (ask) {
-    const cost = credit ? credit.suggestCost : null;
-    return (
-      <div className={theme}>
-        <div className="cm-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
-          <div style={{ fontWeight: 650, fontSize: '17px', marginBottom: '8px' }}>{ask.title}</div>
-          <div className="cm-muted" style={{ marginBottom: '14px' }}>AI가 개념 카드와 예제 문제를 만들어요. 한 번 만들면 다시 볼 때는 크레딧을 쓰지 않아요.</div>
-          {credit && <div style={{ marginBottom: '16px' }}><CreditLine text="시작하면" cost={cost} remaining={credit.remaining} /></div>}
-          {credit === false && <div style={{ marginBottom: '16px', fontSize: '12.5px', color: '#d64545' }}>크레딧을 확인하지 못했어요. 잠시 뒤에 다시 열어 주세요.</div>}
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px' }}>
-            <button className="cm-btn cm-btn-outline" onClick={() => navigate(detailUrl)}>← 할 일 상세로</button>
-            <button className="cm-btn cm-primary" disabled={!credit || credit.remaining < cost} onClick={openCard}>학습 시작</button>
-          </div>
-        </div>
-      </div>
-    );
-  }
   if (loadError) {
     return (
       <div className={theme}>
@@ -562,7 +537,7 @@ export default function StudyConcept() {
   if (!data) {
     // 저장된 카드는 1초 안에 오므로, 그 안에는 아무것도 띄우지 않는다
     return (
-      <AiWaiting variant="card" delayMs={600} title="개념 카드를 만들고 있어요" desc="처음 열 때만 AI가 만들고, 다음부터는 바로 열려요"
+      <AiWaiting variant="card" jeongsi={isJeongsi} delayMs={600} title="개념 카드를 만들고 있어요" desc="처음 열 때만 AI가 만들고, 다음부터는 바로 열려요"
         steps={['시험 범위와 단원 살피기', '핵심 개념 정리하기', '예시와 함정 고르기']} estSec={12} />
     );
   }

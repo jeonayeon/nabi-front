@@ -1,8 +1,10 @@
+import { formatGrade, getScoreData, latestMockGrade } from '../../api/scoreApi';
+import { getTodayDate } from '../../api/todayApi';
 import { baseUrl, kaxios } from '../../config';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
-import { fcmMessageAtom, tokenAtom } from '../../atoms';
+import { fcmMessageAtom, scoreRevisionAtom, tokenAtom } from '../../atoms';
 import { memberAtom } from '../../atoms';
 import NotiIcon from './NotiIcon';   // 알림 아이콘 공통 컴포넌트 (MyPageNotiList와 공유)
 import { getCurrentMembership } from '../../api/membershipApi';   // 헤더 프리미엄 뱃지 표시용
@@ -41,8 +43,40 @@ const CATEGORY_GROUP = {
 
 // NotiIcon은 ../components/common/NotiIcon.jsx 로 분리됨 (MyPageNotiList와 공유)
 
-// UserLayout.jsx도 맞춰서 바꿔야 함
+function HeaderGrades({ token }) {
+  const revision = useAtomValue(scoreRevisionAtom);
+  const { pathname } = useLocation();
+  const [scores, setScores] = useState(null);
+  const today = getTodayDate();
 
+  useEffect(() => {
+    let active = true;
+    // 여러 과목을 연속 저장할 때 마지막 변경 후 한 번만 갱신해요.
+    const timer = setTimeout(() => {
+      getScoreData(token)
+        .then(data => {
+          if (active) setScores({ ...data, token, revision });
+        })
+        .catch(() => {
+          if (active) setScores(null);
+        });
+    }, revision ? 250 : 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [token, revision, pathname, today]);
+
+  const current = scores?.token === token && scores.revision === revision ? scores : null;
+  return (
+    <div className="hd-grades">
+      <span>내신 평균 <b>{formatGrade(current?.school)}</b></span>
+      <span>모의고사 평균 <b>{formatGrade(latestMockGrade(current?.mocks ?? [], today))}</b></span>
+    </div>
+  );
+}
+
+// UserLayout.jsx도 맞춰서 바꿔야 함
 export default function Header({ guest = false }) {
 
   const { pathname } = useLocation();
@@ -358,6 +392,8 @@ export default function Header({ guest = false }) {
 
         <div className="cm-headright" id="cm-head-right-user">
 
+
+        {!isAdmin && <HeaderGrades token={accessToken} />}
 
         {/* 3. 포인트 */}
         {!isAdmin && (
