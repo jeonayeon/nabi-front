@@ -1,5 +1,5 @@
 import { getScoreData } from '../../api/scoreApi';
-import { useState, useEffect, useRef } from 'react'; // [통계 상세] useRef 추가: 늦게 온 AI 해석 버리기
+import { useState, useEffect, useRef } from 'react'; // [통계 상세] useRef 추가: 늦게 온 학생부 키워드 버리기
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
@@ -166,7 +166,7 @@ export default function ConsultStats() {
   //   오른쪽에 그 학과 합격자와 나 비교(과목군 · 선택과목 · 학생부 + AI 해석), 아래 학기 그래프도 같은 학과로 바뀜
   //   고른 학과 = "대학|학과|전형" (예전 학교 / 학과 select 두 개 대신 표 클릭)
   const [selKey, setSelKey] = useState('');
-  const selKeyRef = useRef('');   // AI 해석이 늦게 왔을 때 그사이 다른 학과를 골랐으면 버리려고
+  const selKeyRef = useRef('');   // 학생부 키워드가 늦게 왔을 때 그사이 다른 학과를 골랐으면 버리려고
   selKeyRef.current = selKey;
   const [trend, setTrend] = useState(null);
 
@@ -192,19 +192,12 @@ export default function ConsultStats() {
   // 고른 학과 합격자와 나 비교 (과목군 · 선택과목 · 학생부)
   const [detail, setDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  // AI 해석 - [통계 상세] 수정: 비교 자료가 오면 자동으로 부름 (실패하면 다시 받기 버튼)
-  const [comment, setComment] = useState(null);
-  const [commentLoading, setCommentLoading] = useState(false);
-  const [commentErr, setCommentErr] = useState('');
   // [통계 상세] 추가: 학생부 키워드 (수시만) - 서버가 회원별로 AI로 한 번 뽑아 DB에 저장해 둔 것을 셈
   const [kw, setKw] = useState(null);
   const [kwLoading, setKwLoading] = useState(false);
   const [kwErr, setKwErr] = useState('');
 
   useEffect(() => {
-    setComment(null);     // 학과가 바뀌면 예전 해석은 지움
-    setCommentErr('');
-    setCommentLoading(false);
     setKw(null);
     setKwErr('');
     setKwLoading(false);
@@ -216,11 +209,8 @@ export default function ConsultStats() {
       .then((res) => {
         if(!alive) return;
         setDetail(res.data);
-        // [통계 상세] 수정: 버튼 없이 비교 자료가 오면 학생부 키워드(수시) → 개인 총평 순서로 부름 (표본이 충분할 때만)
-        if(res.data?.enough) {
-          if(period === 'JEONGSI') loadComment(selKey);
-          else loadKeywords(selKey);
-        }
+        // [통계 상세] 수정: 비교 자료가 오면 학생부 키워드도 받음 (수시 · 표본이 충분할 때만) · 상단 AI 총평은 뺌
+        if(res.data?.enough && period !== 'JEONGSI') loadKeywords(selKey);
       })
       .catch((err) => { if(alive) { console.log('학과 비교 오류', err); setDetail(null); } })
       .finally(() => { if(alive) setDetailLoading(false); });
@@ -233,10 +223,10 @@ export default function ConsultStats() {
   const TAB_LIST = period === 'JEONGSI'
     ? [['SUBJECT', '과목별'], ['ELECTIVE', '선택과목']]
     : [['SUBJECT', '과목별'], ['TREND', '학기별 그래프'], ['ELECTIVE', '선택과목']]; // [통계 상세] 수정: 학생부(개수) 탭은 뺌
-  if(period !== 'JEONGSI') TAB_LIST.push(['KEYWORD', '학생부 키워드']); // [통계 상세] 추가: 수시만
+  if(period !== 'JEONGSI') TAB_LIST.push(['KEYWORD', '학생부']); // [통계 상세] 추가: 수시만 (합격자 학생부 공통 내용)
   const curTab = TAB_LIST.some(([c]) => c === viewTab) ? viewTab : TAB_LIST[0][0];
 
-  // [통계 상세] 추가: 학생부 키워드 받기 → 끝나면 개인 총평 (총평이 키워드를 씀 · 키워드가 실패해도 총평은 부름)
+  // [통계 상세] 추가: 학생부 키워드 받기
   //   처음 보는 합격자가 있으면 서버가 그 사람 것만 AI로 뽑아 저장하느라 조금 걸림
   const loadKeywords = (key) => {
     const [univName, majorName, admType] = key.split('|');
@@ -248,33 +238,9 @@ export default function ConsultStats() {
         console.log('학생부 키워드 오류', err);
         if(selKeyRef.current === key) setKwErr(typeof err.response?.data === 'string' ? err.response.data : '학생부 키워드를 불러오지 못했어요');
       })
-      .finally(() => {
-        if(selKeyRef.current !== key) return;
-        setKwLoading(false);
-        loadComment(key);
-      });
+      .finally(() => { if(selKeyRef.current === key) setKwLoading(false); });
   };
 
-  // [통계 상세] 추가: 한 번 받은 해석은 기억해 두고 같은 학과를 다시 누르면 그대로 씀 (LLM 다시 안 부름)
-  const commentCache = useRef({});
-
-  const loadComment = (key) => {
-    const cacheKey = `${period}|${key}`;
-    if(commentCache.current[cacheKey]) { setComment(commentCache.current[cacheKey]); return; }
-    const [univName, majorName, admType] = key.split('|');
-    setCommentLoading(true);
-    setCommentErr('');
-    kaxios(token, setToken).post('/consult/stats/comment', { period, univName, majorName, admType })
-      .then((res) => {
-        commentCache.current[cacheKey] = res.data;
-        if(selKeyRef.current === key) setComment(res.data);
-      })
-      .catch((err) => {
-        console.log('AI 해석 오류', err);
-        if(selKeyRef.current === key) setCommentErr(typeof err.response?.data === 'string' ? err.response.data : 'AI 해석을 만들지 못했어요');
-      })
-      .finally(() => { if(selKeyRef.current === key) setCommentLoading(false); });
-  };
 
   // 학과 바뀌면 학기별 그래프 데이터 받기 (정시는 안 그림)
   useEffect(() => {
@@ -543,28 +509,6 @@ export default function ConsultStats() {
                         </div>
                       ) : (
                         <>
-                          {/* [통계 상세] 수정: AI 총평을 맨 위로 (결론 먼저) */}
-                          <div className="cs-ai-box">
-                            {/* [통계 상세] 추가: 학생부 키워드를 먼저 받고 그다음 총평 (처음 보는 합격자가 있으면 조금 걸림) */}
-                            {kwLoading && (
-                              <AiWaiting variant="inline" title="AI가 합격자 학생부 키워드를 정리하고 있어요" estSec={15} delayMs={300} />
-                            )}
-                            {commentErr && !commentLoading && (
-                              <button className="cm-btn cm-dark" type="button" onClick={() => loadComment(selKey)}>AI 해석 다시 받기</button>
-                            )}
-                            {commentLoading && (
-                              <AiWaiting variant="inline" title="AI가 비교 결과를 해석하고 있어요" estSec={15} delayMs={0} />
-                            )}
-                            {commentErr && <p className="cm-hint-box">{commentErr}</p>}
-                            {comment && (
-                              <div className="cm-stack" style={{ gap: "8px" }}>
-                                <p className="cm-small"><b>{comment.summary}</b></p>
-                                {/* [통계 상세] 수정: 좋은 점 · 보완할 점 목록은 빼고 총평만 */}
-                                <p className="cm-tiny cm-muted">이용자 합격 데이터로 만든 참고용 해석이에요</p>
-                              </div>
-                            )}
-                          </div>
-
                           {/* [통계 상세] 수정: 그래프 · 선택과목 · 학생부를 한꺼번에 쌓지 않고 탭으로 하나씩 */}
                           <div className="cm-seg" role="tablist" style={{ alignSelf: "flex-start" }}>
                             {TAB_LIST.map(([code, label]) => (
@@ -687,10 +631,11 @@ export default function ConsultStats() {
                             </div>
                           )}
 
-                          {/* [통계 상세] 추가: 학생부 키워드 탭 - 합격자 중 그 키워드가 있는 비율 + 나도 있는지 (선택과목 탭과 같은 모양) */}
+                          {/* [통계 상세] 수정: 학생부 탭 - 키워드 막대 대신 합격자 학생부에 공통으로 들어 있는 내용만 (내 키워드는 뺌)
+                                내용은 AI가 학생마다 뽑아 둔 것 중 합격자 20% 이상에게 나온 것 · 많이 나온 순 */}
                           {curTab === 'KEYWORD' && (
                             <div className="cm-stack" style={{ gap: "8px" }}>
-                              {kwLoading && <p className="cm-tiny cm-muted">키워드를 정리하고 있어요</p>}
+                              {kwLoading && <p className="cm-tiny cm-muted">합격자 학생부를 정리하고 있어요</p>}
                               {kwErr && !kwLoading && (
                                 <>
                                   <p className="cm-hint-box">{kwErr}</p>
@@ -698,24 +643,21 @@ export default function ConsultStats() {
                                 </>
                               )}
                               {kw && (!kw.keywords?.length ? (
-                                <p className="cm-tiny cm-muted">합격자 20% 이상에게 공통으로 나온 키워드가 아직 없어요</p>
+                                <p className="cm-tiny cm-muted">합격자 20% 이상에게 공통으로 들어 있는 내용이 아직 없어요</p>
                               ) : (
                                 <>
-                                  <span className="cm-tiny cm-muted">합격자 학생부에 자주 나온 키워드 · 나에게도 있는지</span>
-                                  {kw.keywords.map((k) => (
-                                    <div key={k.keyword} className="cs-el-row">
-                                      <span className="cm-small cs-el-name">{k.keyword}</span>
-                                      <span className="cs-bar"><i style={{ width: `${k.rate}%` }}></i></span>
-                                      <span className="cm-tiny cm-num">{k.rate}%</span>
-                                      <span className={`cm-badge ${k.mine ? 'cm-b-hl' : 'cm-b-mute'}`}>{k.mine ? '나도 있음' : '없음'}</span>
-                                    </div>
-                                  ))}
+                                  <span className="cm-tiny cm-muted">이 학과 합격자 학생부에 공통으로 들어 있는 내용이에요</span>
+                                  <ul className="cs-common-list">
+                                    {kw.keywords.map((k) => (
+                                      <li key={k.keyword}>
+                                        <span>{k.examples?.[0] ?? k.keyword}</span>
+                                        <span className="cm-tiny cm-muted cm-num">합격자 {k.rate}%</span>
+                                      </li>
+                                    ))}
+                                  </ul>
                                 </>
                               ))}
-                              {kw?.myKeywords?.length > 0 && (
-                                <p className="cm-tiny cm-muted">내 키워드 · {kw.myKeywords.join(' · ')}</p>
-                              )}
-                              {kw && <p className="cm-tiny cm-muted">학생부를 올린 합격자 {kw.keywordTotal}명의 학생부에서 AI가 뽑은 키워드예요</p>}
+                              {kw && <p className="cm-tiny cm-muted">학생부를 올린 합격자 {kw.keywordTotal}명의 학생부를 AI가 정리했어요</p>}
                             </div>
                           )}
 
