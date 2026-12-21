@@ -1,3 +1,4 @@
+import { getScoreData } from '../../api/scoreApi';
 import { useState, useEffect } from 'react';
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
@@ -101,16 +102,15 @@ export default function ConsultStats() {
     const api = kaxios(token, setToken);
     Promise.all([
       api.get('/consult/stats/goal'),
-      api.get('/mypage/score/naesin/avg'),
-      api.get('/mypage/score/mock/list'),
-    ]).then(([g, a, m]) => {
+      getScoreData(token),
+    ]).then(([g, { school, mocks }]) => {
       setPeriod(g.data.period);
       setAdmType(g.data.admType);
       setTrack(g.data.track);
 
-      setNaesinAvg(a.data == null || a.data === '' ? null : Number(a.data));
+      setNaesinAvg(school == null || school === '' ? null : Number(school));
       // 목록은 최신순
-      const s = (m.data ?? []).find((e) => e.examKind === 'SUNEUNG');
+      const s = mocks.find((e) => e.examKind === 'SUNEUNG');
       setMockAvg(s ? Number(s.avgGrade) : null);
 
       setReady(true);

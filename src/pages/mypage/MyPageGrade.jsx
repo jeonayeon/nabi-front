@@ -1,3 +1,4 @@
+import { getScoreData } from '../../api/scoreApi';
 import { useState, useEffect } from 'react';
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
@@ -100,18 +101,14 @@ export default function MyPageGrade() {
     if(!token) return; // 토큰 없으면 기다림, 들어오면 실행
     const api = kaxios(token, setToken);
 
-    // 3개 동시에 보내고 다 끝나면 한 번에 연결
-    // 각각 다른 API에서 옴 → 각자 요청, 하지만 결과 기다릴 필요 없기에 동시 요쳥
     Promise.all([
       api.get("/mypage/score/naesin/list"),
-      api.get("/mypage/score/mock/list"),
-      api.get("/mypage/score/naesin/avg")
+      getScoreData(token),
     ])
-      .then(([n,m,a]) => {
-        // 결과 저장 → react가 화면 다시 그리면서 최신 데이터 표시됨
+      .then(([n, { school, mocks }]) => {
         setNaesinList(n.data);
-        setMockList(m.data);
-        setTotalAvg(a.data || null);
+        setMockList(mocks);
+        setTotalAvg(school || null);
       })
         .catch((err) => console.log("성적 불러오기 오류", err))
         .finally(() => setLoaded(true));

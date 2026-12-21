@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAtomValue } from 'jotai';
+import { memberAtom } from '../../atoms';
+import './LevelTestSetup.css';
 import Modal from '../../components/common/Modal';
 import AiWaiting from '../../components/common/AiWaiting';
 
@@ -10,12 +13,39 @@ import {
 
 import LevelTestCreditNotice from "../../components/levelTest/LevelTestCreditNotice";
 
-/* ---------- 더미 데이터 ---------- */
-const TAB_LIST = [
-  { on: true, tab: "① 조건입력" },
-  { on: false, tab: "② 테스트" },
-  { on: false, tab: "③ 결과" },
-];
+const STAGES = ['테스트 설정', '테스트 응시', '결과 분석'];
+const SUBJECT_ORDER = ['KOR', 'ENG', 'MATH'];
+const GOAL_DESCRIPTIONS = {
+  NAESIN: '학교 시험 및 교과 학습',
+  JEONGSI: '수능 및 모의고사 대비',
+  UNDECIDED: '현재 학습 수준부터 진단',
+};
+
+const ICON_PATHS = {
+  KOR: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  ENG: 'M3 19 8 5l5 14M5 14h6M21 19v-8m0 4a3.5 4 0 1 0 0 .1',
+  MATH: 'M3 7h7M6.5 3.5v7M14 7h7M4 15l5 5m0-5-5 5M14 16h7m-7 4h7',
+  NAESIN: 'M3 21h18M5 21V9l7-6 7 6v12M9 21v-6h6v6M11 10h2',
+  JEONGSI: 'M22 12a10 10 0 1 1-10-10M18 12a6 6 0 1 1-6-6M12 12l8-8M17 3v4h4',
+  UNDECIDED: 'M8 17c0-3-3-4-3-8a7 7 0 0 1 14 0c0 4-3 5-3 8zM9 21h6M12 17v-5m-2-2 2 2 2-2',
+  CHECK: 'M5 12l4 4L19 6',
+};
+
+function SetupIcon({ code }) {
+  return (
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d={ICON_PATHS[code]} />
+    </svg>
+  );
+}
+
+function initialGrade(member) {
+  const grade = Number(member?.grade);
+  const offset = { MIDDLE: 6, HIGH: 9 }[member?.schoolLevel];
+  return offset && [1, 2, 3].includes(grade) ? offset + grade : 10;
+}
+
 const STEPS_LIST = [
   { no: "1", title: "학년·과목 고르기", desc: "학년과 볼 과목을 골라요. 여러 과목을 한 번에 골라도 돼요." },
   { no: "2", title: "목표와 학습 범위", desc: "목표와 지금까지 배운 범위를 넣으면 안 배운 단원은 빼고 나와요." },
@@ -80,7 +110,8 @@ export default function LevelTestSetup() {
   // 2. 응시 조건 선택 State
   // ========================================
 
-  const [gradeLevel, setGradeLevel] = useState(10);
+  const member = useAtomValue(memberAtom);
+  const [gradeLevel, setGradeLevel] = useState(() => initialGrade(member));
 
   const [subjects, setSubjects] = useState(["MATH", "ENG"]);
 
@@ -133,13 +164,16 @@ export default function LevelTestSetup() {
 
         if (!active) return;
 
+        setGradeLevel(prev => data.gradeOptions.some(item => item.gradeLevel === prev)
+          ? prev : data.gradeOptions[0]?.gradeLevel);
+        setSubjects(prev => prev.filter(code => data.subjectOptions.some(item => item.code === code)));
         setOptions(data);
 
       } catch (error) {
 
         if (!active) return;
 
-        console.error("레벨테스트 조건 조회 실패:", error);
+        console.error("레벨테스트 조건 조회 실패", error.response?.status);
 
         setOptionsError(
           error.response?.data?.message
@@ -370,7 +404,7 @@ export default function LevelTestSetup() {
 
     } catch (error) {
 
-      console.error("레벨테스트 생성 실패:", error);
+      console.error("레벨테스트 생성 실패", error.response?.status);
 
       setGenerationError(
         error.response?.data?.message
@@ -419,7 +453,10 @@ export default function LevelTestSetup() {
 
   const gradeOptions = options?.gradeOptions || [];
 
-  const subjectOptions = options?.subjectOptions || [];
+  const subjectOptions = [...(options?.subjectOptions || [])].sort(
+    (a, b) => SUBJECT_ORDER.indexOf(a.code) - SUBJECT_ORDER.indexOf(b.code)
+  );
+  const selectedSubjects = subjectOptions.filter(item => subjects.includes(item.code));
 
   const goalOptions = options?.goalOptions || [];
 
@@ -470,307 +507,128 @@ export default function LevelTestSetup() {
             </button>
           </div>
           <p>
-            과목당 25~30분이면 수준과 약점을 확인할 수 있어요.
+            학년과 지금까지 배운 범위에 맞춰 나만의 테스트를 구성해 보세요.
           </p>
         </div>
       </div>
-      <div className="cm-tabbar" style={{ marginBottom: "20px" }}>
-        {TAB_LIST.map((it, i) => (
-          <div key={i} className={`cm-tab${it.on ? ' cm-on' : ''}`}>{it.tab}</div>
-        ))}
-      </div>
-      
-        <div className="cm-card">
+      <div className="lt-setup">
+        <ol className="lts-steps" aria-label="레벨테스트 진행 단계">
+          {STAGES.map((stage, index) => (
+            <li key={stage} aria-current={index === 0 ? 'step' : undefined}>
+              <span>{index + 1}</span>{stage}
+            </li>
+          ))}
+        </ol>
 
-          {/* 1. 응시 조건 조회 중 */}
-          {optionsLoading && (
-            <div className="cm-muted">
-              응시 조건을 불러오는 중입니다...
-            </div>
-          )}
+        {optionsLoading && <div className="cm-card" role="status">응시 조건을 불러오고 있어요.</div>}
+        {optionsError && <div className="cm-card" role="alert">{optionsError}</div>}
 
-          {/* 2. 응시 조건 조회 오류 */}
-          {optionsError && (
-            <div style={{ color: "#D64545" }}>
-              {optionsError}
-            </div>
-          )}
-
-          {/* 3. 응시 조건 조회 성공 */}
-          {!optionsLoading && !optionsError && options && (
-
-            <fieldset
-              disabled={isGenerating}
-              style={{
-                border: "none",
-                padding: 0,
-                margin: 0,
-                minWidth: 0
-              }}
-            >
-
-              {/* 학년 선택 */}
-              <b>학년</b>
-
-              <select
-                className="cm-input"
-                style={{
-                  display: "block",
-                  margin: "8px 0 18px",
-                  maxWidth: "200px"
-                }}
-                value={gradeLevel}
-                onChange={handleGradeChange}
-              >
-
-                {gradeOptions.map(item => (
-
-                  <option
-                    key={item.gradeLevel}
-                    value={item.gradeLevel}
-                  >
-                    {item.label}
-                  </option>
-
-                ))}
-
-              </select>
-
-
-              {/* 과목 선택 */}
-              <b>
-                과목{' '}
-                <span
-                  className="cm-muted"
-                  style={{ fontWeight: 400 }}
-                >
-                  여러 개 선택 가능
-                </span>
-              </b>
-
-              <div style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: "8px",
-                margin: "10px 0 18px"
-              }}>
-
-                {subjectOptions.map(item => (
-
-                  <button
-                    type="button"
-                    key={item.code}
-                    className={`cm-chip${
-                      subjects.includes(item.code)
-                        ? ' cm-on'
-                        : ''
-                    }`}
-                    style={{ cursor: isGenerating ? "default" : "pointer" }}
-                    aria-pressed={subjects.includes(item.code)}
-                    onClick={() =>
-                      handleSubjectToggle(item.code)
-                    }
-                  >
-                    {item.label}
-                  </button>
-
-                ))}
-
-              </div>
-
-
-              {/* 학습 목표 선택 */}
-              <b>목표</b>
-
-              <div style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: "8px",
-                margin: "10px 0 18px"
-              }}>
-
-                {goalOptions.map(item => (
-
-                  <button
-                    type="button"
-                    key={item.code}
-                    className={`cm-chip${
-                      goal === item.code
-                        ? ' cm-on'
-                        : ''
-                    }`}
-                    style={{ cursor: isGenerating ? "default" : "pointer" }}
-                    aria-pressed={goal === item.code}
-                    onClick={() =>
-                      handleGoalChange(item.code)
-                    }
-                  >
-                    {item.label}
-                  </button>
-
-                ))}
-
-              </div>
-
-
-              {/* 과목별 학습 범위 */}
-              {subjectOptions
-                .filter(item =>
-                  subjects.includes(item.code)
-                )
-                .map(subject => (
-
-                  <div
-                    key={subject.code}
-                    style={{ marginBottom: "16px" }}
-                  >
-
-                    <b>학습 범위 · {subject.label}</b>
-
-                    <select
-                      className="cm-input"
-                      style={{
-                        display: "block",
-                        marginTop: "8px"
-                      }}
-                      value={scopes[subject.code] || ""}
-                      onChange={event =>
-                        handleScopeChange(
-                          subject.code,
-                          event.target.value
-                        )
-                      }
-                    >
-
-                      {scopeOptions.map(scope => (
-
-                        <option
-                          key={scope.code}
-                          value={scope.code}
-                        >
-                          {gradeName} {scope.label}
-                        </option>
-
-                      ))}
-
-                    </select>
-
-                  </div>
-
-                ))}
-
-
-              {subjects.length === 0 && (
-
-                <div
-                  className="cm-muted"
-                  style={{ marginBottom: "16px" }}
-                >
-                  과목을 선택하면 학습 범위를 설정할 수 있어요.
+        {options && (
+          <div className="lts-layout">
+            <div className="cm-card lts-form">
+              <fieldset disabled={isGenerating}>
+                <legend>학년</legend>
+                <div className="lts-grades">
+                  {gradeOptions.map(item => (
+                    <label key={item.gradeLevel}>
+                      <input type="radio" name="grade" value={item.gradeLevel}
+                        checked={gradeLevel === item.gradeLevel} onChange={handleGradeChange} />
+                      <span>{item.label}</span>
+                    </label>
+                  ))}
                 </div>
+              </fieldset>
 
-              )}
+              <fieldset disabled={isGenerating}>
+                <legend>응시 과목 <small>여러 과목을 선택할 수 있어요</small></legend>
+                <div className="lts-choices">
+                  {subjectOptions.map(item => {
+                    const selected = subjects.includes(item.code);
+                    return (
+                      <button key={item.code} type="button" className="lts-subject"
+                        data-subject={item.code} aria-pressed={selected}
+                        onClick={() => handleSubjectToggle(item.code)}>
+                        <SetupIcon code={item.code} />
+                        <b>{item.label}</b>
+                        <small>{questionsPerSubject}문항</small>
+                        {selected && <span className="lts-check"><SetupIcon code="CHECK" /></span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
 
+              <fieldset disabled={isGenerating}>
+                <legend>학습 목표</legend>
+                <div className="lts-choices lts-goals">
+                  {goalOptions.map(item => (
+                    <label key={item.code}>
+                      <input type="radio" name="goal" value={item.code}
+                        checked={goal === item.code} onChange={() => handleGoalChange(item.code)} />
+                      <span className="lts-goal">
+                        <SetupIcon code={item.code} />
+                        <b>{item.label}</b>
+                        <small>{GOAL_DESCRIPTIONS[item.code]}</small>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
 
-              <div className="cm-muted">
-                선택한 학습 범위를 기준으로 문제를 출제해요.
-              </div>
-
-            </fieldset>
-
-          )}
-
-        </div>
-
-      <div
-        className="cm-card"
-        style={{
-          background: "var(--info-bg)",
-          border: "none",
-          marginTop: "14px"
-        }}
-      >
-
-        {subjects.length > 0 ? (
-
-          <>
-            과목당 {questionsPerSubject}문항
-            {' · '}
-            총 {totalQuestionCount}문항
-            {' · '}
-            약 {estimatedMinutesMin}~{estimatedMinutesMax}분
-
-            <div style={{
-              marginTop: "6px",
-              fontSize: "13px"
-            }}>
-              중간에 나가도 이어서 풀 수 있어요
+              <fieldset disabled={isGenerating}>
+                <legend>과목별 학습 범위</legend>
+                {selectedSubjects.map(subject => (
+                  <label className="lts-scope" key={subject.code} data-subject={subject.code}>
+                    <b>{subject.label}</b>
+                    <select className="cm-input" value={scopes[subject.code] || ''}
+                      onChange={event => handleScopeChange(subject.code, event.target.value)}>
+                      {scopeOptions.map(scope => (
+                        <option key={scope.code} value={scope.code}>{gradeName} {scope.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+                {!subjects.length && <small>응시 과목을 선택하면 범위를 설정할 수 있어요.</small>}
+              </fieldset>
             </div>
-          </>
 
-        ) : (
-
-          "응시할 과목을 선택해 주세요."
-
+            <aside className="cm-card lts-summary" aria-label="테스트 요약">
+              <div aria-live="polite" aria-atomic="true">
+                <div className="lts-summary-title">
+                  <h2>나의 테스트</h2>
+                  <span>{subjects.length}과목</span>
+                </div>
+                <p>{gradeName} · {goalOptions.find(item => item.code === goal)?.label}</p>
+                <div className="lts-totals">
+                  <div><small>전체 문항</small><b>{totalQuestionCount}문항</b></div>
+                  <div><small>예상 소요 시간</small>
+                    <b>{subjects.length ? `${estimatedMinutesMin}~${estimatedMinutesMax}분` : '—'}</b>
+                  </div>
+                </div>
+                {selectedSubjects.map(subject => (
+                  <div className="lts-range" data-subject={subject.code} key={subject.code}>
+                    <b>{subject.label}</b>
+                    <span>{scopeOptions.find(item => item.code === scopes[subject.code])?.label}</span>
+                  </div>
+                ))}
+                {!subjects.length && <p>응시할 과목을 하나 이상 선택해 주세요.</p>}
+              </div>
+              <div className="lts-credit"><LevelTestCreditNotice summary /></div>
+              {generationError && <p role="alert">{generationError}</p>}
+              <button type="button" className="cm-btn cm-primary lts-start"
+                disabled={isGenerating || !!validateConditions()} onClick={handleStartTest}>
+                {isGenerating ? '문제 생성 중…' : '테스트 시작 →'}
+              </button>
+              <small>중간 저장 후 이어서 풀 수 있어요.</small>
+            </aside>
+          </div>
         )}
-
-      </div>
-      {/* 문제 생성 오류 메시지 */}
-      {generationError && (
-
-        <div
-          role="alert"
-          style={{
-            marginTop: "14px",
-            padding: "12px 14px",
-            color: "#D64545",
-            background: "#FFF1F1",
-            border: "1px solid #F1C1C1",
-            borderRadius: "8px",
-            fontSize: "14px"
-          }}
-        >
-          {generationError}
-        </div>
-
-      )}
-      <LevelTestCreditNotice />
-
-      {/* 이전 / 테스트 시작 버튼 */}
-      <div style={{
-        display: "flex",
-        justifyContent: "flex-end",
-        gap: "10px",
-        marginTop: "16px"
-      }}>
-
-        <button
-          className="cm-btn cm-btn-outline"
-          disabled={isGenerating}
-          onClick={() => navigate('/level-test')}
-        >
-          이전
+        <button type="button" className="cm-small-link lts-back"
+          disabled={isGenerating} onClick={() => navigate('/level-test')}>
+          ← 레벨테스트 홈
         </button>
-
-        <button
-          className="cm-btn cm-primary"
-          disabled={
-            optionsLoading
-            || !!optionsError
-            || !options
-            || subjects.length === 0
-            || isGenerating
-          }
-          onClick={handleStartTest}
-        >
-
-          {isGenerating
-            ? "문제 생성 중..."
-            : "테스트 시작"}
-
-        </button>
-
       </div>
+
       {modal === 'GuideModal' && (
         <GuideModal onClose={() => setModal(null)} />
       )}

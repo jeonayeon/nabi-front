@@ -223,7 +223,7 @@ function WeaknessUnitCard({
         >
 
           {canRetry
-            ? `오답 ${unit.retryableCount}문제 풀기 →`
+            ? '다시 풀기 →'
             : '재풀이 횟수 소진'}
 
         </button>
@@ -438,14 +438,6 @@ export default function WeaknessReview() {
         </div>
 
 
-        <div className="wr-description">
-
-          정답률이 낮은 단원부터
-          차근차근 복습해 보세요.
-
-        </div>
-
-
         {/* 로딩 상태 */}
 
         {loading && (
@@ -643,7 +635,7 @@ export default function WeaknessReview() {
 
             {/* 전체 약점 보완 통계 */}
 
-            <div className="wr-summary">
+            <div className="wr-summary" role="group" aria-label="오답 요약">
 
               <div className="wr-summary-item">
 
@@ -709,10 +701,6 @@ export default function WeaknessReview() {
                         </b>
 
                       </div>
-
-                      <p className="cm-muted">
-                        복습이 필요한 단원이 없어요.
-                      </p>
 
                     </div>
 

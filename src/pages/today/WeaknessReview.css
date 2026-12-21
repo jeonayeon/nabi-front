@@ -6,16 +6,6 @@
   min-width: 0;
 }
 
-.wr-description {
-  margin: 10px 0 16px;
-
-  font-size: 13px;
-  line-height: 1.6;
-
-  color: var(--muted, #807870);
-  word-break: keep-all;
-}
-
 .wr-link {
   border: none;
   padding: 0;
@@ -34,8 +24,9 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 
-  gap: 10px;
-  margin-bottom: 16px;
+  margin-top: 14px;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
 }
 
 .wr-summary-item {
@@ -43,11 +34,12 @@
   flex-direction: column;
 
   min-width: 0;
-  gap: 7px;
-  padding: 13px;
+  align-items: center;
+  gap: 4px;
+}
 
-  background: #f7f6f2;
-  border-radius: 12px;
+.wr-summary-item + .wr-summary-item {
+  border-left: 1px solid var(--line);
 }
 
 .wr-summary-item > span {
@@ -70,10 +62,6 @@
   font-weight: 500;
 }
 
-.wr-summary-accent {
-  background: var(--accent-soft, #fcece5);
-}
-
 .wr-summary-accent > strong {
   color: #c46d56;
 }
@@ -83,31 +71,14 @@
    3. 취약 단원 카드 목록
 ======================================== */
 
-.wr-unit-list {
-  display: flex;
-  flex-direction: column;
-
-  gap: 14px;
-}
-
 .wr-unit-card {
   display: flex;
   flex-direction: column;
-
-  gap: 12px;
-  padding: 14px;
-
+  gap: 9px;
+  padding: 14px 0;
   min-width: 0;
-
-  background: #f8f7f3;
-  border: 1px solid transparent;
-  border-radius: 13px;
-
+  border-bottom: 1px solid var(--line);
   animation: wr-appear 0.4s ease both;
-
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
 }
 
 .wr-unit-card:nth-child(2) {
@@ -116,13 +87,6 @@
 
 .wr-unit-card:nth-child(3) {
   animation-delay: 160ms;
-}
-
-.wr-unit-card:hover {
-  border-color: #e7ded5;
-
-  box-shadow:
-    0 4px 12px rgba(80, 55, 40, 0.05);
 }
 
 @keyframes wr-appear {
@@ -203,7 +167,7 @@
 
 .wr-progress-track {
   width: 100%;
-  height: 6px;
+  height: 4px;
 
   overflow: hidden;
   border-radius: 10px;
@@ -369,22 +333,12 @@
    8. 스켈레톤 로딩
 ======================================== */
 
-.wr-loading {
-  display: flex;
-  flex-direction: column;
-
-  gap: 12px;
-}
-
 .wr-skeleton-card {
   display: flex;
   flex-direction: column;
 
   gap: 14px;
-  padding: 16px;
-
-  border-radius: 13px;
-  background: #f8f7f3;
+  padding: 12px 0;
 }
 
 .wr-skeleton {
@@ -438,7 +392,7 @@
 @media (max-width: 600px) {
 
   .wr-unit-card {
-    padding: 12px;
+    padding: 12px 0;
   }
 
   .wr-unit-header {
@@ -501,15 +455,8 @@
   flex-direction: column;
   justify-content: center;
   gap: 12px;
-  min-height: 92px;
-  padding: 16px;
-  box-sizing: border-box;
-  border-radius: 16px;
-  background: #f6f5f0;
-}
-
-.wr-loading-stat:nth-child(2) {
-  background: #fbeee8;
+  align-items: center;
+  min-height: 74px;
 }
 
 .wr-sk-stat-label {
@@ -524,7 +471,7 @@
 
 /* 단원별 카드 높이 확보 */
 .wr-loading .wr-skeleton-card {
-  min-height: 140px;
+  min-height: 92px;
   box-sizing: border-box;
 }
 

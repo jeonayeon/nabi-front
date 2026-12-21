@@ -1,3 +1,4 @@
+import { getScoreData } from '../../api/scoreApi';
 import { useState, useRef, useEffect } from 'react';
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
@@ -261,12 +262,11 @@ export default function ConsultResult() {
 
   // 성적 화면이랑 같은 api
   const getScore = () => {
-    const api = kaxios(token, setToken);
-    Promise.all([api.get('/mypage/score/naesin/avg'), api.get('/mypage/score/mock/list')])
-      .then(([a, m]) => {
-        setNaesinAvg(a.data == null ? null : Number(a.data));
+    getScoreData(token)
+      .then(({ school, mocks }) => {
+        setNaesinAvg(school == null ? null : Number(school));
         // 목록읜 최신순 - 종류가 수능, 가장 최근 수능
-        const s = (m.data ?? []).find((e) => e.examKind === 'SUNEUNG');
+        const s = mocks.find((e) => e.examKind === 'SUNEUNG');
         setSuneung(s ? {avg: Number(s.avgGrade), name: s.examKind} : null);
       }).catch((err) => console.log('성적 불러오기 오류', err));
   } 
