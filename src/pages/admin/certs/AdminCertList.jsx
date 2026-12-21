@@ -18,6 +18,8 @@ import Pager from '../../../components/common/admin_paging/Pager';
 export default function AdminCertList() {
 
   const [certList, setCertList] = useState([])
+  const [pendingCount, setPendingCount] = useState(0)      // 검증 대기 전체 건수
+  const [waitCouponCount, setWaitCouponCount] = useState(0) // 쿠폰 미지급 전체 건수
 
   const [token, setToken] = useAtom(tokenAtom)
 
@@ -35,6 +37,8 @@ export default function AdminCertList() {
       }).then(data=> {
         setCertList(data.certList)
         applyPageInfo(data.pageInfo)
+        setPendingCount(data.pendingCount ?? 0)
+        setWaitCouponCount(data.waitCouponCount ?? 0)
       }).catch(err=> {
         console.log(err)
       })
@@ -86,13 +90,13 @@ export default function AdminCertList() {
         <div className="cm-stat-box">
           <div className="cm-muted">검증 대기</div>
           <div className="cm-number">
-            <span className="cm-hilite">{certList.filter(c => c.verificationStatus === 'PENDING').length}건</span>
+            <span className="cm-hilite">{pendingCount}건</span>
           </div>
         </div>
         <div className="cm-stat-box">
           <div className="cm-muted">쿠폰 미지급</div>
           <div className="cm-number">
-            <span className="cm-hilite">{certList.filter(c => c.couponStatus === 'WAIT').length}건</span>
+            <span className="cm-hilite">{waitCouponCount}건</span>
           </div>
         </div>
       </div>
@@ -101,7 +105,7 @@ export default function AdminCertList() {
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: "14px" }}>
           <div className="cm-section-title" style={{ margin: "0" }}>합격 인증 제출 목록</div>
-          <span className="cm-badge">전체 {certList.length}건</span>
+          <span className="cm-badge">전체 {totalCount}건</span>
         </div>
 
 
