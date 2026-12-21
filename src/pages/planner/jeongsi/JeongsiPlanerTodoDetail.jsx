@@ -6,6 +6,7 @@ import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
 import { taskAction } from '../../../components/planner/taskAction';
 import { suggestKindName } from '../../../components/planner/suggestKind';
+import { SuggestCreditNote } from '../../../components/planner/planCredit';
 
 /**
  * 정시 할 일 상세 (4번)
@@ -454,6 +455,8 @@ export default function JeongsiPlanerTodoDetail() {
                     </>
                   )}
                 </div>
+                {/* 개념 카드 + 예제 5문제가 한 세트: 시작하면 크레딧을 쓰는지 미리 알려 준다 (끝난 플랜은 새로 만들지 않는다) */}
+                {!ended && detail.canStudy !== false && <SuggestCreditNote studyId={detail.studyId} />}
               </div>
             )}
           </div>
