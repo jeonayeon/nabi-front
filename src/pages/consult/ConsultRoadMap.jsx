@@ -562,7 +562,26 @@ export default function ConsultRoadMap() {
     const cur = box.querySelector('.rv-cur'); // 지금 학기 카드
     // 지금 카드를 왼쪽 끝 근처로 (앞에 지난 카드가 조금 보이게 16px 여유)
     box.scrollLeft = cur ? Math.max(cur.offsetLeft - 16, 0) : 0;
+    checkEdge(); // [로드맵 넘기기] 추가: 처음 위치에서 양쪽 버튼 켜고 끄기
   }, [data?.roadmap?.roadmapId, data?.nowSem]);
+
+  // [로드맵 넘기기] 추가: 카드 옆 < > 버튼 - 누르면 카드 한 장씩 넘김
+  //   끝에 닿으면 그쪽 버튼은 흐리게 (스크롤할 게 없으면 버튼 자체를 안 보여 줌)
+  const [edge, setEdge] = useState({ prev: false, next: false });
+  const checkEdge = () => {
+    const box = cardScroll.current;
+    if(!box) return;
+    setEdge({
+      prev: box.scrollLeft > 2,
+      next: box.scrollLeft + box.clientWidth < box.scrollWidth - 2,
+    });
+  };
+  const moveCards = (dir) => {
+    const box = cardScroll.current;
+    if(!box) return;
+    // 카드 한 장 너비 = 보이는 칸 ÷ 5 (한 화면에 5장)
+    box.scrollBy({ left: dir * (box.clientWidth / 5), behavior: 'smooth' });
+  };
 
   // 화면에 그릴 카드 - 지난 학기 + 저장된 학기별 할 일
   // 지난 학기 카드: 할 일 없이 성적만 (고3처럼 남은 학기가 1~2개면 길이 너무 비어 보여서 지나온 길도 같이 보여 줌)
@@ -729,7 +748,17 @@ export default function ConsultRoadMap() {
                        묶음 너비 = 카드 수 ÷ 5 → 카드 한 장은 시안 크기 그대로
                        5장 이하면 100% 안에 들어가서 스크롤 없이 가운데, 6장이면 120%라 옆으로 넘김
                        (도로 · 핀도 묶음 안에 있어서 카드와 같이 움직임) */
-                    <div ref={cardScroll}
+                    <div className={`rv-nav-wrap${cards.length > 5 ? ' rv-nav-on' : ''}`}>
+                    {/* [로드맵 넘기기] 추가: 왼쪽 · 오른쪽 넘기기 버튼 (넘길 카드가 있을 때만) */}
+                    {(edge.prev || edge.next) && (
+                      <>
+                        <button type="button" className="rv-nav rv-nav-prev" aria-label="이전 학기"
+                          disabled={!edge.prev} onClick={() => moveCards(-1)}>‹</button>
+                        <button type="button" className="rv-nav rv-nav-next" aria-label="다음 학기"
+                          disabled={!edge.next} onClick={() => moveCards(1)}>›</button>
+                      </>
+                    )}
+                    <div ref={cardScroll} onScroll={checkEdge}
                       style={{
                         overflowX: "auto",
                         overflowY: "hidden",   // 세로 스크롤바 안 생기게 (가로만 넘김)
@@ -845,6 +874,7 @@ export default function ConsultRoadMap() {
                           })}
                         </div>
                       </div>
+                    </div>
                     </div>
                     </div>
                   )}

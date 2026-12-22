@@ -81,6 +81,33 @@ export default function MyPageGrade() {
   const [naesinList, setNaesinList] = useState([]); // 학기별 내신(최신 학기부터)
   const [mockList, setMockList] = useState([]); // 모의고사
   const [totalAvg, setTotalAvg] = useState(null); // 내신 전체 평균(학점 가중)
+  // [과목별 평균] 추가: 과목 색 - 플래너(SUBJECT_INFO)와 같은 색 (bg: 박스 테두리 · 바탕, text: 과목 이름)
+  const SUB_COLOR = {
+    국어: { bg: '#d98fa8', text: '#b5577a' },
+    영어: { bg: '#a99bd6', text: '#7a68b8' },
+    수학: { bg: '#8aa3d9', text: '#4f71b8' },
+  };
+  // [과목별 평균] 수정: 과목별 평균 카드 - 내신은 내신 평균 옆, 모의고사는 최근 모의고사 옆에 오게 따로 그림
+  //   칸마다 과목 색 점 + 평균 등급 + 아래 과목 색 선
+  const subAvgCard = (title, avg) => (
+    <div key={title} className="cm-stat">
+      <span className="cm-k">{title}</span>
+      <div className="my-subavg">
+        {['국어', '영어', '수학'].map((sub) => {
+          const v = avg?.[sub];
+          return (
+            <span key={sub} className="my-subavg-cell"
+              style={{ "--sc": SUB_COLOR[sub].bg, "--st": SUB_COLOR[sub].text }}>
+              <small><i className="my-subavg-dot"></i>{sub}</small>
+              <b>{subjectAvg === undefined ? '...' : avgText(v)}</b>
+              <span className="my-subavg-bar"></span>
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   // [과목별 평균] 추가: 국어·영어·수학 과목마다 따로 낸 평균 등급
   //   {naesin: {국어: 1.5, 영어: 1.2, 수학: 2.0}, mock: {국어: 2.0, 영어: null, 수학: 1.5}} (성적 없는 과목은 null)
   const [subjectAvg, setSubjectAvg] = useState(undefined); // undefined = 받는 중
@@ -182,7 +209,7 @@ export default function MyPageGrade() {
             <Link to="/mypage/grade/reg" className="cm-btn cm-primary">+ 성적 등록</Link>
           </div>
         </div>
-        {/* [과목별 평균] 수정: 카드 3개(cm-c3) → 4개 (내신 평균 · 최근 모의고사 · 내신 과목별 · 모의고사 과목별) */}
+        {/* [과목별 평균] 수정: 카드 3개(cm-c3) → 4개 (내신 평균 · 내신 과목별 · 최근 모의고사 · 모의고사 과목별) */}
         <div className="cm-stats">
           <div className="cm-stat cm-pop">
             <span className="cm-k">내신 평균</span>
@@ -198,6 +225,8 @@ export default function MyPageGrade() {
                   : `고${firstN.schoolGrade} ${firstN.semester}학기 ~ 고${lastN.schoolGrade} ${lastN.semester}학기`}
             </span>
           </div>
+          {/* [과목별 평균] 수정: 내신끼리 · 모의고사끼리 옆에 붙임 */}
+          {subAvgCard('내신 과목별 평균', subjectAvg?.naesin)}
           <div className="cm-stat">
             <span className="cm-k">최근 모의고사</span>
             <span className="cm-v">
@@ -211,21 +240,7 @@ export default function MyPageGrade() {
                 : '등록된 모의고사가 없어요'}
             </span>
           </div>
-          {/* [과목별 평균] 수정: "등록된 성적(개수)" 카드 → 과목별 평균 카드 2개 (내신 / 모의고사)
-                카드 안은 국어 · 영어 · 수학 3칸, 칸마다 위에 과목 이름 · 아래에 평균 등급 (없으면 -) */}
-          {[['내신 과목별 평균', subjectAvg?.naesin], ['모의고사 과목별 평균', subjectAvg?.mock]].map(([title, avg]) => (
-            <div key={title} className="cm-stat">
-              <span className="cm-k">{title}</span>
-              <div className="my-subavg">
-                {['국어', '영어', '수학'].map((sub) => (
-                  <span key={sub} className="my-subavg-cell">
-                    <small>{sub}</small>
-                    <b>{subjectAvg === undefined ? '...' : avgText(avg?.[sub])}</b>
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
+          {subAvgCard('모의고사 과목별 평균', subjectAvg?.mock)}
         </div>
         <section className="cm-card cm-strong">
           <div className="cm-card-head">

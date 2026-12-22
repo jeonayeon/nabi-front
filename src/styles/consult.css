@@ -282,3 +282,12 @@
 .cs-common-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--cm-line);font-size:14px}
 .cs-common-list li:last-child{border-bottom:0}
 .cs-common-list li>span:last-child{white-space:nowrap}
+
+/* [로드맵 넘기기] 추가: 학기별 로드맵 카드 옆 < > 버튼 */
+.rv-nav-wrap{position:relative}
+.rv-nav-wrap.rv-nav-on{padding:0 48px} /* 버튼 자리를 양옆에 비워서 카드와 안 겹치게 */
+.rv-nav{position:absolute;top:130px;z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid var(--cm-line);background:#fff;color:var(--cm-ink);font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 3px;cursor:pointer;box-shadow:0 4px 12px rgba(31,33,37,.12);transition:opacity .15s,transform .15s}
+.rv-nav:hover:not(:disabled){transform:scale(1.06)}
+.rv-nav:disabled{opacity:.3;cursor:default}
+.rv-nav-prev{left:0}
+.rv-nav-next{right:0}

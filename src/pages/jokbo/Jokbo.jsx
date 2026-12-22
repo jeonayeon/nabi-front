@@ -825,6 +825,19 @@ export default function Jokbo() {
   const [modal, setModal] = useState(null);
 
   const [reload, setReload] = useState(0); // 올리기 끝나면 +1 → 내가 올린 자료 다시 받기
+
+  // [족보 포인트] 추가: 탭 줄 오른쪽에 내 포인트 (족보 열람 · 업로드 보상에만 쓰는 포인트라 여기서 바로 보이게)
+  //   헤더와 같은 /header/point 사용 · 탭을 바꾸거나 시험지를 올린 뒤 다시 받음 (열람으로 포인트가 줄어든 것 반영)
+  const [token, setToken] = useAtom(tokenAtom);
+  const navigate = useNavigate();
+  const [point, setPoint] = useState(null);
+  useEffect(() => {
+    if(!token) return;
+    kaxios(token, setToken).post('/header/point')
+      .then((res) => setPoint(res.data))
+      .catch((err) => console.log('포인트 오류', err));
+  }, [tab, reload, token]);
+
   return (
     <>
     <div className="cm-root jb-area cm-screen">
@@ -856,6 +869,12 @@ export default function Jokbo() {
             {TABS.map((t) => (
               <Link key={t} to={`/jokbo?tab=${t}`} aria-selected={tab === t} className={`cm-ptab${tab === t ? ' cm-on' : ''}`} role="tab">{TAB_INFO[t].label}</Link>
             ))}
+            {/* [족보 포인트] 추가: 오른쪽 끝 고정 - 누르면 포인트 내역 */}
+            {point != null && (
+              <button type="button" className="jb-point" title="포인트 내역 보기" onClick={() => navigate('/mypage/point')}>
+                보유 포인트 <b>{Number(point).toLocaleString()}P</b> ›
+              </button>
+            )}
           </div>
           {tab === 'list' && <JokboList />}
           {tab === 'owned' && <JokboOwned />}

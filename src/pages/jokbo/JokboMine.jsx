@@ -207,7 +207,7 @@ export default function JokboMine() {
   return (
     <>
       <div className="cm-stack">
-        <p className="cm-hint-box">올린 시험지는 이름 없이 통계에만 쓰여요. 업로드 동의에 따라 한 번 올린 자료는 삭제할 수 없어요. 반영이 끝나면 50P가 적립돼요.</p>
+        <p className="cm-hint-box">올린 시험지는 이름 없이 통계에만 쓰여요. 업로드 동의에 따라 한 번 올린 자료는 삭제할 수 없어요. 반영이 끝나면 포인트가 적립돼요.</p>
         {/* 올린 자료 카드 - 누르면 원본 보기 */}
         {list.map((it) => (
           <article key={it.jokboId} className="jb-card jb-sc" style={{ cursor: "pointer", ...toneStyle(it.subject) }}
