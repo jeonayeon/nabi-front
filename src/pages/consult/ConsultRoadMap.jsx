@@ -378,10 +378,14 @@ export default function ConsultRoadMap() {
   const actual = data?.actual ?? {}; // 수시 - {"1-1": 2.6 ...} 학기 순서대로
   const mocks = data?.mocks ?? [];   // 정시 - [{name, date, kind, pct}] 오래된 순
   const actualSems = Object.keys(actual);
-  // 지금 성적 - 수시는 마지막 학기 내신, 정시는 가장 최근 모의고사 백분위
+  // 지금 성적 - 정시는 가장 최근 모의고사 백분위
+  // [로드맵 내 점수] 수정: 수시는 마지막 학기 하나 → 지금까지 학기 전체 평균 (합격 예상선이 전 학기 누적 기준이라 맞춤)
+  //   학기 성적에 단위수가 없어서 학기 평균들의 단순 평균, 소수 둘째 자리까지
   const nowScore = JS
     ? (mocks.length ? Number(mocks[mocks.length - 1].pct) : null)
-    : (actualSems.length ? Number(actual[actualSems[actualSems.length - 1]]) : null);
+    : (actualSems.length
+      ? Math.round(actualSems.reduce((sum, k) => sum + Number(actual[k]), 0) / actualSems.length * 100) / 100
+      : null);
   // 숫자 글자 - 수시 등급 / 정시 백분위
   const sText = JS ? pText : gText;
 
@@ -949,7 +953,7 @@ export default function ConsultRoadMap() {
                                 <div className="cs-goaltile">
                                   <span>내 점수</span>
                                   <b>{JS ? pText(nowScore) : gText(nowScore)}</b>
-                                  <small>{JS ? (mocks.length ? mockLabel(mocks[mocks.length - 1]) : '최근 모의고사') : '지난 학기 내신'}</small>
+                                  <small>{JS ? (mocks.length ? mockLabel(mocks[mocks.length - 1]) : '최근 모의고사') : `전 학기 평균 · ${actualSems.length}개 학기`}</small>
                                 </div>
                                 <div className="cs-goaltile">
                                   <span>합격 예상선</span>
