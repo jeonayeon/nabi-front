@@ -716,6 +716,11 @@ export default function TodayTask() {
                       item.category === 'SUGGEST' &&
                       item.originType === 'LEVEL_TEST';
 
+                  const toggleDetail = () => {
+                    setExpandedId(expanded ? null : item.studyId);
+                    if (!expanded) loadDetail(item.studyId);
+                  };
+
                   return (
 
                     <div
@@ -727,7 +732,9 @@ export default function TodayTask() {
                       }
                     >
 
-                      <div className="today-task-row">
+                      <div className="today-task-row" onClick={event => {
+                        if (!event.target.closest('button, input, a, label')) toggleDetail();
+                      }}>
                         <div className="today-task-main">
 
                           <input
@@ -760,15 +767,9 @@ export default function TodayTask() {
                             className="today-task-title"
                             aria-expanded={expanded}
                             aria-controls={detailId}
-                            onClick={() => {
-                              setExpandedId(expanded ? null : item.studyId);
-                              if (!expanded) loadDetail(item.studyId);
-                            }}
+                            onClick={toggleDetail}
                           >
                             {item.title}
-                            <svg viewBox="0 0 24 24" aria-hidden="true" className="today-task-chevron">
-                              <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                            </svg>
                           </button>
 
                         </div>
@@ -789,6 +790,8 @@ export default function TodayTask() {
 
                           )}
 
+
+
                           {!completed && (isProblemTask(item) || isLevelTest) && (
 
                             <button
@@ -803,6 +806,12 @@ export default function TodayTask() {
                             </button>
 
                           )}
+
+                          <button type="button" className="cm-btn cm-sm cm-btn-outline"
+                            aria-label={`${item.title} 상세보기`}
+                            onClick={() => navigate(`/${planTab}Planer/study/detail/${item.studyId}`)}>
+                            상세보기
+                          </button>
 
                         </div>
 

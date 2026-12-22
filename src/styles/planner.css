@@ -117,7 +117,7 @@
 .pl-dpick span.cm-on:where(:not(.cm-screen *, .cm-lock-card *)){background:var(--accent-dark);border-color:var(--accent-dark);color:var(--accent-dark-ink);opacity:1;}
 .pl-dpick span.cm-on b:where(:not(.cm-screen *, .cm-lock-card *)){color:var(--accent-dark-ink);}
 .pl-time{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
-#cm-view.cm-page:not(:has(.cm-screen)):has(.pl-modrow){max-width:1280px;}
+#cm-view.cm-page:not(:has(.cm-screen)):has(.pl-modrow){max-width:1440px;}
 .pl-exrow{display:flex;align-items:center;gap:8px;padding:5px 0;}
 .pl-exrow>b{width:44px;flex-shrink:0;}
 .pl-exrow .cm-input:where(:not(.cm-screen *, .cm-lock-card *)){flex:1;max-width:260px;padding:9px 11px;}
@@ -433,3 +433,41 @@ label.ps-row{cursor:pointer;}
 .pl-lock .cm-lock-card .cm-b-hl{border-color:var(--pt-d);color:var(--pt-d);background:var(--pt-l);}
 .pl-lock .cm-lock-card .cm-btn.cm-primary{background:var(--pt-d);border-color:var(--pt-d);color:#fff;}
 .pl-lock .cm-lock-card .cm-btn.cm-primary:hover{background:var(--pt);border-color:var(--pt);}
+
+.pl-week.cm-editing .pl-task[data-edit-state] {
+  background:var(--edit-fill); border-color:var(--edit-line);
+}
+.pl-week.cm-editing [data-edit-state="추가 예정"] {--edit-fill:#e7f2eb;--edit-line:#a6c9b4;--edit-ink:#397a58}
+.pl-week.cm-editing [data-edit-state="일정 변경"] {--edit-fill:#fdf4e7;--edit-line:#dec3a2;--edit-ink:#946d36}
+.pl-week.cm-editing [data-edit-state="시간 변경"] {--edit-fill:#f1edf9;--edit-line:#c8badd;--edit-ink:#79629f}
+.pl-week.cm-editing [data-edit-state="삭제 예정"] {--edit-fill:#fbedec;--edit-line:#e3b5b0;--edit-ink:#b65c55}
+.pl-week.cm-editing [data-edit-state] .pl-tag.cm-rev {color:var(--edit-ink);background:var(--edit-fill);white-space:normal}
+.pl-week.cm-editing .pl-edit-date {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: max-content;
+    flex: 1 1 auto;
+    padding: 3px 2px;
+    font-size: 10.5px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: white;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.pl-week.cm-editing .pl-edit-date select {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pl-week.cm-editing .pl-edit-date:focus-within {outline:2px solid var(--accent-text)}
+.pl-week.cm-editing .pl-edit-remove {
+    background: #fffafa;
+    border-color: #dfaaa5;
+    color: #b65c55;
+    font-size: 10.5px;
+    padding: 3px 3px;
+    white-space: nowrap;
+}
+
+.pl-week.cm-editing .pl-ctl {
+    gap: 3px;
+    flex-wrap: wrap;
+}
