@@ -5,7 +5,7 @@ import Modal from '../../../components/common/Modal';
 import { jeongsiEditAtom, tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
 import { guessHasProblem } from '../../../components/planner/taskAction';
-import { suggestKindName, suggestTagClass } from '../../../components/planner/suggestKind';
+import { suggestKindName as baseSuggestKindName, suggestTagClass } from '../../../components/planner/suggestKind';
 import SituationModal from '../../../components/planner/SituationModal';
 import { SITUATION_LIST, TIME_TOOL, mergeSituation, situationBody, situationCount } from '../../../components/planner/situationEdits';
 import { editChanges } from '../../../components/planner/editChanges';
@@ -169,11 +169,11 @@ function LeaveModal({ count, onLeave, onClose }) {
         <div className="cm-dialog">
           <span className="cm-modal-close" onClick={onClose}>✕</span>
           <h3>저장하지 않고 나갈까요?</h3>
-          <p className="cm-sub">아직 저장하지 않은 수정이 {count}개 있어요. 나가면 모두 사라져요.</p>
+          <p className="cm-sub">아직 저장하지 않은 변경 사항이 {count}개 있어요. 나가면 모두 사라져요.</p>
           <div className="pl-mfoot">
             <span style={{ flex: 1 }}></span>
-            <button className="cm-btn cm-btn-outline" onClick={onLeave}>저장 안 하고 나가기</button>
-            <button className="cm-btn cm-primary" onClick={onClose}>계속 고치기</button>
+            <button className="cm-btn cm-btn-outline" onClick={onLeave}>저장하지 않고 나가기</button>
+            <button className="cm-btn cm-primary" onClick={onClose}>계속 수정하기</button>
           </div>
         </div>
       </div>
@@ -209,7 +209,7 @@ function AddModal({ subjects, defaultDate, minDate, maxDate, onAdd, onClose }) {
         <div className="cm-dialog cm-modal-view-body">
           <span className="cm-modal-close" onClick={onClose}>✕</span>
           <h3>할 일 추가</h3>
-          <p className="cm-sub">정시 플랜에 직접 할 일을 넣어요 · 체크하면 진행률에 들어가요</p>
+          <p className="cm-sub">정시 플랜에 일정을 추가해요. 완료하면 진행률에 반영돼요.</p>
           <div className="pl-lbl">과목</div>
           <div className="pl-chips">
             {subjects.map((code) => {
@@ -320,7 +320,7 @@ function PopupModal({ suggest, defaultDate, minDate, maxDate, onAdd, onClose }) 
           <div className="pl-lbl">메모 (선택)</div>
           <input className="cm-input" placeholder="예) 강의 듣고 핵심 개념 한 줄 요약하기" maxLength={MEMO_MAX}
             value={memo} onChange={(e) => setMemo(e.target.value)} />
-          <div className="cm-muted" style={{ fontSize: "12px", marginTop: "12px" }}>넣은 항목은 [수정하기]에서 그 날짜의 할 일 [빼기]로 언제든 뺄 수 있어요.</div>
+          <div className="cm-muted" style={{ fontSize: "12px", marginTop: "12px" }}>넣은 항목은 [수정하기]에서 그 날짜의 할 일 [삭제]로 언제든 뺄 수 있어요.</div>
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "16px", paddingTop: "14px", borderTop: "1px solid var(--line)" }}>
             <button className="cm-btn cm-btn-outline" onClick={onClose}>취소</button>
             <button className="cm-btn cm-primary" disabled={!dateOk} style={dateOk ? undefined : { opacity: ".5" }} onClick={submit}>플랜에 넣기</button>
@@ -366,7 +366,7 @@ function ReportModal({ suggest, onClose }) {
   );
 }
 
-/* 팝업: 공부 시간·쉬는 날 바꾸기. [적용]을 눌러야 화면에 반영된다 */
+/* 팝업: 공부 시간·휴식일 설정. [적용]을 눌러야 화면에 반영된다 */
 function TimeModal({ base, value: start, planStart, planEnd, minDate, onApply, onExam, onClose }) {
   const [value, onChange] = useState(start);
   const [offStart, setOffStart] = useState('');
@@ -400,7 +400,7 @@ function TimeModal({ base, value: start, planStart, planEnd, minDate, onApply, o
       <div className="cm-theme-jeongsi cm-dialog-bg cm-show cm-modal-view">
         <div className="cm-dialog cm-modal-view-body" style={{ width: "900px", maxWidth: "94vw" }}>
           <span className="cm-modal-close" onClick={onClose}>✕</span>
-          <h3>공부 시간·쉬는 날 바꾸기</h3>
+          <h3>공부 시간·휴식일 설정</h3>
           <div className="cm-flex-between" style={{ marginBottom: "12px" }}>
             <span className="cm-sub" style={{ margin: "0" }}>[적용]한 뒤 [저장하기]를 누르면, 할 일이 어떻게 바뀌는지 먼저 보여 드려요.</span>
             {structureKey(value) !== structureKey(base) && <span className="cm-small-link" style={{ whiteSpace: "nowrap" }} onClick={() => onChange(base)}>지금 플랜 값으로</span>}
@@ -439,7 +439,7 @@ function TimeModal({ base, value: start, planStart, planEnd, minDate, onApply, o
                 <span key={d} className={`pl-chip${offWeekdays.includes(d) ? ' cm-on' : ''}`} onClick={() => toggleOff(d)}>{d}</span>
               ))}
             </div>
-            <div className="pl-lbl" style={{ marginTop: "14px" }}>날짜로 빼기</div>
+            <div className="pl-lbl" style={{ marginTop: "14px" }}>날짜로 삭제</div>
             <div className="pl-offrow">
               <input className="cm-input" type="date" aria-label="쉬기 시작하는 날" min={minDate} max={planEnd} value={offStart}
                 onChange={(e) => { setOffStart(e.target.value); setOffError(''); }} />
@@ -448,7 +448,7 @@ function TimeModal({ base, value: start, planStart, planEnd, minDate, onApply, o
               {' '}
               <input className="cm-input" type="date" aria-label="쉬기 끝나는 날" min={minDate} max={planEnd} value={offEnd}
                 onChange={(e) => { setOffEnd(e.target.value); setOffError(''); }} />
-              <button type="button" className="cm-btn cm-sm cm-primary" onClick={addRange}>+ 빼기</button>
+              <button type="button" className="cm-btn cm-sm cm-primary" onClick={addRange}>+ 삭제</button>
             </div>
             <div className="cm-muted" style={{ fontSize: "12px", marginTop: "6px" }}>하루만 빼려면 끝나는 날을 비워 두거나 같은 날로 둬요 · 한 번에 14일까지</div>
             {offError && <div style={{ color: "var(--bad)", fontSize: "12.5px", marginTop: "6px" }}>{offError}</div>}
@@ -493,6 +493,10 @@ function TimeModal({ base, value: start, planStart, planEnd, minDate, onApply, o
       </div>
     </Modal>
   );
+}
+
+function suggestKindName(originType) {
+  return originType === 'SCOPE' ? '시험 범위 학습 제안' : baseSuggestKindName(originType);
 }
 
 export default function JeongsiPlanerEdit() {
@@ -584,7 +588,7 @@ export default function JeongsiPlanerEdit() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  // 바뀐 개수 (옮긴 뒤 뺀 할 일은 빼기 하나로 센다)
+  // 바뀐 개수 (옮긴 뒤 뺀 할 일은 삭제 하나로 센다)
   const moveIds = Object.keys(edits.moves).map(Number).filter((id) => !edits.removes.includes(id));
   const todoCount = moveIds.length + edits.removes.length + edits.adds.length + edits.suggests.length + situationCount(edits);
   // 공부 시간·쉬는 날은 고친 값이 지금 값과 다를 때만 수정 하나로 센다
@@ -629,7 +633,7 @@ export default function JeongsiPlanerEdit() {
   const maxDate = data.planEndDate;
   const canPut = (dateStr) => dateStr >= minDate && dateStr <= maxDate;
 
-  // 서버 할 일에 저장 전 수정을 얹는다. 뺀 할 일은 [빼기 취소]를 할 수 있게 흐리게 남겨 둔다
+  // 서버 할 일에 저장 전 수정을 얹는다. 뺀 할 일은 [삭제 취소]를 할 수 있게 흐리게 남겨 둔다
   const inWeek = (t) => t.studyDate >= data.weekStart && t.studyDate <= data.weekEnd;
   const withEdit = (s) => ({
     ...s,
@@ -637,7 +641,7 @@ export default function JeongsiPlanerEdit() {
     studyDate: edits.moves[s.studyId]?.day ?? s.studyDate,
     savedDate: s.studyDate,
     estMinutes: edits.minutes[s.studyId] ?? s.estMinutes,
-    resized: edits.minutes[s.studyId] !== undefined,
+    resized: edits.minutes[s.studyId] !== undefined && Number(edits.minutes[s.studyId]) !== Number(s.estMinutes),
     removed: edits.removes.includes(s.studyId),
   });
   const loadedIds = new Set(data.studyList.map((s) => s.studyId));
@@ -722,11 +726,11 @@ export default function JeongsiPlanerEdit() {
     change('할 일 옮기기', { ...edits, moves });
   };
   const removeTask = (task) =>
-    change('할 일 빼기', task.isNew
+    change('할 일 삭제', task.isNew
       ? { ...edits, adds: edits.adds.filter((x) => x.key !== task.key), suggests: edits.suggests.filter((x) => x.key !== task.key) }
       : { ...edits, removes: [...edits.removes, task.studyId] });
   const undoRemove = (task) =>
-    change('빼기 취소', { ...edits, removes: edits.removes.filter((id) => id !== task.studyId) });
+    change('삭제 취소', { ...edits, removes: edits.removes.filter((id) => id !== task.studyId) });
   const addTask = (body) =>
     change('할 일 추가', { ...edits, adds: [...edits.adds, { ...body, key: `n${nextKey.current++}` }] });
   const addSuggest = (body) =>
@@ -737,7 +741,7 @@ export default function JeongsiPlanerEdit() {
   };
   const applyTime = ({ dayMinutes, offWeekdays, offRanges, ratio }) => {
     const value = { dayMinutes, offWeekdays, offRanges, ratio };   // 비율은 고치지 않고 지금 값 그대로 보낸다 (서버가 같이 받는다)
-    remember('공부 시간·쉬는 날 바꾸기');
+    remember('공부 시간·휴식일 설정');
     setStructure(structureKey(value) === structureKey(base) ? null : value);
   };
 
@@ -786,7 +790,7 @@ export default function JeongsiPlanerEdit() {
 
   const canSave = editCount > 0 && !saving;
   const canUndo = history.length > 0 && !saving;
-  // 오른쪽 "고친 내용" 목록. 줄마다 [되돌리기]로 그 수정 하나만 뺀다 (이것도 [↶ 되돌리기]로 다시 살릴 수 있다)
+  // 오른쪽 "변경 내역" 목록. 줄마다 [되돌리기]로 그 수정 하나만 뺀다 (이것도 [↶ 되돌리기]로 다시 살릴 수 있다)
   const changeRows = [
     ...(structureChanged ? [{ key: 'time', tag: '공부 시간·쉬는 날', title: '공부 시간·쉬는 날을 바꿨어요', where: '[저장하기]를 누르면 바뀌는 할 일을 먼저 보여 드려요', time: true }] : []),
     ...editChanges(edits, data.studyList, mdw, fmtMin),
@@ -860,7 +864,7 @@ export default function JeongsiPlanerEdit() {
             </div>
           </div>
         </div>
-        <div className="pl-edithint">할 일의 [빼기]로 빼고, 요일을 골라 옮겨요 · 요일 아래 [+ 할 일 추가]로 넣어요 · 체크한 할 일은 옮길 수 없어요</div>
+        <div className="pl-edithint">날짜별로 일정을 추가하거나 삭제할 수 있어요. 완료한 일정은 날짜를 변경할 수 없어요.</div>
             <div className="pl-week cm-editing">
               {days.map((it) => (
                 <div key={it.dateStr} className={`pl-day${it.today ? ' cm-today' : ''}${it.changed ? ' cm-changed' : ''}`}>
@@ -869,9 +873,6 @@ export default function JeongsiPlanerEdit() {
                     <span className="pl-dname">{it.dname}</span>
                     {it.allDone && (
                       <span className="pl-dstat">다 했어요</span>
-                    )}
-                    {it.today && (
-                      <span className="pl-dstat pl-today">오늘</span>
                     )}
                   </div>
                   <div className="pl-daybody">
@@ -883,10 +884,10 @@ export default function JeongsiPlanerEdit() {
                     ))}
                     {it.tasks.map((x) => {
                       const info = SUBJECT_INFO[x.subject] || {};
-                      const changed = x.isNew ? '새로 넣음' : [x.studyDate !== x.savedDate && '옮김', x.resized && '시간 바뀜'].filter(Boolean).join(' · ');
+                      const changed = x.removed ? '삭제 예정' : x.isNew ? '추가 예정' : [x.studyDate !== x.savedDate && '일정 변경', x.resized && '시간 변경'].filter(Boolean).join(' · ');
                       return (
-                        <div key={x.key} className={`pl-task${x.checked ? ' cm-done' : ''}`}
-                          style={{ borderLeftColor: info.bg, ...(x.removed ? { opacity: ".5" } : {}) }}>
+                        <div key={x.key} data-edit-state={changed.split(' · ')[0] || undefined} className={`pl-task${x.checked ? ' cm-done' : ''}`}
+                          style={{ borderLeftColor: info.bg }}>
                           <div className="pl-task-top">
                             <div style={{ minWidth: "0", flex: 1 }}>
                               <div className="pl-task-title">{x.title}</div>
@@ -896,7 +897,7 @@ export default function JeongsiPlanerEdit() {
                                 {x.category === 'SUGGEST' && (
                                   <span className={`pl-tag${suggestTagClass(x.originType)}`} style={x.originType === 'LEVEL_TEST' ? LEVEL_TEST_TAG_STYLE : undefined}>{suggestKindName(x.originType)}</span>
                                 )}
-                                {!x.removed && changed && (
+                                {changed && (
                                   <span className="pl-tag cm-rev">{changed}</span>
                                 )}
                               </div>
@@ -904,18 +905,18 @@ export default function JeongsiPlanerEdit() {
                           </div>
                           <div className="pl-ctl">
                             {x.removed ? (
-                              <button style={{ flex: 1, color: "var(--ink)" }} disabled={saving} onClick={() => undoRemove(x)}>빼기 취소</button>
+                              <button style={{ flex: 1, color: "var(--ink)" }} disabled={saving} onClick={() => undoRemove(x)}>삭제 취소</button>
                             ) : (
                               <>
-                                <select aria-label="옮길 요일" value={x.studyDate} disabled={x.checked || saving}
+                                <label className="pl-edit-date">날짜 변경<select aria-label="날짜 변경" value={x.studyDate} disabled={x.checked || saving}
                                   onChange={(e) => moveTask(x, e.target.value)}>
                                   {days.map((d) => (
                                     <option key={d.dateStr} value={d.dateStr} disabled={!d.canPut && d.dateStr !== x.savedDate}>
                                       {d.dname[0]} {d.dnum}
                                     </option>
                                   ))}
-                                </select>
-                                <button disabled={saving} onClick={() => removeTask(x)}>빼기</button>
+                                </select></label>
+                                <button className="pl-edit-remove" disabled={saving} onClick={() => removeTask(x)}>삭제</button>
                               </>
                             )}
                           </div>
@@ -970,7 +971,7 @@ export default function JeongsiPlanerEdit() {
               })}
               </div>
               <div className="pl-sub" style={{ marginTop: "14px", borderTop: "1px solid var(--line)", paddingTop: "12px" }}>이 주에 넣은 항목 {inPlanCount}</div>
-              {inPlan.length > 0 && <div className="cm-muted" style={{ fontSize: "12px", marginBottom: "4px" }}>빼려면 그 날짜의 할 일에서 [빼기]를 눌러요.</div>}
+              {inPlan.length > 0 && <div className="cm-muted" style={{ fontSize: "12px", marginBottom: "4px" }}>빼려면 그 날짜의 할 일에서 [삭제]를 눌러요.</div>}
               {inPlan.length === 0 && <div className="cm-muted" style={{ fontSize: "12.5px" }}>이 주에는 제안으로 넣은 할 일이 없어요.</div>}
               {inPlan.map((t) => {
                 const info = SUBJECT_INFO[t.subject] || {};
@@ -984,7 +985,7 @@ export default function JeongsiPlanerEdit() {
                       </div>
                       <div className="cm-muted" style={{ fontSize: "11.5px" }}>{suggestKindName(t.originType)} · {mdw(t.studyDate)} · {fmtMin(t.estMinutes)}</div>
                     </div>
-                    {t.removed && <span className="cm-muted" style={{ fontSize: "12px", whiteSpace: "nowrap" }}>뺌</span>}
+                    {t.removed && <span className="cm-muted" style={{ fontSize: "12px", whiteSpace: "nowrap" }}>삭제 예정</span>}
                   </div>
                 );
               })}
@@ -992,7 +993,7 @@ export default function JeongsiPlanerEdit() {
           </div>
           <div className="pl-modside">
             <div className="cm-card pl-changes">
-              <b style={{ fontSize: "16px" }}>한 번에 조정</b>
+              <b style={{ fontSize: "16px" }}>일괄 수정</b>
               <div className="pl-tools">
                 {[...SITUATION_LIST, TIME_TOOL].map((it) => (
                   <button key={it.code} type="button" disabled={saving} onClick={() => (it.code === TIME_TOOL.code ? openTime() : setModal(it.code))}>
@@ -1005,9 +1006,9 @@ export default function JeongsiPlanerEdit() {
                 ))}
               </div>
               <div className="pl-tools-line"></div>
-              <b style={{ fontSize: "16px" }}>고친 내용</b>
+              <b style={{ fontSize: "16px" }}>변경 내역</b>
               <div className="cm-muted" style={{ fontSize: "12.5px" }}>
-                {changeRows.length ? '[저장하기]를 눌러야 플랜에 적용돼요. 한 줄씩 되돌릴 수 있어요.' : '아직 고친 내용이 없어요. 할 일을 옮기거나 빼거나 넣으면 여기에 모여요.'}
+                {changeRows.length ? '[저장하기]를 눌러야 플랜에 적용돼요. 한 줄씩 되돌릴 수 있어요.' : '아직 변경된 일정이 없어요.'}
               </div>
               {changeRows.length > 0 && (
                 <div className="pl-chg-list">
@@ -1017,7 +1018,7 @@ export default function JeongsiPlanerEdit() {
                         <span className="pl-tag cm-rev">{c.tag}</span>
                         {c.drop || c.time
                           ? <button type="button" className="pl-chg-undo" disabled={saving} onClick={() => dropChange(c)}>되돌리기</button>
-                          : <span className="cm-muted" style={{ fontSize: "11.5px" }}>↶ 되돌리기로 취소</span>}
+                          : <button type="button" className="pl-chg-undo" disabled={!canUndo} onClick={undo}>마지막 수정 되돌리기</button>}
                       </div>
                       <div className="pl-chg-title">{c.title}</div>
                       {c.where && <div className="cm-muted" style={{ fontSize: "11.5px" }}>{c.where}</div>}
@@ -1030,8 +1031,8 @@ export default function JeongsiPlanerEdit() {
               </button>
               <div className="pl-chg-btns">
                 <button className="cm-btn cm-btn-outline" disabled={saving} onClick={() => leave('/jeongsiPlaner/week')}>취소</button>
-                <button className="cm-btn cm-btn-outline" disabled={!canUndo} style={canUndo ? undefined : { opacity: ".5" }}
-                  title={canUndo ? `방금 한 수정 취소: ${history[history.length - 1].label}` : undefined} onClick={undo}>↶ 되돌리기</button>
+                <button className="cm-btn cm-btn-outline" disabled={!canSave} style={canUndo ? undefined : { opacity: ".5" }}
+                  onClick={() => { setEdits(NO_EDITS); setStructure(null); setHistory([]); }}>전체 되돌리기</button>
               </div>
             </div>
           </div>

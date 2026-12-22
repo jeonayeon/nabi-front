@@ -112,6 +112,8 @@ function PopupModal({ file, counts, onDone, onClose }) {
   const choose = (f) => {
     if(!f) return;
     if(f.type !== 'application/pdf') { setMsg('PDF 파일만 올릴 수 있어요'); return; }
+    // [학생부 용량] 추가: 서버 한도(30MB)보다 크면 올리기 전에 막기
+    if(f.size > 30 * 1024 * 1024) { setMsg('30MB 이하 PDF만 올릴 수 있어요'); return; }
     setPick(f);
     setMsg('')
   };
@@ -128,7 +130,10 @@ function PopupModal({ file, counts, onDone, onClose }) {
       .then((res) => onDone(`학생부 항목 ${res.data}개를 채웠어요`))
       .catch((err) => {
         console.log('학생부 올리기 오류', err);
-        setMsg('학생부 파일을 읽지 못했어요 · 정부24·나이스에서 받은 학생부 PDF인지 확인해 주세요');
+        // [학생부 용량] 수정: 용량 초과(413)는 따로 안내
+        setMsg(err.response?.status === 413
+          ? '파일이 너무 커요 · 30MB 이하 PDF만 올릴 수 있어요'
+          : '학생부 파일을 읽지 못했어요 · 학생부 PDF가 맞는지 확인하고 다시 올려 주세요');
       }).finally(() => setLoading(false));
   };
 
@@ -188,6 +193,8 @@ function PopupModal({ file, counts, onDone, onClose }) {
                     <div className="cm-small cm-muted">
                       {/* 파일 읽는 중인지에 따라 안내 문구 변경 */}
                       {loading ? '읽는 중 · 창을 닫지 마세요' : '정부24·나이스에서 받은 학생부 PDF'}</div>
+                    {/* [학생부 개인정보] 추가: 개인정보는 가리고 분석한다는 안내 */}
+                    <div className="cm-tiny cm-muted">이름·주민번호·주소·연락처 등 인적사항은 지우고 분석해요</div>
                   </div>
                 </div>
                 {/* 실제 파일 선택을 담당하는 input
@@ -228,9 +235,9 @@ function PopupModal({ file, counts, onDone, onClose }) {
       <AiWaiting
         variant="overlay"
         title="AI가 학생부를 읽고 있어요"
-        desc="끝나면 학생부 항목이 자동으로 채워져요 · 창을 닫지 마세요"
-        steps={["PDF 파일 확인", "학생부 글자 읽기", "교과 세특 · 창체 · 행동특성 나누기", "학생부 항목 저장"]}
-        estSec={30}
+        desc="사진으로 된 PDF는 1~2분 걸릴 수 있어요 · 창을 닫지 마세요"
+        steps={["PDF 파일 확인", "학생부 글자 읽기 (인적사항 쪽 제외)", "교과 세특 · 창체 · 행동특성 나누기", "학생부 항목 저장"]}
+        estSec={60}
       />
     )}
     </>
