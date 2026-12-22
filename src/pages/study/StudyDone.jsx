@@ -81,7 +81,7 @@ export default function StudyDone() {
   }, [token, planType, studyId, noteRetry]);
 
   const jeongsi = planType === 'JEONGSI';
-  const theme = jeongsi ? 'cm-theme-jeongsi' : 'cm-theme-naesin';
+  const theme = jeongsi ? 'cm-theme-jeongsi st-jeongsi' : 'cm-theme-naesin';   // st-jeongsi: 정시는 파랑으로 덮는다 (study.css)
   const plannerBase = jeongsi ? '/jeongsiPlaner' : '/naesinPlaner';
 
   if (loadError) {

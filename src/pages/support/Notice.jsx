@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useAtom } from 'jotai/react';
 import { baseUrl, kaxios } from '../../config';
+import { tokenAtom } from '../../atoms';
 
 /**
  * 공지사항 목록
@@ -15,9 +17,10 @@ export default function Notice() {
   const [page, setPage] = useState(1);
   const [allPage, setAllPage] = useState(1);
   const [pageBtn, setPageBtn] = useState([]);
+  const [token, setToken] = useAtom(tokenAtom);
 
   const getNoticeList = (page) => {
-    kaxios().get("/service/notice/list", {
+    kaxios(token, setToken).get("/service/notice/list", {
         params:{page}
       }).then(res => {
         setList(res.data.list)

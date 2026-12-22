@@ -7,8 +7,8 @@ import { naesinMake1Atom, naesinMake2Atom, naesinMake3Atom, naesinMake4Atom, nae
 import { usePlanCredit, creditShortText, CreditLine } from '../../../components/planner/planCredit';
 import { kaxios } from '../../../config';
 import { DraftDayList } from '../../../components/planner/PlanDayList';
+import DraftSuggestBox from '../../../components/planner/DraftSuggestBox';
 import { changedDays } from '../../../components/planner/planDaysData';
-import { jokboName } from '../../../components/planner/suggestKind';
 
 /**
  * 내신 플랜 만들기 4단계 · 초안 확인·확정 (13번)
@@ -35,14 +35,14 @@ const fmtDotDay = (s) => `${String(Number(s.slice(5, 7))).padStart(2, '0')}.${s.
 const diffDays = (a, b) => Math.round((toDate(b) - toDate(a)) / DAY_MS);
 
 /* "확인해 볼 점" 종류별 배지 (5-B 결과의 kind) */
-const NOTE_KIND = {
-  EXAM_SCHEDULE: { label: '시험 일정', style: { background: 'var(--bad-bg)', borderColor: 'var(--bad)', color: 'var(--bad)' } },
-  OFF_DAYS: { label: '쉬는 날', style: {} },
-  TIME_SHORT: { label: '시간 부족', style: { background: 'var(--bad-bg)', borderColor: 'var(--bad)', color: 'var(--bad)' } },
-  OVERLAP: { label: '몰림', style: {} },
-  UNBOUGHT: { label: '구입 전', style: {} },
-  LECTURE_TIME: { label: '인강 시간', style: {} },
-  CHECK: { label: '점검', style: { background: 'var(--info-bg)' } },
+const NOTE_KIND = {          // mark: 제목에 칠하는 형광펜 색
+  EXAM_SCHEDULE: { label: '시험 일정', mark: '#ffd3d3' },
+  OFF_DAYS: { label: '쉬는 날', mark: '#fff0a8' },
+  TIME_SHORT: { label: '시간 부족', mark: '#ffd3d3' },
+  OVERLAP: { label: '몰림', mark: '#fff0a8' },
+  UNBOUGHT: { label: '구입 전', mark: '#fff0a8' },
+  LECTURE_TIME: { label: '인강 시간', mark: '#fff0a8' },
+  CHECK: { label: '점검', mark: '#cdeedb' },
 };
 /* 점검 카드는 노션 설계상 코드가 쓰는 고정 문구다 */
 const CHECK_NOTE = { kind: 'CHECK', title: '월요일마다 점검해요', desc: '매주 월요일에 지난 주 진도를 확인하고 이번 주 계획을 다시 맞춰요.' };
@@ -168,43 +168,6 @@ export default function NaesinPlanerMakeDraft() {
 
   // 족보 반영 결과 (서버가 초안과 함께 보낸다. 족보를 쓰지 않은 플랜과 예전 초안에는 없다)
   const jokbo = draft?.jokboResult;
-  const jokboSuggests = (draft?.suggestions ?? []).filter(sg => sg.originType === 'JOKBO');
-  const jokboPlaced = jokboSuggests.filter(sg => dayList.some(d => (d.slots ?? []).some(s => s.seedId === sg.seedId))).length;
-
-  // 레벨테스트 학습 제안 목록
-  const levelTestSuggestions = (draft?.suggestions ?? [])
-      .filter(sg => sg.originType === 'LEVEL_TEST');
-
-  // 실제 캘린더에 배정된 학습 제안 확인
-  const levelTestSlots = dayList.flatMap(day =>
-      (day.slots ?? [])
-          .filter(slot => slot.originType === 'LEVEL_TEST')
-          .map(slot => ({
-              ...slot,
-              studyDate: day.date
-          }))
-  );
-
-  // 일정에 배정된 제안 식별자
-  const levelTestAddedSeeds = new Set(
-      levelTestSlots.map(slot => slot.seedId)
-  );
-
-  // 일정에 배정된 레벨테스트 제안
-  const levelTestAdded = levelTestSuggestions.filter(sg =>
-      levelTestAddedSeeds.has(sg.seedId)
-  );
-
-  // 일정에 배정되지 않은 레벨테스트 제안
-  const levelTestOffered = levelTestSuggestions.filter(sg =>
-      !levelTestAddedSeeds.has(sg.seedId)
-  );
-
-  // 실제 배정된 레벨테스트 학습 시간
-  const levelTestTotalMinutes = levelTestSlots.reduce(
-      (sum, slot) => sum + Number(slot.minutes ?? 0),
-      0
-  );
 
   const goConfirm = async () => {
     if (saving || !draft || !naesinMake5?.key) return;
@@ -332,221 +295,15 @@ export default function NaesinPlanerMakeDraft() {
           </div>
         )}
         {dayList.length > 0 && <DraftDayList days={dayList} changes={dayChanges} />}
-        {jokbo && (
-          <div className="cm-card">
-            <div className="cm-section-title">족보 반영 결과</div>
-            {jokbo.status === 'USED' ? (
-              <>
-                <div>고른 족보 {jokbo.total}개 중 <b>{jokbo.exams.length}개</b>를 반영했어요.</div>
-                {jokbo.exams.map(x => (
-                  <div key={x.jokboId} className="cm-muted" style={{ marginTop: "4px" }}>{jokboName(x)} · {x.units.join(', ')}</div>
-                ))}
-                <div className="cm-muted" style={{ fontSize: "12.5px", marginTop: "8px" }}>
-                  족보 제안 {jokboSuggests.length}개 중 {jokboPlaced}개를 일정에 넣었어요.
-                  {jokboSuggests.length > jokboPlaced && ` 나머지 ${jokboSuggests.length - jokboPlaced}개는 플랜의 [수정하기]에서 넣을 수 있어요.`}
-                </div>
-              </>
-            ) : (
-              <div className="cm-muted">{JOKBO_REASON[jokbo.status] ?? JOKBO_REASON.FAIL}</div>
-            )}
-          </div>
-        )}
-        {/* 레벨테스트 학습 반영 결과 */}
-        {levelTestSuggestions.length > 0 && (
-            <div className="cm-card">
-
-                <div className="cm-flex-between">
-                    <div
-                        className="cm-section-title"
-                        style={{ margin: 0 }}
-                    >
-                        레벨테스트 학습 반영 결과
-                    </div>
-
-                    <span
-                        className="cm-badge"
-                        style={{
-                            background: "#EFE8F8",
-                            color: "#7953A4"
-                        }}
-                    >
-                        총 {levelTestSuggestions.length}개 제안
-                    </span>
-                </div>
-
-                <div
-                    className="cm-muted"
-                    style={{
-                        fontSize: "12.5px",
-                        margin: "8px 0 14px"
-                    }}
-                >
-                    선택한 레벨테스트 학습 제안을
-                    할 일을 넣고 남는 시간에 배정했어요.
-                </div>
-
-                {/* 반영 결과 요약 */}
-                <div
-                    style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(3, 1fr)",
-                        gap: "10px",
-                        marginBottom: "16px"
-                    }}
-                >
-                    {[
-                        {
-                            label: "일정 반영",
-                            value: `${levelTestAdded.length}개`
-                        },
-                        {
-                            label: "학습 제안 대기",
-                            value: `${levelTestOffered.length}개`
-                        },
-                        {
-                            label: "반영 학습 시간",
-                            value: `${levelTestTotalMinutes}분`
-                        }
-                    ].map(item => (
-                        <div
-                            key={item.label}
-                            className="cm-stat-box"
-                            style={{ background: "var(--info-bg)" }}
-                        >
-                            <div className="cm-muted">
-                                {item.label}
-                            </div>
-
-                            <div
-                                className="cm-number"
-                                style={{ color: "#7953A4" }}
-                            >
-                                {item.value}
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                {/* 일정 반영 및 미배정 학습 제안 */}
-                {levelTestSuggestions.map(sg => {
-
-                    const meta =
-                        SUBJECT_META[sg.subject] ?? {
-                            name: sg.subject,
-                            color: "#999"
-                        };
-
-                    const assignedSlots = levelTestSlots.filter(
-                        slot => slot.seedId === sg.seedId
-                    );
-
-                    const isAdded = assignedSlots.length > 0;
-
-                    return (
-                        <div
-                            key={sg.seedId}
-                            style={{
-                                border: "1px solid var(--line)",
-                                borderLeft: `3px solid ${meta.color}`,
-                                borderRadius: "10px",
-                                padding: "12px",
-                                marginTop: "8px"
-                            }}
-                        >
-                            <div
-                                style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    flexWrap: "wrap",
-                                    gap: "6px",
-                                    marginBottom: "6px"
-                                }}
-                            >
-                                <span
-                                    className="cm-badge"
-                                    style={{
-                                        background: "#EFE8F8",
-                                        color: "#7953A4"
-                                    }}
-                                >
-                                    레벨테스트
-                                </span>
-
-                                <span
-                                    className="cm-badge"
-                                    style={{
-                                        background: isAdded
-                                            ? "#E5F3EB"
-                                            : "var(--info-bg)",
-                                        color: isAdded
-                                            ? "#367B56"
-                                            : "var(--muted)"
-                                    }}
-                                >
-                                    {isAdded
-                                        ? "일정 반영"
-                                        : "학습 제안 대기"}
-                                </span>
-                            </div>
-
-                            <div style={{ fontWeight: 650 }}>
-                                <span style={{ color: meta.color }}>
-                                    {meta.name}
-                                </span>
-                                {' · '}
-                                {sg.title}
-                            </div>
-
-                            <div
-                                className="cm-muted"
-                                style={{
-                                    fontSize: "12px",
-                                    marginTop: "6px",
-                                    lineHeight: 1.6
-                                }}
-                            >
-                                {sg.reason}
-                            </div>
-
-                            <div
-                                className="cm-muted"
-                                style={{
-                                    fontSize: "12px",
-                                    marginTop: "8px"
-                                }}
-                            >
-                                {isAdded
-                                    ? assignedSlots.map(slot =>
-                                        `${fmtDotDay(slot.studyDate)} · ${slot.minutes}분`
-                                      ).join(' / ')
-                                    : `예상 ${sg.estMinutes ?? 30}분 · 학습 제안 목록에 유지`}
-                            </div>
-                        </div>
-                    );
-                })}
-
-                <div
-                    className="cm-muted"
-                    style={{
-                        fontSize: "12px",
-                        marginTop: "12px"
-                    }}
-                >
-                    일정에 배정되지 않은 학습은 플랜 저장 후
-                    학습 제안 데이터로 보관해요.
-                </div>
-
-            </div>
-        )}
+        <DraftSuggestBox suggestions={draft?.suggestions ?? []} days={dayList} kinds={['LEVEL_TEST', 'JOKBO', 'SCOPE']}
+          jokbo={jokbo} jokboReason={JOKBO_REASON} subjectMeta={SUBJECT_META} fmtDay={fmtDotDay} />
         <div className="cm-card">
-          <div className="cm-section-title">확인해 볼 점 {NOTE_LIST.length}</div>
           {NOTE_LIST.map((n, i) => {
-            const kind = NOTE_KIND[n.kind] ?? { label: n.kind, style: {} };
+            const kind = NOTE_KIND[n.kind] ?? { label: n.kind, mark: '#fff0a8' };
             return (
-              <div key={i} className="cm-row" style={{ marginBottom: i < NOTE_LIST.length - 1 ? "10px" : 0 }}>
-                <span className="cm-badge" style={kind.style}>{kind.label}</span>
-                <div className="cm-col">
-                  <b>{n.title}</b>
+              <div key={i} style={{ marginBottom: i < NOTE_LIST.length - 1 ? "12px" : 0 }}>
+                <div>
+                  <span style={{ fontWeight: 600, padding: "0 2px", background: `linear-gradient(transparent 55%, ${kind.mark} 55%)` }}>{n.title}</span>
                   <div className="cm-muted">{n.desc}</div>
                 </div>
               </div>

@@ -78,7 +78,9 @@
 .st-src-psg summary{cursor:pointer;color:var(--muted);}
 .st-src-psg>div{background:var(--info-bg);border-radius:10px;padding:10px 14px;margin-top:6px;line-height:1.7;white-space:pre-line;}
 .st-src-ans{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:13px;}
-.st-src-ans .cm-bad{color:var(--bad);}
+/* 지난번에 틀린 문제: 공용 --bad는 옅어서 이 칸만 진한 빨강으로 */
+.st-src-ans .cm-bad{color:#c4553f;font-weight:600;}
+.cm-badge.st-src-trap{background:#fbe3dc;color:#b8432e;border-color:#f2c2b5;}
 .st-src-ans .cm-good{color:var(--accent-text);font-weight:600;}
 .st-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;}
 .st-wlist{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
@@ -183,3 +185,9 @@
 .st-side .st-next{background:var(--accent-soft);}
 .st-side .st-next .cm-btn-outline{border-color:var(--accent);}
 .st-side .cm-btn-outline:hover{background:var(--accent-soft);}
+
+/* 정시 학습 화면: /study 주소는 내신·정시를 몰라서 레이아웃이 늘 초록(pt-green)을 준다.
+   정시 학습은 화면이 st-jeongsi를 붙이고, 그 안쪽만 정시플랜과 같은 파랑(pt-teal)으로 덮는다 */
+#cm-view.cm-pt-green .st-jeongsi,
+#cm-view.cm-pt-green .st-jeongsi .cm-theme-jeongsi,
+#cm-view.cm-pt-green .cm-theme-jeongsi.st-jeongsi{--pt:#5E9AD3;--pt-d:#4380B8;--pt-l:#E8F1FA;--pt-fill:#B6D2EE;--ch-main:#5E9AD3;--accent:#B6D2EE;--accent-text:#4380B8;--accent-dark:#D5E6F6;--accent-dark-ink:#4380B8;--accent-soft:#E8F1FA;--accent-soft2:#D5E6F6;}

@@ -456,9 +456,9 @@ function NaesinPlanerMakeStudyReview({ interp, setInterp, subList, onBack, onNex
                       </select>)}
                       {field('이름', <input className="cm-input" value={it.name} onChange={e => update(sub.subject, it.itemKey, { name: e.target.value })} />)}
                       {field('범위', <input className="cm-input" value={it.scopeText ?? ''} onChange={e => update(sub.subject, it.itemKey, { scopeText: e.target.value || null })} />)}
-                      {it.itemType === 'LECTURE' && (
+                      {(
                         <>
-                          {field('인강 요일', (
+                          {field(it.itemType === 'LECTURE' ? '인강 요일' : '하는 요일 (비우면 매일)', (
                             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
                               {WEEKDAYS.map(d => {
                                 const days = it.lectureDays ?? []
@@ -473,7 +473,7 @@ function NaesinPlanerMakeStudyReview({ interp, setInterp, subList, onBack, onNex
                               })}
                             </div>
                           ))}
-                          {field('한 번에 (분)', (
+                          {it.itemType === 'LECTURE' && field('한 번에 (분)', (
                             <input className="cm-input" type="number" min="0" step="5" value={it.lectureMinutes ?? ''}
                               onChange={e => update(sub.subject, it.itemKey, { lectureMinutes: e.target.value === '' ? null : Number(e.target.value) })} />
                           ))}
