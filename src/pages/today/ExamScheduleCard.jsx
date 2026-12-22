@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import SubjectBadge from '../../components/common/SubjectBadge';
 
 import {
   getTodayDate,
@@ -257,14 +258,10 @@ function RegularExamSubjects({ subjects, exam }) {
           <div className="esc-regular-subjects">
             <span>응시 과목</span>
             {items.map(subject => (
-              <span
+              <SubjectBadge
                 key={subject.examSubjectId}
-                className="esc-regular-chip"
-                data-subject={subject.subjectCode}
-                data-name={subject.subjectName}
-              >
-                {subject.subjectName || '과목 미등록'}
-              </span>
+                subject={subject.subjectName || '과목 미등록'}
+              />
             ))}
           </div>
         </div>
@@ -566,7 +563,9 @@ export default function ExamScheduleCard({ planTab }) {
                         className={date === today ? 'esc-subject is-today' : 'esc-subject'}
                       >
                         <div>
-                          <b>{subject.subjectName || '과목 미등록'}</b>
+                          <SubjectBadge
+                            subject={subject.subjectName || '과목 미등록'}
+                          />
                           <div>{date ? formatDate(date) : '날짜 미등록'}</div>
                           {date && time && <div>{time}</div>}
                         </div>

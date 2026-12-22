@@ -419,7 +419,7 @@ export default function WeaknessAnalysis() {
           <div className="cm-col" style={{ flex: 1.3, display: "flex", flexDirection: "column" }}>
             <div className="cm-card cm-lockbox" style={{ flex: 1, margin: "0" }}>
               <div className="cm-flex-between">
-                <b>약점 단원 · {subjectName}</b>
+                <b>약점 단원 · <SubjectBadge subject={subjectName} /></b>
                 <span className="cm-muted">정답률 낮은 순</span>
               </div>
               {weakUnits.length === 0 ? (
@@ -540,7 +540,7 @@ export default function WeaknessAnalysis() {
                 style={{ margin: "0" }}
             >
 
-                <b>오답 원인 · {subjectName}</b>
+                <b>오답 원인 · <SubjectBadge subject={subjectName} /></b>
 
 
                 {wrongReasons.length === 0 ? (

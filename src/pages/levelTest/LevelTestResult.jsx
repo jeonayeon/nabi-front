@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-
+import SubjectBadge from '../../components/common/SubjectBadge';
 import {
     useNavigate,
     useParams
@@ -408,7 +408,10 @@ export default function LevelTestResult() {
 
                             </span>
 
-                            레벨테스트 결과 · {subjectNames.join("·")}
+                            레벨테스트 결과 ·{" "}
+                            {subjectNames.map((name, index) => (
+                                <SubjectBadge key={index} subject={name} />
+                            ))}
                         </h1>
 
                         <button
@@ -560,7 +563,7 @@ export default function LevelTestResult() {
                             >
 
                                 <div className="cm-muted">
-                                    {subject.subjectName}
+                                    <SubjectBadge subject={subject.subjectName} />
                                 </div>
 
                                 <div className="cm-number">
@@ -620,7 +623,7 @@ export default function LevelTestResult() {
                                 setShowAllQuestions(false);
                             }}
                         >
-                            {subject.subjectName}
+                            <SubjectBadge subject={subject.subjectName} />
                         </button>
                     ))}
 
@@ -654,8 +657,12 @@ export default function LevelTestResult() {
 
                                 <b>
 
-                                    {isMultiSubject
-                                        && `${unit.subjectName} · `}
+                                    {isMultiSubject && (
+                                        <>
+                                            <SubjectBadge subject={unit.subjectName} />
+                                            {" · "}
+                                        </>
+                                    )}
 
                                     {unit.unitName}
 
@@ -738,7 +745,7 @@ export default function LevelTestResult() {
                                         {isMultiSubject && (
 
                                             <td>
-                                                {question.subjectName}
+                                                <SubjectBadge subject={question.subjectName} />
                                             </td>
                                         )}
 
@@ -890,7 +897,7 @@ export default function LevelTestResult() {
                                     </span>
 
                                     <h3 style={{ margin: "10px 0" }}>
-                                        {item.subjectName} · {item.unitName}
+                                        <SubjectBadge subject={item.subjectName} /> · {item.unitName}
                                     </h3>
 
                                     <b>추천 이유</b>

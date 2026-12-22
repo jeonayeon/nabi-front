@@ -71,9 +71,27 @@ export default function Join() {
 
   const setJoinForm = useSetAtom(joinFormAtom)
 
-  // 약관동의
-  const [agreeAll, setAgreeAll] = useState(false)
-  const [agreements, setAgreements] = useState(CARD_LIST.map(() => false))
+ // 약관동의
+  const [agreements, setAgreements] = useState(
+      CARD_LIST.map(() => false)
+  )
+
+  // 전체 약관 동의 여부
+  const agreeAll = agreements.every(Boolean)
+
+  // 전체 동의 및 해제
+  const toggleAll = (checked) => {
+      setAgreements(CARD_LIST.map(() => checked))
+  }
+
+  // 개별 약관 동의 및 해제
+  const toggleOne = (index, checked) => {
+      setAgreements(prev =>
+          prev.map((value, i) =>
+              i === index ? checked : value
+          )
+      )
+  }
 
 
   // 1. 회원가입 제출 함수

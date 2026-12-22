@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import SubjectBadge from '../../components/common/SubjectBadge';
 
 import { getWeakness } from '../../api/weaknessApi';
 
@@ -152,14 +153,7 @@ function WeaknessUnitCard({
 
       <div className="wr-unit-header">
 
-        <span
-          className="wr-subject-chip"
-          data-subject={unit.subjectCode}
-        >
-
-          {getSubjectLabel(unit.subjectCode)}
-
-        </span>
+        <SubjectBadge subject={unit.subjectCode} />
 
         <b className="wr-unit-name">
 

@@ -5,6 +5,7 @@ import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
 import { suggestKindName, suggestTagClass } from '../../../components/planner/suggestKind';
+import SubjectBadge from '../../../components/common/SubjectBadge';
 
 /**
  * 정시 월간 플랜 (3번)

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAtomValue } from 'jotai';
-
+import SubjectBadge from '../../components/common/SubjectBadge';
 import { memberAtom } from '../../atoms';
 
 
@@ -211,11 +211,7 @@ function StudyTaskItem({
               </span>
             )}
 
-            <span className="cm-badge">
-                {SUBJECT_LABELS[item.subject]
-                    || item.subject
-                    || '학습'}
-            </span>
+            <SubjectBadge subject={item.subject} />
 
             {/* 레벨테스트 출처 배지 */}
             {isLevelTestTask(item) && (

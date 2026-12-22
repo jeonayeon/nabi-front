@@ -9,6 +9,7 @@ import { suggestKindName, suggestTagClass } from '../../../components/planner/su
 import SituationModal from '../../../components/planner/SituationModal';
 import { SITUATION_LIST, TIME_TOOL, mergeSituation, situationBody, situationCount } from '../../../components/planner/situationEdits';
 import { editChanges } from '../../../components/planner/editChanges';
+import SubjectBadge from '../../../components/common/SubjectBadge';
 
 /**
  * 정시 플랜 수정하기 (14번)

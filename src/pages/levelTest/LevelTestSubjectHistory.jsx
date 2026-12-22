@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getSubjectHistory } from '../../api/levelTestApi';
+import SubjectBadge from '../../components/common/SubjectBadge';
 
 export const SUBJECTS = [
     { code: 'KOR', name: '국어', path: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14' },
@@ -172,7 +173,7 @@ function HistoryList({ sources, onAnalyze }) {
                     <div className="lth-results">
                         {row.results.map(item => (
                             <div key={item.subject.code} className="lth-result" data-subject={item.subject.code}>
-                                <b>{item.subject.name}</b>
+                                <b><SubjectBadge subject={item.subject.name} /></b>
                                 <span>{SCOPES[item.scope] ?? item.scope ?? '범위 미등록'}</span>
                                 <strong>{rate(item.scoreRate)}</strong>
                                 <span>{level(item)}</span>

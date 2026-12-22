@@ -5,6 +5,7 @@ import { useAtom } from 'jotai';
 import { tokenAtom } from '../../../atoms';
 import usePagination from '../../../components/common/admin_paging/usePagination';
 import Pager from '../../../components/common/admin_paging/Pager';
+import SubjectBadge from '../../../components/common/SubjectBadge';
 
 /**
  * 문제 DB 목록 (문제 검수)
@@ -166,7 +167,11 @@ export default function AdminProblemList() {
                   </div>
                 </td>
                 <td>{question.schoolName}·{question.gradeLevel}학년</td>
-                <td>{question.subjectName}·{question.unitName}</td>
+                <td>
+                  <SubjectBadge subject={question.subjectName} />
+                  {' · '}
+                  {question.unitName}
+                </td>
                 <td>{fmtDate(question.createdAt)}</td>
                 <td>
                   <span className={`cm-badge ${statusClass(question.reviewStatus)}`}>

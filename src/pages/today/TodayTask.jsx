@@ -1,6 +1,7 @@
 import ExamScheduleCard from './ExamScheduleCard';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import SubjectBadge from '../../components/common/SubjectBadge';
 
 import {
   getTodayDate,
@@ -742,13 +743,7 @@ export default function TodayTask() {
                             }
                           />
 
-                          <span className="cm-badge">
-
-                              {SUBJECT_LABELS[item.subject?.toUpperCase()]
-                                  || item.subject
-                                  || '학습'}
-
-                          </span>
+                          <SubjectBadge subject={item.subject} />
 
                           {/* 레벨테스트 출처 배지 */}
                           {isLevelTest && (

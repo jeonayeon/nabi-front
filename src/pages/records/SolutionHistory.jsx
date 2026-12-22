@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
 import MathText from '../../components/common/MathText';
+import SubjectBadge from '../../components/common/SubjectBadge';
 
 import {
     getSolutionHistorySummary,
@@ -321,10 +322,8 @@ function SolutionDetailModal({
 
                     <span className="cm-muted">
 
-                        {[
-                            record.subjectName,
-                            record.unitName
-                        ].filter(Boolean).join(" › ")}
+                        <SubjectBadge subject={record.subjectName} />
+                        {record.unitName && ` › ${record.unitName}`}
 
                         {" · "}
 
@@ -1407,15 +1406,7 @@ export default function SolutionHistory() {
                         </td>
                         {/* 과목 */}
                         <td style={{ whiteSpace: "nowrap" }}>
-                            {({
-                                KOR: "국어",
-                                KOREAN: "국어",
-                                ENG: "영어",
-                                ENGLISH: "영어",
-                                MATH: "수학"
-                            })[item.subjectCode?.trim().toUpperCase()]
-                                || item.subjectName
-                                || "-"}
+                            <SubjectBadge subject={item.subjectName || item.subjectCode} />
                         </td>
                         {/* 문제 내용 */}
                         <td

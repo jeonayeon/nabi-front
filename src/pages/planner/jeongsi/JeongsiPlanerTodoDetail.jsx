@@ -7,6 +7,7 @@ import { kaxios } from '../../../config';
 import { taskAction } from '../../../components/planner/taskAction';
 import { suggestKindName } from '../../../components/planner/suggestKind';
 import { SuggestCreditNote } from '../../../components/planner/planCredit';
+import SubjectBadge from '../../../components/common/SubjectBadge';
 
 /**
  * 정시 할 일 상세 (4번)

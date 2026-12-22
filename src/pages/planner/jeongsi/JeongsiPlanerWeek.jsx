@@ -6,6 +6,7 @@ import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
 import { guessHasProblem } from '../../../components/planner/taskAction';
 import { suggestKindName, suggestTagClass } from '../../../components/planner/suggestKind';
+import SubjectBadge from '../../../components/common/SubjectBadge';
 
 /**
  * 정시 주간 플랜 (2번)

@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { tokenAtom } from '../../../atoms';
 import { kaxios } from '../../../config';
 import { useState, useEffect } from 'react';
+import SubjectBadge from '../../../components/common/SubjectBadge';
 
 
 
@@ -124,7 +125,7 @@ export default function AdminProblemDetail() {
             </tr>
             <tr>
               <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>과목 · 단원</td>
-              <td style={{ padding: '12px 28px' }}>{question.subjectName} · {question.unitName}</td>
+              <td style={{ padding: '12px 28px' }}><SubjectBadge subject={question.subjectName} /> · {question.unitName}</td>
             </tr>
             <tr>
               <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>상태</td>

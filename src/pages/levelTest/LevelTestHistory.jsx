@@ -750,7 +750,12 @@ export default function LevelTestHistory() {
 
                                             <b>
 
-                                                {item.subjectNames?.join("·")}
+                                                {item.subjectNames?.map((name, index) => (
+                                                    <SubjectBadge
+                                                        key={`${name}-${index}`}
+                                                        subject={name}
+                                                    />
+                                                ))}
 
                                             </b>
 

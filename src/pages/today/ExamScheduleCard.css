@@ -180,27 +180,8 @@
   color: var(--muted, #807870);
 }
 
-.esc-regular-chip {
-  padding: 4px 9px;
-  border-radius: 20px;
-  background: #fff;
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-
-.esc-regular-chip:is([data-subject="KOREAN"], [data-subject="KOR"], [data-name="국어"]) {
-  background: #fbe3d9;
-  color: #aa513c;
-}
-
-.esc-regular-chip:is([data-subject="ENGLISH"], [data-subject="ENG"], [data-name="영어"]) {
-  background: #e3f0e8;
-  color: #357555;
-}
-
-.esc-regular-chip:is([data-subject="MATH"], [data-name="수학"]) {
-  background: #e5edf8;
-  color: #466e9f;
+.esc-regular-subjects > span:first-child {
+  flex-basis: 100%;
 }
 
 /* ========================================

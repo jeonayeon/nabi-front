@@ -5,6 +5,7 @@ import Modal from '../../../components/common/Modal';
 import { useAtom } from 'jotai/react';
 import { jeongsiMake1Atom, tokenAtom } from '../../../atoms';
 import RoadmapGoal from '../../../components/planner/RoadmapGoal';
+import SubjectBadge from '../../../components/common/SubjectBadge';
 
 /**
  * 정시 플랜 만들기 1단계 · 기간·목표 시험 (8번)

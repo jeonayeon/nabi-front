@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import SubjectBadge from '../../components/common/SubjectBadge';
 import { useNavigate, useParams } from "react-router-dom";
 import { getLevelTestSolve, saveLevelTestAnswer, startLevelTestTimer,
   pauseLevelTestTimer, getLevelTestTimer, submitLevelTest, analyzeLevelTest } from "../../api/levelTestApi";
@@ -304,7 +305,7 @@ export default function LevelTestSolve() {
   const accent = "#E68066";
   return <>
     <div className="cm-flex-between" style={{ marginBottom: 4 }}>
-      <div><span className="cm-muted">레벨테스트 · {currentQuestion.subjectName}</span>{" "}<span className="cm-badge" style={{ marginLeft: 8 }}>{solveData?.gradeName}·{solveData?.goalName}</span></div>
+      <div><span className="cm-muted">레벨테스트 · <SubjectBadge subject={currentQuestion.subjectName} /></span>{" "}<span className="cm-badge" style={{ marginLeft: 8 }}>{solveData?.gradeName}·{solveData?.goalName}</span></div>
       <button className="cm-helpbtn" onClick={() => setModal("GuideModal")}><span className="cm-qicon">?</span> 이용 방법</button>
     </div>
     <div className="cm-flex-between" style={{ margin: "10px 0 4px" }}>
