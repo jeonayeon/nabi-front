@@ -33,8 +33,8 @@ const STEPS_LIST = [
 const SUBJECT_FILTERS = [
     { value: "ALL", label: "전체" },
     { value: "KOR", label: "국어" },
-    { value: "MATH", label: "수학" },
-    { value: "ENG", label: "영어" }
+    { value: "ENG", label: "영어" },
+    { value: "MATH", label: "수학" }
 ];
 
 
@@ -412,13 +412,10 @@ export default function LevelTestHistory() {
 
     const histories = history.histories ?? [];
 
-    const filteredHistories = histories.filter(item =>
+    const filterHistory = code => code === 'ALL'
+        ? histories : histories.filter(item => item.subjects?.includes(code));
 
-        selectedSubject === "ALL"
-
-        || item.subjects?.includes(selectedSubject)
-    );
-
+    const filteredHistories = filterHistory(selectedSubject);
 
     // 선택한 과목의 개별 정답률
     // 전체 필터에서는 시험 전체 정답률 사용
@@ -500,12 +497,12 @@ export default function LevelTestHistory() {
 
             {/* 레벨테스트 홈으로 이동 */}
 
-            <div
-                className="cm-back-link"
+            <button type="button"
+                className="lt-nav-link lt-back"
                 onClick={() => navigate('/level-test')}
             >
-                ← 레벨테스트
-            </div>
+                레벨테스트 홈
+            </button>
 
 
             {/* 페이지 헤더 */}
@@ -646,6 +643,7 @@ export default function LevelTestHistory() {
 
                         <button
                             key={subject.value}
+                            aria-pressed={selectedSubject === subject.value}
                             className={
                                 selectedSubject === subject.value
 
@@ -657,7 +655,7 @@ export default function LevelTestHistory() {
                                 setSelectedSubject(subject.value)
                             }
                         >
-                            {subject.label}
+                            {subject.label} {filterHistory(subject.value).length}
                         </button>
 
                     ))}
@@ -681,23 +679,6 @@ export default function LevelTestHistory() {
 
                                 : "해당 과목의 응시 기록이 없어요."}
                         </b>
-
-                        <p className="cm-muted">
-                            레벨테스트에 응시하면 결과가 여기에 표시돼요.
-                        </p>
-
-                        <button
-                            className="cm-btn cm-primary"
-                            onClick={handleStartTest}
-                        >
-
-                            {history.hasInProgressTest
-
-                                ? "이어서 풀기"
-
-                                : "테스트 시작"}
-
-                        </button>
 
                     </div>
 
@@ -854,6 +835,7 @@ export default function LevelTestHistory() {
                                                 }
                                             >
 
+                                                {selectedSubject !== "ALL" && item.overallLevel && "종합 · "}
                                                 {resolveLevel(item)}
 
                                             </span>
@@ -931,18 +913,12 @@ export default function LevelTestHistory() {
                                             {item.canAnalyze && (
 
                                                 <button
-                                                    className="cm-small-link"
-                                                    style={{
-                                                        background: "none",
-                                                        border: "none",
-                                                        cursor: "pointer",
-                                                        marginTop: "8px"
-                                                    }}
+                                                    className="lt-nav-link lt-next"
                                                     onClick={() =>
                                                         navigate('/level-test')
                                                     }
                                                 >
-                                                    AI 분석 진행 →
+                                                    AI 분석 진행
                                                 </button>
 
                                             )}

@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { useAtom } from 'jotai';
 import { kaxios } from '../../config';
 import { tokenAtom } from '../../atoms';
-import Modal from '../common/Modal';
 
 /**
  * 플래너 크레딧 (내신·정시·제안 학습 공통)
@@ -85,24 +84,5 @@ export function SuggestCreditNote({ studyId }) {
     <div style={box}>
       <CreditLine text={state.made ? '예제 문제를 다시 만들면' : '개념 카드와 예제 5문제를 만들면'} cost={credit.suggestCost} remaining={credit.remaining} />
     </div>
-  );
-}
-
-/** 팝업: 크레딧이 모자라서 시작할 수 없음 */
-export function CreditShortModal({ what, cost, remaining, onClose }) {
-  return (
-    <Modal>
-      <div className="cm-dialog-bg cm-show">
-        <div className="cm-dialog" style={{ maxWidth: '400px' }}>
-          <h3>크레딧이 부족해요</h3>
-          <p className="cm-sub">{what} {num(cost)} 크레딧이 필요해요. 지금은 {num(remaining)} 크레딧이 있어요.</p>
-          <div className="pl-mfoot">
-            <span style={{ flex: 1 }}></span>
-            <button className="cm-btn cm-btn-outline" onClick={onClose}>닫기</button>
-            <Link className="cm-btn cm-primary" to="/membership">이용권 보기</Link>
-          </div>
-        </div>
-      </div>
-    </Modal>
   );
 }

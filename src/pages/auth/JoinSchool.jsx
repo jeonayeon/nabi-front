@@ -16,7 +16,8 @@ import { useAtomValue } from 'jotai';
 export default function JoinSchool() {
 
   // 일단 먼저 joinFormAtom으로 가지고 넘어온 값들 빼내기
-  const { name, loginId, email, passwordHash, profile } = useAtomValue(joinFormAtom)
+  const { name, loginId, email, emailCode, passwordHash, profile }
+    = useAtomValue(joinFormAtom) || {}
 
 
   const [schoolKeyword, setSchoolKeyword] = useState('')
@@ -29,25 +30,41 @@ export default function JoinSchool() {
   
 
   // 1. 회원가입 제출 함수
-  const submit = (e) => {
+  const submit = (e, skip = false) => {
       e.preventDefault()
 
+      if (!name || !loginId || !email
+          || !emailCode || !passwordHash) {
+          alert('회원가입 정보를 다시 입력해주세요.')
+          navigate('/join')
+          return
+      }
+
       let formData = new FormData()
-      formData.append("profile", profile)
+
+      if (profile) formData.append("profile", profile)
+
       formData.append("name", name)
       formData.append("loginId", loginId)
       formData.append("email", email)
+      formData.append("emailCode", emailCode)
       formData.append("passwordHash", passwordHash)
-      if (schoolId) formData.append("schoolId", schoolId)
-      if (grade) formData.append("grade", grade)
+
+      if (!skip && schoolId) {
+          formData.append("schoolId", schoolId)
+      }
+
+      if (!skip && grade) {
+          formData.append("grade", grade)
+      }
 
       kaxios(null, null).post("/join", formData)
-          .then(res=> {
-              if(res.data === true) {
+          .then(res => {
+              if (res.data === true) {
                   navigate("/join/success")
               }
-          }).catch(err=> {
-            console.log(err)
+          }).catch(err => {
+              alert('회원가입에 실패했습니다. 입력 정보와 이메일 인증 상태를 확인해주세요.')
           })
   }
 
@@ -85,12 +102,7 @@ export default function JoinSchool() {
 
   // 5. 학교 정보 나중에 입력하기
   const skipSchool = (e) => {
-    e.preventDefault()
-
-    setSchoolId(null)
-    setGrade(null)
-
-    submit(e)
+      submit(e, true)
   }
 
 

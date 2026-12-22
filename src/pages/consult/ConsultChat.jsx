@@ -7,7 +7,6 @@ import { useParams, useNavigate } from 'react-router-dom'; // useParams - 주소
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
-import PremiumLock from '../../components/common/PremiumLock';
 
 /**
  * 입시 상담 채팅 (상담 목록·AI 대화)
@@ -556,7 +555,6 @@ const TableBlock = ({ tables }) => {
 
 
 // 더미 — 헤더 정보 API의 membership으로 바꾸세요
-const IS_PREMIUM = true; 
 
 export default function ConsultChat() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
@@ -766,7 +764,7 @@ export default function ConsultChat() {
   ];
 
   return (
-    <PremiumLock locked={!IS_PREMIUM} title="입시 컨설팅">
+    <>
         <div className="cm-root cs-area cm-screen">
           <div className="cm-container cm-mid cm-main">
             <div className="cm-page-head">
@@ -1010,6 +1008,6 @@ export default function ConsultChat() {
         {modal === 'EndPlanModal' &&
           <EndPlanModal onClose={() => !ending && setModal(null)}
             onEnd={endConsult} ending={ending} endErr={endErr} />}
-    </PremiumLock>
+    </>
   );
 }

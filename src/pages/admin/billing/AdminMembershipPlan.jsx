@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import { getMembershipPlans } from "../../../api/membershipApi";
+import { planPricing } from "../../membership/planPricing";
 import { useNavigate } from 'react-router-dom';
 
 
@@ -17,17 +20,32 @@ const TAB_LIST = [
 
 
 
-const PLAN_LIST = [
-  { name: "무료",   price: "0원",       monthly: "",            desc: "기본 제공",     credit: "2,000C",  sale: "" },
-  { name: "1개월",  price: "19,900원",  monthly: "월 19,900원", desc: "월 단위 구독",  credit: "10,000C", sale: "" },
-  { name: "6개월",  price: "101,400원", monthly: "월 16,900원", desc: "6개월 선결제",  credit: "10,000C", sale: "15% 할인" },
-  { name: "12개월", price: "178,800원", monthly: "월 14,900원", desc: "12개월 선결제", credit: "10,000C", sale: "25% 할인" },
-];
-
-
+const won = value => value.toLocaleString("ko-KR") + "원";
 
 export default function AdminMembershipPlan() {
   const navigate = useNavigate();
+  const [plans, setPlans] = useState([]);
+  const [message, setMessage] = useState("요금제를 불러오고 있습니다.");
+
+  useEffect(() => {
+    getMembershipPlans().then(data => {
+      const monthly = data.find(plan => plan.type === "PREMIUM" && plan.durationMonths === 1);
+      setPlans(data.map(plan => {
+        const free = plan.type === "FREE";
+        const { monthlyPrice, discountRate } = planPricing(plan, monthly);
+        return {
+          id: plan.membershipId,
+          name: free ? "무료" : plan.durationMonths + "개월",
+          price: won(plan.price),
+          monthly: free ? "" : "월 " + won(monthlyPrice),
+          desc: free ? "기본 제공" : plan.durationMonths + "개월 단위",
+          credit: plan.monthlyCredits.toLocaleString("ko-KR") + "C",
+          sale: !free && discountRate ? "약 " + discountRate + "% 할인" : "",
+        };
+      }));
+      setMessage(data.length ? "" : "사용 중인 요금제가 없습니다.");
+    }).catch(() => setMessage("요금제를 불러오지 못했습니다."));
+  }, []);
 
   return (
     <>
@@ -60,13 +78,14 @@ export default function AdminMembershipPlan() {
       <div className="cm-card">
         <div className="cm-section-title" style={{ margin: "0 0 16px 0" }}>요금제 관리</div>
 
+        {message && <p role="status">{message}</p>}
         <div style={{
           display: "grid",
-          gridTemplateColumns: "repeat(4, 1fr)",
+          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
           gap: "14px"
         }}>
-          {PLAN_LIST.map((plan, i) => (
-            <div key={i} style={{
+          {plans.map((plan) => (
+            <div key={plan.id} style={{
               border: "1px solid var(--border)",
               borderRadius: "10px",
               padding: "20px 18px",

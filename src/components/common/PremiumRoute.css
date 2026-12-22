@@ -1,0 +1,50 @@
+/* 공통 잠금 카드와 미리보기를 같은 영역에 겹쳐 작은 화면에서도 본문 안에 둔다. */
+.premium-preview .cm-lock {
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.premium-preview .cm-lock-blur,
+.premium-preview .cm-lock-card {
+  grid-area: 1 / 1;
+}
+.premium-preview .cm-lock-blur {
+  width: 100%;
+}
+.premium-preview .cm-lock-card {
+  position: relative;
+  inset: auto;
+  transform: none;
+  z-index: 1;
+  box-sizing: border-box;
+}
+.premium-preview-body {
+  display: grid;
+  gap: 16px;
+  min-height: 510px;
+}
+.premium-preview-body .cm-bar-bg {
+  width: 36%;
+  height: 22px;
+  background: var(--pt-l);
+}
+.premium-preview-row {
+  display: grid;
+  grid-template-columns: 10% 1fr 14%;
+  align-items: center;
+  gap: 5%;
+  border-top: 1px solid var(--line);
+}
+.premium-preview-row span {
+  height: 26px;
+  border-radius: 12px;
+  background: var(--pt-l);
+}
+.premium-preview-row span:nth-child(2) {
+  width: 70%;
+  height: 16px;
+  background: var(--line);
+}
+.premium-preview-row span:last-child {
+  background: var(--pt-fill);
+}

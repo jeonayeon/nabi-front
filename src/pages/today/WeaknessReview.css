@@ -6,6 +6,34 @@
   min-width: 0;
 }
 
+/* 두 열일 때만 주간 학습 카드와 높이를 맞춰요. */
+@media (min-width: 1025px) {
+  .today-dashboard-right > .weakness-review-card {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+  }
+
+  .weakness-review-card .wr-unit-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .weakness-review-card .wr-unit-list,
+  .weakness-review-card .wr-unit-card,
+  .weakness-review-card .wr-empty,
+  .weakness-review-card .wr-loading,
+  .weakness-review-card .wr-skeleton-card {
+    flex-grow: 1;
+    justify-content: center;
+  }
+
+  .weakness-review-card .wr-all-link {
+    margin-top: auto;
+    padding-top: 17px;
+  }
+}
+
 .wr-link {
   border: none;
   padding: 0;

@@ -569,11 +569,11 @@ export default function LevelTestHome() {
                                         {' · '}미응답 {activeTest.unansweredCount}</small>
                                 </>
                             )}
-                            <button type="button" className="cm-btn cm-primary lth-start"
+                            <button type="button" className="cm-btn cm-primary lth-start lt-next"
                                 disabled={isAnalyzing}
                                 onClick={activeTest ? handleResumeTest : handleStartTest}>
                                 {activeTest ? activeExpired ? '시험 종료 처리 확인' : '이어서 풀기'
-                                    : '레벨테스트 시작'} <span aria-hidden="true">→</span>
+                                    : '레벨테스트 시작'}
                             </button>
                         </div>
                     </div>
@@ -584,8 +584,7 @@ export default function LevelTestHome() {
                 {analysisError && <p role="alert">{analysisError}</p>}
                 <LevelTestSubjectHistory
                     key={`${home.completedCount}-${activeTest?.sessionId}-${home.hasPendingAnalysis}`}
-                    active={!!activeTest}
-                    onStart={activeTest ? handleResumeTest : handleStartTest}
+                    totalCount={home.submittedCount}
                     onAnalyze={id => {
                         setCanAnalyze(false);
                         setConfirmId(id);

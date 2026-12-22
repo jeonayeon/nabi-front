@@ -185,32 +185,48 @@ export default function Join() {
 
   // 6. 다음 단계로 이동
   const goNext = (e) => {
-    e.preventDefault()
+      e.preventDefault()
 
-    // 필수 약관동의 해야지 넘어갈 수 있음
-    const requiredOk = CARD_LIST.every((it, i) => !it.hasSpan || agreements[i])
-    if (!requiredOk) {
-      alert('필수 약관에 동의해주세요.')
-      return
-    }
+      const requiredOk = CARD_LIST.every(
+          (it, i) => !it.hasSpan || agreements[i]
+      )
 
-    setJoinForm({name, loginId: id, email, passwordHash: password, profile})
-    navigate('/join/school')
-  }
+      if (!requiredOk) {
+          alert('필수 약관에 동의해주세요.')
+          return
+      }
 
+      if (!name.trim() || !id.trim() || !email.trim()
+          || !password || !emailCode.trim()) {
+          alert('필수 정보를 모두 입력해주세요.')
+          return
+      }
 
+      if (idMsg?.type !== 'success') {
+          alert('아이디 중복 확인을 진행해주세요.')
+          return
+      }
 
-  // 7. 약관동의
-  const toggleAll = (checked) => {
-    setAgreeAll(checked)
-    setAgreements(CARD_LIST.map(() => checked))
-  }
+      if (emailCheckMsg?.type !== 'success') {
+          alert('이메일 인증을 완료해주세요.')
+          return
+      }
 
-  const toggleOne = (index, checked) => {
-    const next = [...agreements]
-    next[index] = checked
-    setAgreements(next)
-    setAgreeAll(next.every(Boolean))  // 개별 체크 변경될 때마다 전체동의 상태도 같이 갱신
+      if (password !== passwordCofirm) {
+          alert('비밀번호가 일치하지 않습니다.')
+          return
+      }
+
+      setJoinForm({
+          name,
+          loginId: id,
+          email: email.trim().toLowerCase(),
+          emailCode: emailCode.trim(),
+          passwordHash: password,
+          profile
+      })
+
+      navigate('/join/school')
   }
 
 

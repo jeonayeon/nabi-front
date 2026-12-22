@@ -21,7 +21,7 @@ const TAB_LIST = [
   { on: true, to: "/records/history", tab: "풀이 내역" },
   { on: false, to: "/records/wrong-notes", tab: "오답노트" },
   { on: false, to: "/records/weakness", tab: "약점 분석" },
-  { on: false, to: "/records/grades", tab: "성적 분석" },
+  { on: false, to: "/level-test", tab: "레벨테스트" },
 ];
 const CHIP_LIST = [
     { value: "ALL", chip: "전체" },

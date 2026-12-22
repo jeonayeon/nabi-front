@@ -24,7 +24,7 @@
 
 .today-dashboard-left,
 .today-dashboard-right {
-  align-self: start;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: 20px;

@@ -4,7 +4,6 @@ import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 import { useNavigate } from 'react-router-dom';
-import PremiumLock from '../../components/common/PremiumLock';
 
 
 /**
@@ -225,7 +224,6 @@ function ResultList({ list, onOpen, onCapture }) {
 }
 
 
-const IS_PREMIUM = true; // 더미 — 헤더 정보 API의 membership으로 바꾸세요
 
 export default function ConsultResult() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
@@ -456,7 +454,7 @@ export default function ConsultResult() {
   };
 
   return (
-    <PremiumLock locked={!IS_PREMIUM} title="입시 컨설팅">
+    <>
         <div className="cm-root cs-area cm-screen">
           <div className="cm-container cm-mid cm-main">
             <div className="cm-page-head">
@@ -681,6 +679,6 @@ export default function ConsultResult() {
         </div>
         {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
         {modal === 'ConfirmModal' && <ConfirmModal onClose={closeDone} />}
-    </PremiumLock>
+    </>
   );
 }

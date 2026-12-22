@@ -112,3 +112,6 @@
 
 .jb-row{cursor:pointer}
 .jb-row:hover td{background:var(--cm-soft)}
+
+.jb-area .jb-point-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.jb-area .cm-ph-row:has(.jb-point-actions) { flex-wrap: wrap; gap: 12px; }

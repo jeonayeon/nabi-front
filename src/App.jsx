@@ -1,4 +1,6 @@
+import CreditShortDialog from './components/common/CreditShortDialog';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import MemberRoute from './components/common/MemberRoute';
 import UserLayout from './layouts/UserLayout';
 import AuthLayout from './layouts/AuthLayout';
 import AdminLayout from './layouts/AdminLayout';
@@ -30,7 +32,6 @@ import QuestionDetail from './pages/problems/QuestionDetail';
 import SolutionHistory from './pages/records/SolutionHistory';
 import WrongNote from './pages/records/WrongNote';
 import WeaknessAnalysis from './pages/records/WeaknessAnalysis';
-import GradeAnalysis from './pages/records/GradeAnalysis';
 import NaesinPlanerWeek from './pages/planner/naesin/NaesinPlanerWeek';
 import NaesinPlanerEntry from './pages/planner/naesin/NaesinPlanerEntry';
 import NaesinPlanerEmpty from './pages/planner/naesin/NaesinPlanerEmpty';
@@ -81,6 +82,7 @@ import MyPageNotiSetting from './pages/mypage/MyPageNotiSetting';
 import MyPageInquiry from './pages/mypage/MyPageInquiry';
 import MyPageWithdraw from './pages/mypage/MyPageWithdraw';
 import Membership from './pages/membership/Membership';
+import { BillingReturn } from './pages/membership/BillingCards';
 import Checkout from './pages/membership/Checkout';
 import ConsultSetup from './pages/consult/ConsultSetup';
 import ConsultChat from './pages/consult/ConsultChat';
@@ -159,6 +161,7 @@ export default function App() {
   return (
     <>
     <AtomLogger/>
+    <CreditShortDialog />
     <Routes>
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<Login fcmToken={fcmToken} />} />
@@ -181,11 +184,15 @@ export default function App() {
         <Route path="/level-test/results/:sessionId" element={<LevelTestResult />} />
         <Route path="/level-test/history" element={<LevelTestHistory />} />
         <Route path="/level-test/compare" element={<LevelTestCompare />} />
-        <Route path="/problems/jeongsi/today" element={<RegularTodayLearning />} />
-        <Route path="/problems/naesin/today" element={<SchoolTodayLearning />} />
+        <Route element={<MemberRoute />}>
+          <Route path="/problems/jeongsi/today" element={<RegularTodayLearning />} />
+          <Route path="/problems/jeongsi/upload/:studyDayId" element={<ProblemUpload kind="jeongsi" />} />
+        </Route>
+        <Route element={<MemberRoute />}>
+          <Route path="/problems/naesin/today" element={<SchoolTodayLearning />} />
+          <Route path="/problems/naesin/upload/:studyDayId" element={<ProblemUpload kind="naesin" />} />
+        </Route>
         <Route path="/problems/general" element={<GeneralLearningHome />} />
-        <Route path="/problems/jeongsi/upload/:studyDayId" element={<ProblemUpload kind="jeongsi" />} />
-        <Route path="/problems/naesin/upload/:studyDayId" element={<ProblemUpload kind="naesin" />} />
         <Route path="/problems/general/upload" element={<ProblemUpload kind="general" />} />
         <Route path="/problems/jeongsi/recognition/:submissionId" element={<RecognitionReview kind="jeongsi" />} />
         <Route path="/problems/naesin/recognition/:submissionId" element={<RecognitionReview kind="naesin" />} />
@@ -201,8 +208,10 @@ export default function App() {
         <Route path="/problems/general/retry/:attemptId" element={<QuestionDetail kind="general" />} />
         <Route path="/records/history" element={<SolutionHistory />} />
         <Route path="/records/wrong-notes" element={<WrongNote />} />
-        <Route path="/records/weakness" element={<WeaknessAnalysis />} />
-        <Route path="/records/grades" element={<GradeAnalysis />} />
+        <Route element={<MemberRoute />}>
+          <Route path="/records/weakness" element={<WeaknessAnalysis />} />
+        </Route>
+        <Route path="/records/grades" element={<Navigate to="/mypage/grade" replace />} />
         <Route path="/naesinPlaner/week" element={<NaesinPlanerEntry />} />
         <Route path="/naesinPlaner/month" element={<NaesinPlanerMonth />} />
         <Route path="/naesinPlaner/study/detail/:studyId" element={<NaesinPlanerTodoDetail />} />
@@ -237,6 +246,7 @@ export default function App() {
         <Route path="/study/review/:studyId" element={<StudyResult />} />
         <Route path="/study/done/:studyId" element={<StudyDone />} />
         <Route path="/membership" element={<Membership />} />
+        <Route path="/checkout/card-return" element={<BillingReturn />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/consult/setup" element={<ConsultSetup />} />
         <Route path="/consult/:consultNum" element={<ConsultChat />} />

@@ -327,7 +327,7 @@ export default function LevelTestSolve() {
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14 }}>
           <button className="cm-small-link" aria-pressed={!!currentQuestion.unknown} disabled={locked} onClick={() => handleSaveAnswer("UNKNOWN")} style={{ border: 0, background: "none", color: currentQuestion.unknown ? accent : undefined, fontWeight: currentQuestion.unknown ? 700 : undefined }}>{currentQuestion.unknown ? "모르겠어요 ✓" : "모르겠어요"}</button>
-          <div style={{ display: "flex", gap: 10 }}><button className="cm-btn cm-btn-outline" disabled={busy || currentIndex === 0} onClick={() => handleMoveQuestion(currentIndex - 1)}>이전</button><button className="cm-btn cm-primary" disabled={busy || currentIndex === questions.length - 1} onClick={() => handleMoveQuestion(currentIndex + 1)}>다음</button></div>
+          <div style={{ display: "flex", gap: 10 }}><button className="cm-btn cm-btn-outline lt-back" disabled={busy || currentIndex === 0} onClick={() => handleMoveQuestion(currentIndex - 1)}>이전</button><button className="cm-btn cm-primary lt-next" disabled={busy || currentIndex === questions.length - 1} onClick={() => handleMoveQuestion(currentIndex + 1)}>다음</button></div>
         </div>
         {isSaving && <p className="cm-muted" role="status">답안 저장 중…</p>}
       </div>

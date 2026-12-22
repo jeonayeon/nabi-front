@@ -4,7 +4,6 @@ import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 
-import PremiumLock from '../../components/common/PremiumLock';
 /**
  * 입시 로드맵 (?type=susi / ?type=jeongsi)
  * URL: /consult/roadmap
@@ -57,7 +56,6 @@ const CARD_COLOR = ['#5B7BD5', '#4E9CBD', '#3FA585', '#D6A548', '#D9806E'];
 // 판정 글자 → 배지 색 (상담 화면이랑 같은 class)
 const VERDICT_CLASS = { '안정': 'cm-v-safe', '적정': 'cm-v-fit', '소신': 'cm-v-try', '상향': 'cm-v-up' };
 
-const IS_PREMIUM = true; // 더미 — 헤더 정보 API의 membership으로 바꾸세요
 
 
 /* ---------- 글자 만드는 함수 ---------- */
@@ -545,7 +543,7 @@ export default function ConsultRoadMap() {
 
 
   return (
-    <PremiumLock locked={!IS_PREMIUM} title="입시 컨설팅">
+    <>
         <div className="cm-root cs-area cm-screen">
           <div className="cm-container cm-mid cm-main">
             <div className="cm-page-head">
@@ -934,6 +932,6 @@ export default function ConsultRoadMap() {
         </div>
         {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
         {modal === 'PopupModal' && <PopupModal onClose={() => setModal(null)} />}
-    </PremiumLock>
+    </>
   );
 }

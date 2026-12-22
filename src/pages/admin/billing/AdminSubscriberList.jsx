@@ -27,6 +27,13 @@ export default function AdminSubscriberList() {
 
   const [token, setToken] = useAtom(tokenAtom)
 
+  const [orders, setOrders] = useState([])
+  useEffect(() => {
+    if (!token) return;
+    kaxios(token, setToken).get("/admin/toss-test-orders")
+      .then(res => setOrders(res.data)).catch(() => setOrders(null))
+  }, [token, setToken])
+
   const [membershipList, setMembershipList] = useState([])
 
   const { page, setPage, allPage, pageBtn, applyPageInfo } = usePagination()
@@ -39,14 +46,11 @@ export default function AdminSubscriberList() {
     kaxios(token, setToken).post("/admin/membershipList", null, {
       params: {page}
     }).then(res=> {
-      console.log(res)
       return res.data
     }).then(data=> {
       setMembershipList(data.membershipList)
       applyPageInfo(data.pageInfo)
-    }).catch(err=> {
-      console.log(err)
-    })
+    }).catch(() => setMembershipList([]))
   }
 
   useEffect(()=> {
@@ -110,16 +114,16 @@ export default function AdminSubscriberList() {
             {membershipList.map(membership => (
               <tr key={membership.membershipUserId}>
                 <td><b>{membership.memberName}</b></td>
-                <td>프리미엄</td>
+                <td>{membership.membershipType === "PREMIUM" ? "프리미엄" : membership.membershipType} {membership.tossTest && "· 테스트"}</td>
                 <td>{fmtDate(membership.startAt)}</td>
                 <td>{fmtDate(membership.nextPayAt)}</td>
                 <td>{membership.membershipPrice?.toLocaleString()}원</td>
                 <td>
-                  {membership.status === 'ACTIVE' && (
-                    <span className="cm-badge cm-badge-good">정상</span>
+                  {(membership.status === 'ACTIVE' || membership.status === 'SUCCESS') && (
+                    <span className="cm-badge cm-badge-good">{membership.cancelAt ? "해지 예정" : membership.endAt && new Date(membership.endAt) <= new Date() ? "만료" : "정상"}</span>
                   )}
                   {membership.status === 'CANCEL' && (
-                    <span className="cm-badge cm-badge-bad">결제 실패</span>
+                    <span className="cm-badge cm-badge-bad">취소</span>
                   )}
                 </td>
               </tr>
@@ -130,6 +134,23 @@ export default function AdminSubscriberList() {
         <Pager page={page} setPage={setPage} allPage={allPage} pageBtn={pageBtn} />
         
       </div>
+      <section className="cm-card" style={{ overflowX: "auto" }}>
+        <h2 className="cm-section-title">토스 테스트 주문 · 최근 100건</h2>
+        <p>실제 청구 0원 · 운영 매출 제외</p>
+        {!orders ? <p>주문 조회 실패</p> : !orders.length ? <p>주문 없음</p> : (
+          <table className="cm-table">
+            <thead><tr><th>주문번호</th><th>일시</th><th>이용권</th><th>수단</th><th>주문 금액</th><th>상태</th></tr></thead>
+            <tbody>{orders.map(order => (
+              <tr key={order.historyId}>
+                <td>{order.orderNo}</td><td>{(order.paidAt || order.createdAt)?.replace("T", " ").slice(0,19)}</td>
+                <td>{order.membershipName} {order.durationMonths}개월</td>
+                <td>{order.cardName} **** {order.cardLast}</td><td>{order.amount.toLocaleString()}원</td>
+                <td>{order.type === "REFUND" && "취소 요청 · "}{{SUCCESS:"승인", PENDING:"결과 확인 중", FAILED:"실패", CANCELED:"취소"}[order.status] || order.status}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        )}
+      </section>
     </>
   );
 }

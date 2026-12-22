@@ -1,3 +1,4 @@
+import { showCreditShort } from '../../config';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
@@ -882,7 +883,7 @@ useEffect(() => {
   const handleRecognitionPayment = async () => {
     if (paymentLockRef.current || status !== 'PAYMENT_PENDING'
         || paymentInfo?.jobId == null || requiredRecognitionCredits === null
-        || insufficientRecognitionCredits > 0) {
+        ) {
       return;
     }
 
@@ -923,6 +924,7 @@ useEffect(() => {
         pendingQuestionCount * latestPolicy.recognitionQuestionCredits;
 
       if (latestPolicy.remainingCredits < latestRequired) {
+        showCreditShort(latestRequired, latestPolicy.remainingCredits);
         setPaymentError(
           `AI 크레딧이 부족해요. 보유 크레딧: ${latestPolicy.remainingCredits}C, 필요 크레딧: ${latestRequired}C`
         );
@@ -1033,6 +1035,7 @@ useEffect(() => {
             + questionCount * latestPolicy.gradingQuestionCredits;
 
         if (latestPolicy.remainingCredits < requiredCredits) {
+          showCreditShort(requiredCredits, latestPolicy.remainingCredits);
 
           setGradingError(
             `AI 크레딧이 부족해요. 보유 크레딧: ${
@@ -1304,7 +1307,7 @@ useEffect(() => {
               disabled={
                 paying || paymentInfo?.jobId == null
                 || requiredRecognitionCredits === null
-                || insufficientRecognitionCredits > 0
+
               }
             >
               {paying

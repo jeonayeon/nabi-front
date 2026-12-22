@@ -1,4 +1,4 @@
-import { formatGrade, getScoreData, latestMockGrade } from '../../api/scoreApi';
+import { formatGrade, getScoreResults, latestMockGrade } from '../../api/scoreApi';
 import { getTodayDate } from '../../api/todayApi';
 import { baseUrl, kaxios } from '../../config';
 import { useEffect, useRef, useState } from 'react';
@@ -7,7 +7,7 @@ import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { fcmMessageAtom, scoreRevisionAtom, tokenAtom } from '../../atoms';
 import { memberAtom } from '../../atoms';
 import NotiIcon from './NotiIcon';   // 알림 아이콘 공통 컴포넌트 (MyPageNotiList와 공유)
-import { getCurrentMembership } from '../../api/membershipApi';   // 헤더 프리미엄 뱃지 표시용
+import useHeaderMembership from './useHeaderMembership';
 
 
 
@@ -53,12 +53,12 @@ function HeaderGrades({ token }) {
     let active = true;
     // 여러 과목을 연속 저장할 때 마지막 변경 후 한 번만 갱신해요.
     const timer = setTimeout(() => {
-      getScoreData(token)
+      getScoreResults(token)
         .then(data => {
           if (active) setScores({ ...data, token, revision });
         })
         .catch(() => {
-          if (active) setScores(null);
+          if (active) setScores({ token, revision });
         });
     }, revision ? 250 : 0);
     return () => {
@@ -68,18 +68,47 @@ function HeaderGrades({ token }) {
   }, [token, revision, pathname, today]);
 
   const current = scores?.token === token && scores.revision === revision ? scores : null;
+  const grade = (label, result, mock = false) => {
+    const data = result?.value?.data;
+    const failed = result?.status !== 'fulfilled' || (mock && data != null && !Array.isArray(data));
+    const value = failed ? '-' : formatGrade(mock ? latestMockGrade(data ?? [], today) : data);
+    const text = !current ? '조회 중' : failed ? '조회 실패' : value === '-' ? '미등록' : value;
+    return (
+      <span>
+        {label}
+        <b className={value === '-' ? 'hd-muted' : ''}>{text}</b>
+      </span>
+    );
+  };
   return (
-    <div className="hd-grades">
-      <span>내신 평균 <b>{formatGrade(current?.school)}</b></span>
-      <span>모의고사 평균 <b>{formatGrade(latestMockGrade(current?.mocks ?? [], today))}</b></span>
-    </div>
+    <Link className="hd-grades" to="/mypage/grade" title="성적 관리">
+      {grade('내신 평균', current?.school)}
+      {grade('모의고사 평균', current?.mock, true)}
+    </Link>
+  );
+}
+
+function HeaderCredits({ membership }) {
+  const { loading, error, credits } = membership;
+  const text = loading ? '조회 중' : error || !Number.isFinite(credits)
+    ? '조회 실패' : credits.toLocaleString('ko-KR') + 'C';
+  return (
+    <Link className="hd-pchip hd-credits" to="/mypage/membership"
+      aria-label={`보유 AI 크레딧 ${text}, 이용권 관리`} title="AI 크레딧 및 이용권 관리">
+      <span className="hd-p">
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M13 2 4 14h7l-1 8 10-12h-7z" />
+        </svg>
+      </span>
+      <span aria-live="polite">{text}</span>
+    </Link>
   );
 }
 
 // UserLayout.jsx도 맞춰서 바꿔야 함
 export default function Header({ guest = false }) {
 
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   const navCls = (key) => 'cm-navitem' + (NAV_MATCH[key].some((p) => pathname.startsWith(p)) ? ' cm-on' : '');
   const navigate = useNavigate();
@@ -92,11 +121,25 @@ export default function Header({ guest = false }) {
 
   const member = useAtomValue(memberAtom)
 
-  const [point, setPoint] = useState(0)
+  const membership = useHeaderMembership(isAdmin ? null : accessToken);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
 
-  // 현재 이용권 타입 ('FREE' | 'BASIC' | 'PREMIUM' | null)
-  // PREMIUM일 때만 헤더에 "프리미엄" 뱃지 표시 (FREE/BASIC/비로그인은 미표시)
-  const [membershipType, setMembershipType] = useState(null)
+  useEffect(() => { setMenuOpen(false); }, [pathname, search]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = event => {
+      if (event.key === 'Escape' || (event.type === 'pointerdown' && !menuRef.current?.contains(event.target))) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [menuOpen]);
 
   // 토큰 갱신용 - kaxios가 토큰 만료 시 새 토큰을 저장할 때 씀
   const setToken = useSetAtom(tokenAtom);
@@ -113,31 +156,6 @@ export default function Header({ guest = false }) {
         navigate('/consult/setup'); // 실패해도 상담 화면은 들어갈 수 있게
       });
   };
-
-
-  // 포인트
-  const handlePoint = () => {
-    kaxios(accessToken, setToken).post("/header/point")
-    .then(res=> {
-      return res.data
-    }).then(data=> {
-      setPoint(data)
-    }).catch(err=> {
-      console.log(err)
-    })
-  }
-
-  useEffect(()=> {
-    if (isLogin) handlePoint()
-  }, [])
-
-  // 로그인 상태면 현재 이용권 타입 조회 → 프리미엄 뱃지 표시 결정
-  useEffect(() => {
-    if (!isLogin) { setMembershipType(null); return; }
-    getCurrentMembership()
-      .then(data => setMembershipType(data?.type ?? null))
-      .catch(() => setMembershipType(null))   // 조회 실패 시 안전하게 뱃지 미표시
-  }, [isLogin])
 
 
   // 알림
@@ -276,8 +294,8 @@ export default function Header({ guest = false }) {
 
 
       {isLogin && (
-      <header id="cm-app-header">
-        <div style={{ display: "flex", alignItems: "center" }}>
+      <header id="cm-app-header" className={isAdmin ? '' : 'hd-member'}>
+        <div ref={menuRef} style={{ display: "flex", alignItems: "center" }}>
 
           {/* 1. 로고 */}
           <div style={{ display: "flex", alignItems: "center" }}>
@@ -298,7 +316,18 @@ export default function Header({ guest = false }) {
 
           {/* 2. 필터 */}
           {!isAdmin && (
-          <nav className="cm-mainnav">
+          <button className="hd-menu-button" type="button" aria-label="메뉴"
+            aria-controls="hd-member-nav" aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(open => !open)}>
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path d="M3 6h18M3 12h18M3 18h18" />
+            </svg>
+          </button>
+          )}
+          {!isAdmin && (
+          <nav className="cm-mainnav" id="hd-member-nav" onClick={event => {
+            if (event.target.closest('.cm-dropdown a, a[href]')) setMenuOpen(false);
+          }}>
             <div className={navCls('today')} id="cm-nav-today">
               <Link to="/today">오늘의 학습</Link>
             </div>
@@ -339,8 +368,6 @@ export default function Header({ guest = false }) {
                   <Link to="/records/wrong-notes">오답노트</Link>
                   {' '}
                   <Link to="/records/weakness">약점 분석</Link>
-                  {' '}
-                  <Link to="/records/grades">성적 분석</Link>
                   {' '}
                   <Link to="/level-test">레벨테스트</Link>
                 </div>
@@ -395,14 +422,7 @@ export default function Header({ guest = false }) {
 
         {!isAdmin && <HeaderGrades token={accessToken} />}
 
-        {/* 3. 포인트 */}
-        {!isAdmin && (
-        <div className="hd-pchip" title="포인트" onClick={() => navigate('/mypage/point')}>
-          <span className="hd-p">P</span>
-          <span>{point}</span>
-        </div>
-        )}
-
+        {!isAdmin && <HeaderCredits membership={membership} />}
 
         {/* 4. 알림 */}
         <div aria-label="알림" className="cm-bell" onClick={fcmNoticeClick} ref={notifRef}>
@@ -482,23 +502,25 @@ export default function Header({ guest = false }) {
 
 
 
-        {/* 5. 프리미엄 뱃지 — membershipType이 PREMIUM일 때만 표시 */}
-        {membershipType === 'PREMIUM' && (
-          <div className="cm-premium" id="cm-premium-badge" style={{ cursor: "pointer" }} onClick={() => navigate('/mypage/membership')}>
-            프리미엄
-          </div>
-        )}
-
         {/* 6. 프로필 사진/이름 */}
         {/* 관리자 계정이면 어느 페이지에 있든 대시보드로, 일반 유저는 마이페이지 프로필로 이동 */}
         {/* isAdmin(URL 기반)과 달리 role로 체크해야 관리자가 /today 같은 일반 화면에 있을 때도 올바르게 동작 */}
         <div className="cm-mypage" style={{ cursor: "pointer" }} onClick={() => navigate(member?.role === 'ADMIN' ? '/admin/dashboard' : '/mypage/profile')}>
-          <img src={member?.profileImg ? `${baseUrl}/image/pupload?filename=${member?.profileImg}`
+          <div className="hd-profile">
+            {membership.premium && (
+              <svg className="hd-cap" role="img" aria-label="프리미엄" viewBox="0 0 36 24">
+                <path fill="#C66450" d="M8 10v7q10 7 20 0v-7Z" />
+                <path fill="#E5806C" stroke="white" strokeWidth="1.4" d="M1 8 18 1l17 7-17 7Z" />
+                <path d="m18 8 13 2v8" stroke="#863F30" strokeWidth="1.5" fill="none" />
+                <path d="m31 16-2 6h4Z" fill="#C66450" />
+              </svg>
+            )}
+            <img alt="" src={member?.profileImg ? `${baseUrl}/image/pupload?filename=${member?.profileImg}`
                                       : "/person.svg"}
               className="cm-avatar" id="cm-head-avatar"
               width="35px" style={{ borderRadius: "50%", objectFit: "cover" }} />
-          {' '}
-          <span>{member?.name}</span>
+          </div>
+          <span title={member?.name}>{member?.name}</span>
         </div>
 
       </div>

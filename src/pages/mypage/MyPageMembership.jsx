@@ -1,3 +1,5 @@
+import { useLocation, useNavigate } from "react-router-dom";
+import PeriodCards from "../membership/PeriodCards";
 import { useEffect, useState } from "react";
 
 import {
@@ -61,7 +63,7 @@ const LI_LIST = [
   {
     no: "3",
     title: "기간 변경 · 구독 해지",
-    desc: "기간 변경은 다음 결제일부터 적용되고, 해지해도 결제한 기간까지 이용할 수 있어요.",
+    desc: "다음 결제일 기준으로 기간 변경을 예약해요. 해지해도 결제한 기간까지 이용할 수 있어요.",
   },
 ];
 
@@ -154,6 +156,7 @@ function GuideModal({ onClose }) {
 // 3. 이용 기간 변경 팝업
 // ========================================
 function PayModal({
+  initialPlanId,
   membership,
   plans,
   onClose,
@@ -162,22 +165,22 @@ function PayModal({
   error,
 }) {
   const [selectedId, setSelectedId] = useState(
-    membership.nextMembershipId || membership.membershipId
+    initialPlanId ?? membership.nextMembershipId ?? membership.membershipId
   );
 
   const premiumPlans = plans
     .filter((plan) => plan.type === "PREMIUM")
     .sort((a, b) => a.durationMonths - b.durationMonths);
 
-  const currentSelectedId =
-    membership.nextMembershipId || membership.membershipId;
+  const selected = premiumPlans.find(plan => plan.membershipId === selectedId);
+  const hasReservation = membership.nextMembershipId != null;
 
   return (
     <div className="cm-modal-back">
       <section
         aria-label="이용 기간 바꾸기"
         aria-modal="true"
-        className="cm-modal"
+        className="cm-modal mb-period-modal"
         role="dialog"
       >
         <div className="cm-modal-head">
@@ -185,8 +188,8 @@ function PayModal({
             <h2>이용 기간 바꾸기</h2>
 
             <p className="cm-desc">
-              {formatDate(membership.nextPayAt)} 다음 결제부터
-              적용돼요. 지금 이용 기간은 그대로 유지돼요.
+              {formatDate(membership.nextPayAt)} 다음 결제일부터
+              변경하도록 예약해요. 지금 이용 기간은 그대로 유지돼요.
             </p>
           </div>
 
@@ -202,87 +205,28 @@ function PayModal({
         </div>
 
         <div className="cm-modal-body">
-          <div className="cm-stack cm-s8">
-            {premiumPlans.map((plan) => {
-              const isCurrent =
-                plan.membershipId === membership.membershipId;
+          <PeriodCards
+            plans={premiumPlans}
+            membership={membership}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            processing={processing}
+          />
 
-              const isScheduled =
-                plan.membershipId === membership.nextMembershipId;
-
-              return (
-                <button
-                  key={plan.membershipId}
-                  className={`cm-kv-box cm-sub-cyc${
-                    selectedId === plan.membershipId
-                      ? " cm-on"
-                      : ""
-                  }`}
-                  type="button"
-                  disabled={processing}
-                  onClick={() =>
-                    setSelectedId(plan.membershipId)
-                  }
-                >
-                  <span
-                    className="cm-grow"
-                    style={{ textAlign: "left" }}
-                  >
-                    <b>{plan.durationMonths}개월</b>
-
-                    {isCurrent && (
-                      <span
-                        className="cm-badge cm-b-mute"
-                        style={{ marginLeft: "6px" }}
-                      >
-                        지금
-                      </span>
-                    )}
-
-                    {isScheduled && (
-                      <span
-                        className="cm-badge cm-b-mute"
-                        style={{ marginLeft: "6px" }}
-                      >
-                        변경 예정
-                      </span>
-                    )}
-
-                    <span
-                      className="cm-tiny cm-muted"
-                      style={{ display: "block" }}
-                    >
-                      월 환산{" "}
-                      {formatPrice(
-                        Math.round(
-                          plan.price / plan.durationMonths
-                        )
-                      )}
-                      {" · "}
-                      {plan.durationMonths}개월마다 자동 결제
-                    </span>
-                  </span>
-
-                  <b className="cm-small">
-                    {formatPrice(plan.price)}
-                  </b>
-                </button>
-              );
-            })}
-          </div>
-
-          {premiumPlans.length === 0 && (
-            <p className="cm-small cm-muted">
-              이용 가능한 요금제가 없어요.
+          {hasReservation && (
+            <p className="cm-small">
+              예약 중 · {membership.nextDurationMonths}개월권 · {formatDate(membership.nextPayAt)} 적용 예정
             </p>
           )}
-
-          <p
-            className="cm-tiny cm-muted"
-            style={{ marginTop: "12px" }}
-          >
-            기간을 변경해도 즉시 결제되지 않아요.
-            이미 결제한 기간은 끝까지 이용할 수 있어요.
+          {selected && selectedId !== membership.membershipId && (
+            <div className="mpm-usage-notice" aria-live="polite">
+              <p>변경 적용일 <b>{formatDate(membership.nextPayAt)}</b></p>
+              <p>다음 결제 금액 <b>{formatPrice(selected.price)}</b></p>
+              <p>즉시 결제 금액 <b>0원</b></p>
+            </div>
+          )}
+          <p className="cm-tiny cm-muted" style={{ marginTop: "12px" }}>
+            현재 이용 기간은 유지돼요. 테스트 결제에서는 예약만 저장되고 실제 청구되지 않아요.
           </p>
 
           {error && (
@@ -302,23 +246,20 @@ function PayModal({
             취소
           </button>
 
+          {hasReservation && (
+            <button className="cm-btn" type="button" disabled={processing}
+              onClick={() => onSubmit(membership.membershipId)}>
+              변경 예약 취소
+            </button>
+          )}
           <button
             className="cm-btn cm-primary"
             type="button"
-            disabled={
-              processing ||
-              !premiumPlans.some(
-                (plan) => plan.membershipId === selectedId
-              ) ||
-              selectedId === currentSelectedId
-            }
+            disabled={processing || !selected || selectedId === membership.membershipId ||
+              selectedId === membership.nextMembershipId}
             onClick={() => onSubmit(selectedId)}
           >
-            {processing
-              ? "처리 중..."
-              : selectedId === membership.membershipId
-                ? "변경 예약 취소"
-                : "이 기간으로 바꾸기"}
+            {processing ? "처리 중..." : "변경 예약"}
           </button>
         </div>
       </section>
@@ -458,7 +399,7 @@ function CreditCard({ membership }) {
         </div>
 
         <span className="cm-badge cm-b-mute">
-          {formatDate(membership.creditPeriodEnd)} 갱신
+          {membership.creditPeriodEnd ? formatDate(membership.creditPeriodEnd) : "기간 제한 없음"}
         </span>
       </div>
 
@@ -490,14 +431,12 @@ function CreditCard({ membership }) {
       </div>
 
       <div className="mpm-period cm-tiny cm-muted">
-        사용 기간: {formatDate(membership.creditPeriodStart)}
-        {" ~ "}
-        {formatDate(membership.creditPeriodEnd)} 갱신 전까지
+        지급일 {formatDate(membership.creditPeriodStart)}
+        {membership.creditPeriodEnd && ` · 기간 종료 ${formatDate(membership.creditPeriodEnd)}`}
       </div>
 
       <p className="cm-tiny cm-muted">
-        사용하지 않은 크레딧은 다음 사용 기간으로
-        이월되지 않아요.
+        {membership.type === "FREE" ? "무료 크레딧은 가입할 때 한 번 지급되며 남은 잔액을 계속 쓸 수 있어요." : "사용하지 않은 프리미엄 크레딧은 다음 기간으로 이월되지 않아요."}
       </p>
     </section>
   );
@@ -555,6 +494,9 @@ function ServiceLimitCard({ membership }) {
 // 9. MyPageMembership 메인 컴포넌트
 // ========================================
 export default function MyPageMembership() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [initialPlanId, setInitialPlanId] = useState(null);
   const [membership, setMembership] = useState(null);
   const [plans, setPlans] = useState([]);
 
@@ -596,7 +538,15 @@ export default function MyPageMembership() {
     setError("");
 
     try {
-      await loadMembership();
+      const current = await loadMembership();
+      const requestedId = location.state?.changePlanId;
+      if (requestedId != null) {
+        navigate(location.pathname, { replace: true, state: null });
+        if (current.type === "PREMIUM" && current.autoPayment &&
+            !current.cancelScheduled && current.nextPayAt) {
+          await openPayModal(requestedId);
+        }
+      }
     } catch (error) {
       setError(
         getErrorMessage(
@@ -616,7 +566,7 @@ export default function MyPageMembership() {
   // ========================================
   // 9-3. 이용 기간 변경 팝업 열기
   // ========================================
-  const openPayModal = async () => {
+  const openPayModal = async (requestedId = null) => {
     if (processing) return;
 
     setProcessing(true);
@@ -626,6 +576,8 @@ export default function MyPageMembership() {
     try {
       const data = await getMembershipPlans();
 
+      setInitialPlanId(data.find(plan => plan.type === "PREMIUM" &&
+        plan.membershipId === requestedId)?.membershipId ?? null);
       setPlans(data);
       setModal("PayModal");
     } catch (error) {
@@ -881,7 +833,7 @@ export default function MyPageMembership() {
                               membership.nextPrice ??
                                 membership.price
                             )}
-                            {" · 자동 결제"}
+                            {" · 테스트 갱신 예정일 (자동 청구 중지)"}
                           </p>
                         )}
 
@@ -914,7 +866,7 @@ export default function MyPageMembership() {
                       className="cm-btn"
                       type="button"
                       disabled={processing}
-                      onClick={openPayModal}
+                      onClick={() => openPayModal()}
                     >
                       기간 바꾸기
                     </button>
@@ -947,8 +899,8 @@ export default function MyPageMembership() {
 
                     <p className="cm-small cm-muted">
                       {formatDate(membership.nextPayAt)}
-                      부터 {membership.nextDurationMonths}
-                      개월 이용권이 적용돼요.
+                      부터 {membership.nextDurationMonths}개월권으로 변경 예약했어요.
+                      테스트 예약은 저장만 되며 자동으로 청구되지 않아요.
                     </p>
 
                     <p className="cm-small">
@@ -1001,6 +953,7 @@ export default function MyPageMembership() {
       {/* 이용 기간 변경 팝업 */}
       {modal === "PayModal" && membership && (
         <PayModal
+          initialPlanId={initialPlanId}
           membership={membership}
           plans={plans}
           onClose={closeModal}

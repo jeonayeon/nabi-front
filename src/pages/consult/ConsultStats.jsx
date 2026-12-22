@@ -5,7 +5,6 @@ import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 
 
-import PremiumLock from '../../components/common/PremiumLock';
 
 /**
  * 비슷한 성적대 통계
@@ -74,7 +73,6 @@ function GuideModal({ onClose }) {
   );
 }
 
-const IS_PREMIUM = true; // 더미 — 헤더 정보 API의 membership으로 바꾸세요
 
 export default function ConsultStats() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
@@ -253,7 +251,7 @@ export default function ConsultStats() {
 
 
   return (
-    <PremiumLock locked={!IS_PREMIUM} title="입시 컨설팅">
+    <>
         <div className="cm-root cs-area cm-screen">
           <div className="cm-container cm-mid cm-main">
             <div className="cm-page-head">
@@ -562,6 +560,6 @@ export default function ConsultStats() {
           </div>
         </div>
         {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
-    </PremiumLock>
+    </>
   );
 }
