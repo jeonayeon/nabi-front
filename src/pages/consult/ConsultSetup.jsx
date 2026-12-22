@@ -3,8 +3,6 @@ import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 import { useNavigate } from 'react-router-dom';
-import PremiumLock from '../../components/common/PremiumLock';
-import usePremium from '../../components/consult/usePremium'; // [프리미엄 잠금] 추가: 서버(/premium/check)에서 멤버십 확인
 import useConsultCredit from '../../components/consult/useConsultCredit'; // [입시 크레딧] 추가: 크레딧 금액 · 남은 크레딧
 import ConsultCreditNotice from '../../components/consult/ConsultCreditNotice'; // [입시 크레딧] 추가: 크레딧 안내 카드 (레벨테스트와 같은 모양)
 
@@ -39,7 +37,7 @@ const FIELDS = [
 const parse = (s) => {
   try { // JSON.parse - JSON 문자열을 자바스크립트 데이터로 변환
     // s ?? '[]' - s에 값이 없으면 빈 배열 문자열 사용, 변환 결과가 null 또는 undefined일때 오른쪽 값 사용하는 연산자
-    return JSON.parse(s ?? '[]') ?? []; 
+    return JSON.parse(s ?? '[]') ?? [];
   } catch { return [];}
 }
 
@@ -208,20 +206,19 @@ function AddModal({ onClose, onAdd }) {
     </div>
     </>
   );
-}  
+}
 
 
 export default function ConsultSetup() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
   const [token, setToken] = useAtom(tokenAtom);
-  const premium = usePremium(); // [프리미엄 잠금] 추가: null(확인 중) | true(프리미엄) | false(잠금)
   // [입시 크레딧] 추가: 상담 시작(첫 답변) 금액 · 남은 크레딧 - 모자라면 시작 전에 막음 (상담만 만들어지고 답이 안 나오는 일 없게)
-  const { credit } = useConsultCredit(premium);
+  const { credit } = useConsultCredit(Boolean(token));
   const startShort = credit?.start != null && credit.remaining < credit.start;
   const navigate = useNavigate();
 
   // 서버에서 받은 것 - 화면에 보여주는 용도
-  const [setup, setSetup] = useState(null); // /consult/setup 응답 통째로 
+  const [setup, setSetup] = useState(null); // /consult/setup 응답 통째로
   const [loaded, setLoaded] = useState(false); // 불러오기 끝났는지
 
   // 이 상담에서 고르는 것 - 마이페이지에 저장 안함
@@ -249,7 +246,6 @@ export default function ConsultSetup() {
   // 처음 들어올 때 - 상담 설정 목록 불러오기
   useEffect(() => {
     if(!token) return; // 토큰 준비 전이면 기다림(401 방지)
-    if(premium !== true) return; // [프리미엄 잠금] 추가: 프리미엄일 때만 불러옴 - 잠금(false) · 확인 중(null)이면 서버가 403으로 막아서 요청 안 보냄
     kaxios(token, setToken).get("/consult/setup")
       .then((res) => {
         console.log('상담 설정', res.data);
@@ -269,9 +265,9 @@ export default function ConsultSetup() {
       }).catch((err) => {
         console.log('상담 설정 불러오기 오류', err)
       }).finally(() => setLoaded(true));
-  }, [token, premium]) // [프리미엄 잠금] premium 추가 - 확인이 끝나면 다시 실행
+  }, [token])
 
-    
+
   // 칩 토글 - 현재 선택된 항목들의 배열, 선택된 항목을 변경하는 함수, 지금 클릭한 항목의 코드
   const toggle = (list, setList, code) => {
     // includes() - 배열 안에 특정 값 있는지 확인, 즉 지금 클릭한 항목이 이미 선택되어 있는지 확인
@@ -304,7 +300,7 @@ export default function ConsultSetup() {
 
   // 팝업에서 추가 - 이 상담 목록에만
   const addUniv = (rows) => {
-    const same = (a,b) => (a.univ ?? '') === (b.univ ?? '') && (a.major ?? '') === (b.major ?? ''); 
+    const same = (a,b) => (a.univ ?? '') === (b.univ ?? '') && (a.major ?? '') === (b.major ?? '');
     const news = rows
       .filter((r) => !univList.some((u) => same(u, r)))
       .map((r) => ({...r, on: true}));
@@ -347,17 +343,13 @@ export default function ConsultSetup() {
     });
   };
 
-  // [프리미엄 잠금] 추가: 멤버십 확인이 끝나기 전에는 아무것도 안 그림 (잠금 화면이 깜빡이지 않게)
   //   ※ 모든 훅(useState·useEffect 등) 뒤에 있어야 해서 여기(return 바로 위)에 둠
-  if (premium === null) return null;
 
-  // [프리미엄 잠금] locked={!premium} (프리미엄이 아니면 잠금 카드가 뜸)
   return (
-    // [프리미엄 잠금] 추가: 잠금 카드 색을 족보처럼 맞추려고 바깥을 화면 틀(cm-root cs-area cm-screen)로 감쌈
     //   잠금 카드는 감싼 틀의 포인트 색(--cm-pt)을 따라감 → 족보와 같은 코랄색 + 같은 카드 모양
     //   (감싸지 않으면 틀 바깥이라 앱 기본 주황색에 카드 글씨 크기 · 체크 표시 색이 달라짐)
     <div className="cm-root cs-area cm-screen">
-    <PremiumLock locked={!premium} title="입시 컨설팅">
+    <>
         <div className="cm-root cs-area cm-screen">
           <div className="cm-container cm-mid cm-main">
             <div className="cm-page-head">
@@ -443,7 +435,7 @@ export default function ConsultSetup() {
                       </div>
                       <a className="cm-ulink" onClick={() => navigate('/mypage/grade')}>항목 보기</a>
                     </div>
-                    <p className="cm-tiny cm-muted" style={{ marginTop: "-6px" }}>대학마다 반영 과목 · 학년 비율이 달라 대학별로 따로 계산해요</p>                   
+                    <p className="cm-tiny cm-muted" style={{ marginTop: "-6px" }}>대학마다 반영 과목 · 학년 비율이 달라 대학별로 따로 계산해요</p>
                   </>
                 )}
 
@@ -468,7 +460,7 @@ export default function ConsultSetup() {
                 )}
 
                 <p className="cm-tiny cm-muted" style={{ marginTop: "-6px" }}>여러 회차를 고르면 평균과 흐름을 같이 봐요</p>
-                
+
                 {type === 'SUSI' && (
                   <>
                     <div className="cm-between">
@@ -487,7 +479,7 @@ export default function ConsultSetup() {
                       </div>
                       <a className="cm-ulink"
                         onClick={() => navigate('/mypage/record')}>항목 보기</a>
-                    </div>                    
+                    </div>
                   </>
                 )}
               </section>
@@ -524,7 +516,7 @@ export default function ConsultSetup() {
                             type="button" onClick={() => toggle(fields, setFields, it.code)}>{it.label}</button>
                         ))}
                       </div>
-                    </div>                
+                    </div>
                 { useGoal && (
                   <>
                     {loaded && univList.length === 0 ? (
@@ -543,8 +535,8 @@ export default function ConsultSetup() {
                               {it.major || <span className="cm-muted">—</span>}
                             </span>
                           </label>
-                        ))}                          
-                      </div>   
+                        ))}
+                      </div>
                     )}
                   </>
                 )}
@@ -567,7 +559,7 @@ export default function ConsultSetup() {
                   {msg
                     ? <span className="cm-small" style={{ color: '#c0493c' }}>{msg}</span>
                     : <span className="cm-small cm-muted">상담 내용은 입시 상담 왼쪽 목록에 저장돼요</span>
-                  }   
+                  }
                 </div>
               </section>
             </div>
@@ -575,7 +567,7 @@ export default function ConsultSetup() {
         </div>
         {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
         {modal === 'AddModal' && <AddModal onClose={() => setModal(null)} onAdd={addUniv}/>}
-    </PremiumLock>
+    </>
     {/* [프리미엄 잠금] 추가: 아래 </div> = 위 화면 틀 닫기 */}
     </div>
   );

@@ -113,15 +113,11 @@ export default function LevelTestSetup() {
   const member = useAtomValue(memberAtom);
   const [gradeLevel, setGradeLevel] = useState(() => initialGrade(member));
 
-  const [subjects, setSubjects] = useState(["MATH", "ENG"]);
+  const [subjects, setSubjects] = useState([]);
 
-  const [goal, setGoal] = useState("NAESIN");
+  const [goal, setGoal] = useState("");
 
-  const [scopes, setScopes] = useState({
-    MATH: "MID_SEMESTER_2",
-    ENG: "MID_SEMESTER_2"
-  });
-
+  const [scopes, setScopes] = useState({});
 
   // ========================================
   // 3. AI 문제 생성 상태
@@ -246,11 +242,6 @@ export default function LevelTestSetup() {
         subjectCode
       ]);
 
-      // 신규 과목 기본 학습 범위 설정
-      setScopes(prev => ({
-        ...prev,
-        [subjectCode]: "MID_SEMESTER_2"
-      }));
     }
   };
 
@@ -577,18 +568,23 @@ export default function LevelTestSetup() {
 
               <fieldset disabled={isGenerating}>
                 <legend>과목별 학습 범위</legend>
-                {selectedSubjects.map(subject => (
-                  <label className="lts-scope" key={subject.code} data-subject={subject.code}>
-                    <b>{subject.label}</b>
-                    <select className="cm-input" value={scopes[subject.code] || ''}
-                      onChange={event => handleScopeChange(subject.code, event.target.value)}>
-                      {scopeOptions.map(scope => (
-                        <option key={scope.code} value={scope.code}>{gradeName} {scope.label}</option>
-                      ))}
-                    </select>
-                  </label>
-                ))}
-                {!subjects.length && <small>응시 과목을 선택하면 범위를 설정할 수 있어요.</small>}
+                {subjectOptions.map(subject => {
+                  const enabled = subjects.includes(subject.code);
+                  return (
+                    <label className="lts-scope" key={subject.code} data-subject={subject.code}>
+                      <b>{subject.label}</b>
+                      <select className="cm-input" disabled={!enabled} value={scopes[subject.code] || ''}
+                        onChange={event => handleScopeChange(subject.code, event.target.value)}>
+                        <option value="" disabled>
+                          {enabled ? '학습 범위를 선택해 주세요' : '과목을 먼저 선택해 주세요'}
+                        </option>
+                        {scopeOptions.map(scope => (
+                          <option key={scope.code} value={scope.code}>{gradeName} {scope.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                  );
+                })}
               </fieldset>
             </div>
 
@@ -598,7 +594,7 @@ export default function LevelTestSetup() {
                   <h2>나의 테스트</h2>
                   <span>{subjects.length}과목</span>
                 </div>
-                <p>{gradeName} · {goalOptions.find(item => item.code === goal)?.label}</p>
+                <p>{gradeName} · {goalOptions.find(item => item.code === goal)?.label ?? '학습 목표 미선택'}</p>
                 <div className="lts-totals">
                   <div><small>전체 문항</small><b>{totalQuestionCount}문항</b></div>
                   <div><small>예상 소요 시간</small>
@@ -608,24 +604,24 @@ export default function LevelTestSetup() {
                 {selectedSubjects.map(subject => (
                   <div className="lts-range" data-subject={subject.code} key={subject.code}>
                     <b>{subject.label}</b>
-                    <span>{scopeOptions.find(item => item.code === scopes[subject.code])?.label}</span>
+                    <span>{scopeOptions.find(item => item.code === scopes[subject.code])?.label ?? '범위 미선택'}</span>
                   </div>
                 ))}
                 {!subjects.length && <p>응시할 과목을 하나 이상 선택해 주세요.</p>}
               </div>
               <div className="lts-credit"><LevelTestCreditNotice summary /></div>
               {generationError && <p role="alert">{generationError}</p>}
-              <button type="button" className="cm-btn cm-primary lts-start"
+              <button type="button" className="cm-btn cm-primary lts-start lt-next"
                 disabled={isGenerating || !!validateConditions()} onClick={handleStartTest}>
-                {isGenerating ? '문제 생성 중…' : '테스트 시작 →'}
+                {isGenerating ? '문제 생성 중…' : '테스트 시작'}
               </button>
               <small>중간 저장 후 이어서 풀 수 있어요.</small>
             </aside>
           </div>
         )}
-        <button type="button" className="cm-small-link lts-back"
+        <button type="button" className="lt-nav-link lt-back"
           disabled={isGenerating} onClick={() => navigate('/level-test')}>
-          ← 레벨테스트 홈
+          레벨테스트 홈
         </button>
       </div>
 

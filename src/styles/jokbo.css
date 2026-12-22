@@ -153,3 +153,6 @@
 .cm-ptabs .jb-point{margin-left:auto;align-self:center;display:inline-flex;align-items:baseline;gap:6px;padding:0 2px;border:0;background:none;color:var(--cm-muted);font:inherit;font-size:13.5px;cursor:pointer}
 .cm-ptabs .jb-point b{font-size:15px;color:var(--cm-ink);font-variant-numeric:tabular-nums}
 .cm-ptabs .jb-point:hover b{color:var(--cm-pt-d)}
+
+.jb-area .jb-point-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.jb-area .cm-ph-row:has(.jb-point-actions) { flex-wrap: wrap; gap: 12px; }

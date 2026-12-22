@@ -7,9 +7,7 @@ import { useParams, useNavigate } from 'react-router-dom'; // useParams - 주소
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
-import PremiumLock from '../../components/common/PremiumLock';
 import AiWaiting from '../../components/common/AiWaiting'; // [상담 로딩] 추가: AI 기다리는 동안 보여 주는 공통 로딩창
-import usePremium from '../../components/consult/usePremium'; // [프리미엄 잠금] 추가: 서버(/premium/check)에서 멤버십 확인
 import useConsultCredit from '../../components/consult/useConsultCredit'; // [입시 크레딧] 추가: 크레딧 금액 · 남은 크레딧
 import ConsultCreditNotice from '../../components/consult/ConsultCreditNotice'; // [입시 크레딧] 추가: 크레딧 안내 카드 (레벨테스트와 같은 모양)
 
@@ -737,7 +735,7 @@ const TableBlock = ({ tables }) => {
           <button className='cm-ulink cm-tiny' type='button' onClick={onReport}>
             ⚑ AI 오류 신고
           </button>
-        </div>                      
+        </div>
       </div>
     </div>
   );
@@ -745,7 +743,6 @@ const TableBlock = ({ tables }) => {
 
 
 // 더미 — 헤더 정보 API의 membership으로 바꾸세요
-// [프리미엄 잠금] 수정: 더미 `const IS_PREMIUM = true;` 삭제 → 컴포넌트 안에서 usePremium() 으로 서버 값을 받아 씀
 
 export default function ConsultChat() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
@@ -754,8 +751,7 @@ export default function ConsultChat() {
   const { consultNum } = useParams();;
 
   const [token, setToken] = useAtom(tokenAtom);
-  const premium = usePremium(); // [프리미엄 잠금] 추가: null(확인 중) | true(프리미엄) | false(잠금)
-  const { credit, reload: reloadCredit } = useConsultCredit(premium); // [입시 크레딧] 추가: 대화 · 요약 금액, 남은 크레딧
+  const { credit, reload: reloadCredit } = useConsultCredit(Boolean(token)); // [입시 크레딧] 추가: 대화 · 요약 금액, 남은 크레딧
 
   // [목표 별] 추가: 내 목표 학교 목록 [{univ, major}] - 별을 채울지 정할 때 씀 (null = 아직 못 불러옴)
   const [goals, setGoals] = useState(null);
@@ -784,7 +780,7 @@ export default function ConsultChat() {
   };
 
   // 답변 담아두는 상자 → 받은 답변 {answer, tables} - 처음엔 없음(null)
-  const [report, setReport] = useState(null); 
+  const [report, setReport] = useState(null);
   // 불러오는 중인지 - 들어오자마자 부르니까 처음부터 true
   const [loading, setLoading] = useState(true);
   // 에러 문구 - 없으면 빈 글자
@@ -822,7 +818,7 @@ export default function ConsultChat() {
       // 3. AI 말풍선 추가
       setMessages((prev) => [...prev, {
         turnNo: res.data.turnNo,
-        role: 'ASSISTANT', 
+        role: 'ASSISTANT',
         content: res.data.answer,
         tables: res.data.tables ?? []
       }]);
@@ -849,12 +845,11 @@ export default function ConsultChat() {
   // 탭이 바뀔 때마다 목록 다시 받기
   useEffect(() => {
     if(!token) return;
-    if(premium !== true) return; // [프리미엄 잠금] 추가: 프리미엄일 때만 불러옴 - 잠금(false) · 확인 중(null)이면 서버가 403으로 막아서 요청 안 보냄
     kaxios(token, setToken).get('/consult/list', {
       params: tab === 'ALL' ? {} : {type: tab},
     }).then((res) => setList(res.data ?? []))
     .catch((err) => console.log('상담 목록 오류', err));
-  }, [token, tab, premium]); // [프리미엄 잠금] premium 추가
+  }, [token, tab]);
 
 
   // 상담 끝내기
@@ -895,7 +890,6 @@ export default function ConsultChat() {
   const detailFor = useRef(null);
   useEffect(() => {
     if(!token) return;
-    if(premium !== true) return; // [프리미엄 잠금] 추가: 프리미엄일 때만 불러옴 - 잠금(false) · 확인 중(null)이면 서버가 403으로 막아서 요청 안 보냄
     if(detailFor.current === consultNum) return; // [내 말풍선 사라짐] 이미 불러온 상담이면 다시 안 부름
     detailFor.current = consultNum;
     kaxios(token, setToken).get(`/consult/detail/${consultNum}`)
@@ -908,7 +902,7 @@ export default function ConsultChat() {
         console.log("상담 상세 오류", err);
         detailFor.current = null; // 실패하면 다음에 다시 불러오게
       });
-  }, [token, consultNum, premium]); // [프리미엄 잠금] premium 추가
+  }, [token, consultNum]);
 
   // 마지막으로 답변 요청 보낸 상담 번호 - 같은 상담으로 두 번 보내는 거 막기 (돈 두 번 방지)
   const called = useRef(null);
@@ -923,7 +917,6 @@ export default function ConsultChat() {
   // 화면 들어오면 답변 불러오기
   useEffect(() => {
     if(!token) return;
-    if(premium !== true) return; // [프리미엄 잠금] 추가: 프리미엄일 때만 불러옴 - 잠금(false) · 확인 중(null)이면 서버가 403으로 막아서 요청 안 보냄
     //   (called 기록보다 먼저 막아야, 프리미엄 확인이 끝난 뒤 다시 실행될 때 답변을 정상으로 부름)
     if(called.current === consultNum) return; // 이미 보냈으면 또 안보냄
     called.current = consultNum;
@@ -938,7 +931,7 @@ export default function ConsultChat() {
       // 답변 만드는데 오래걸림, 이 요청만 3분까지 기다림
       kaxios(token, setToken).post(`/consult/report/${consultNum}`, null, { timeout: 0 })
         .then((res) => { // 받은 {answer, tables} 저장
-          setReport(res.data); 
+          setReport(res.data);
           if(res.data?.title) {
             setList((prev) => prev.map((it) =>
             String(it.consultId) === consultNum ? {...it, title: res.data.title } : it));
@@ -951,7 +944,7 @@ export default function ConsultChat() {
           if(err.response?.status === 409 && !err.response?.data?.message && tries < 36) {
             setTimeout(() => load(tries + 1), 5000);
             return; // 로딩 문구는 그대로 둠
-          }          
+          }
           console.log('상담 답변 오류', err);
           // [입시 크레딧] 크레딧 부족 · 사용 불가면 서버 문구 + 다시 여는 안내 (실패라 차감은 안 됨)
           setErr(err.response?.data?.message
@@ -961,12 +954,12 @@ export default function ConsultChat() {
         });
       };
       load(0);
-    }, [token, consultNum, premium]); // [프리미엄 잠금] premium 추가
+    }, [token, consultNum]);
 
 
   // 요약 글 나누기 - 답변 없으면 null
-  const ans = report ? splitAnswer(report.answer) : null; 
-  
+  const ans = report ? splitAnswer(report.answer) : null;
+
   // 상단 제목 - report에서 온 게 있으면 그거(AI 제목), 없으면 상세의 제목
   const title = report?.title || detail?.title || '';
 
@@ -982,7 +975,7 @@ export default function ConsultChat() {
     : detail.type === 'SUSI' && detail.naesinAvg != null
       ? `내신 ${Number(detail.naesinAvg).toFixed(2)}등급`
       : '';
-  
+
   // 목표 줄
   const target = detail?.target ?? {};
   // 없이 상담이면 학교 안 보임
@@ -1002,19 +995,15 @@ export default function ConsultChat() {
     ...goalUniv.map((u) => [u.univ, u.major].filter(Boolean).join(' ')),
   ];
 
-  // [프리미엄 잠금] 추가: 멤버십 확인이 끝나기 전에는 아무것도 안 그림 (잠금 화면이 깜빡이지 않게)
   //   ※ 모든 훅(useState·useEffect 등) 뒤에 있어야 해서 여기(return 바로 위)에 둠
-  if (premium === null) return null;
 
-  // [프리미엄 잠금] 수정: locked={!IS_PREMIUM} → locked={!premium} (프리미엄이 아니면 잠금 카드가 뜸)
   return (
-    // [프리미엄 잠금] 추가: 잠금 카드 색을 족보처럼 맞추려고 바깥을 화면 틀(cm-root cs-area cm-screen)로 감쌈
     //   잠금 카드는 감싼 틀의 포인트 색(--cm-pt)을 따라감 → 족보와 같은 코랄색 + 같은 카드 모양
     //   (감싸지 않으면 틀 바깥이라 앱 기본 주황색에 카드 글씨 크기 · 체크 표시 색이 달라짐)
     <div className="cm-root cs-area cm-screen">
     {/* [목표 별] 추가: 안쪽 모든 판정 표의 별 버튼이 목표 목록 · 누르는 함수를 여기서 받음 */}
     <GoalStarCtx.Provider value={goals ? { goals, busy: goalBusy, toggle: toggleGoal } : null}>
-    <PremiumLock locked={!premium} title="입시 컨설팅">
+    <>
         <div className="cm-root cs-area cm-screen">
           <div className="cm-container cm-mid cm-main">
             <div className="cm-page-head">
@@ -1039,7 +1028,7 @@ export default function ConsultChat() {
                 {/* 새 상담 */}
                 <a className="cm-btn cm-dark cm-block"
                   onClick={() => navigate('/consult/setup')}>+ 새 상담</a>
-                
+
                 {/* 탭 - 누르면 tab 바뀌고 useEffect가 목록 다시 받음 */}
                 <div className="cm-seg" role="tablist">
                   {[['ALL', '전체'], ['SUSI', '수시'], ['JEONGSI', '정시']]
@@ -1176,14 +1165,14 @@ export default function ConsultChat() {
 
                           {/* 마무리 인사 - 표를 다 본 다음에 */}
                           {ans.last && <p>{boldText(ans.last)}</p>}
-                      
+
                         </>
                       )}
                     </div>
                   </div>
 
                     {/* 이어지는 대화 - 전부, 대화 영역 안에서 스크롤 */}
-                    {messages.map((m, i) => <ChatMsg key={i} m={m} onReport={() => setModal('ReportModal')} />)}       
+                    {messages.map((m, i) => <ChatMsg key={i} m={m} onReport={() => setModal('ReportModal')} />)}
                     {/* 답 기다리는 동안 */}
                     {sending && (
                       <div className="cs-ai-row">
@@ -1192,14 +1181,14 @@ export default function ConsultChat() {
                           {/* [상담 로딩] 수정: "답변을 쓰는 중이에요..." → 점 3개 애니메이션 + 단계별 문구 + 지난 시간 */}
                           <Thinking title="답변을 쓰고 있어요" steps={SEND_STEPS} estSec={30} />
                         </div>
-                      </div>                      
+                      </div>
                     )}
                 </div>
 
                 <div className="cs-chat-input">
                   {ended ? (
                     // 끝난 상담
-                    <p className="cm-small cm-muted">끝난 상담이에요 · 더 물어보려면 왼쪽 [+ 새 상담]으로 시작해 주세요</p>                    
+                    <p className="cm-small cm-muted">끝난 상담이에요 · 더 물어보려면 왼쪽 [+ 새 상담]으로 시작해 주세요</p>
                   ) : (
                     <>
                       {/* 추천 질문 누르면 바로 보내기 */}
@@ -1246,7 +1235,7 @@ export default function ConsultChat() {
                         <button className="cm-btn cm-sm cm-primary" type="button"
                         disabled={sending || loading}
                         onClick={() => setModal('EndPlanModal')}>상담 끝내기</button>
-                      </div>                    
+                      </div>
                     </>
                   )}
                 </div>
@@ -1281,7 +1270,7 @@ export default function ConsultChat() {
             estSec={40}
           />
         )}
-    </PremiumLock>
+    </>
     </GoalStarCtx.Provider>
     {/* [프리미엄 잠금] 추가: 아래 </div> = 위 화면 틀 닫기 */}
     </div>

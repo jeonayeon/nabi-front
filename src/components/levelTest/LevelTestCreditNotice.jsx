@@ -73,7 +73,7 @@ export default function LevelTestCreditNotice({
         setMembership(membershipData);
         onReady?.(!policyData.analysisInProgress && !policyData.analysisCompleted
           && (policyData.requiredCredits === 0 ||
-              membershipData?.remainingCredits >= policyData.requiredCredits));
+              Number.isFinite(membershipData?.remainingCredits)));
 
       } catch (err) {
 

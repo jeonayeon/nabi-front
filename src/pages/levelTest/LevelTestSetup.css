@@ -188,7 +188,16 @@
 .lts-summary .lts-start { width: 100%; min-height: 50px; font-size: 16px; }
 .lts-start:disabled { opacity: .55; cursor: not-allowed; }
 .lts-summary > small { display: block; text-align: center; margin-top: 10px; }
-.lt-setup .lts-back { margin-top: 18px; background: none; border: 0; cursor: pointer; }
+.lt-setup .lt-back { margin-top: 18px; }
+.lts-scope:has(select:disabled) { color: #898882; }
+.lts-scope:has(select:disabled) b::before { background: #ceccc7; }
+.lts-scope .cm-input:disabled {
+  background: #f4f4f2;
+  border-color: #e7e6e3;
+  color: #82817d;
+  opacity: 1;
+  cursor: not-allowed;
+}
 
 @media (max-width: 1150px) {
   .lt-setup { --lts-top: 128px; }

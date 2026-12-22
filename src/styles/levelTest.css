@@ -97,3 +97,62 @@
     margin-top: 12px;
     margin-bottom: 12px;
 }
+/* 레벨테스트 본문 버튼과 이동 링크 */
+.cm-app[data-mod="leveltest"] #cm-view :is(.cm-btn, .cm-helpbtn, .lt-nav-link) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 11px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color .16s, border-color .16s, color .16s;
+}
+.cm-app[data-mod="leveltest"] #cm-view .cm-btn.cm-primary {
+  background: #dc7057;
+  border-color: #dc7057;
+  color: white;
+  font-weight: 700;
+}
+.cm-app[data-mod="leveltest"] #cm-view .cm-btn.cm-primary:not(:disabled):hover {
+  background: #bf5c46;
+  border-color: #bf5c46;
+}
+.cm-app[data-mod="leveltest"] #cm-view :is(.cm-btn-outline, .cm-helpbtn) {
+  background: #fffdfa;
+  border: 1px solid #e5ddd5;
+  color: #5e524b;
+  font-weight: 600;
+}
+.cm-app[data-mod="leveltest"] #cm-view .lt-nav-link {
+  background: transparent;
+  border: 0;
+  color: #aa513c;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+.cm-app[data-mod="leveltest"] #cm-view :is(.cm-btn-outline, .cm-helpbtn, .lt-nav-link):not(:disabled):hover {
+  color: #a44a36;
+  background: #fdf0ea;
+  border-color: #edc7b9;
+}
+.cm-app[data-mod="leveltest"] #cm-view :is(.cm-btn, .lt-nav-link):disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+.cm-app[data-mod="leveltest"] #cm-view :is(button, a):focus-visible {
+  outline: 2px solid #b6523d;
+  outline-offset: 2px;
+}
+.lt-back::before, .lt-next::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(-45deg);
+  margin-right: 2px;
+}
+.lt-back::before { transform: rotate(135deg); margin: 0 0 0 2px; }

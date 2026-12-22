@@ -5,9 +5,7 @@ import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 
 
-import PremiumLock from '../../components/common/PremiumLock';
 import AiWaiting from '../../components/common/AiWaiting'; // [통계 로딩] 추가: 짧은 한 줄 로딩 (족보 경향과 같은 모양)
-import usePremium from '../../components/consult/usePremium'; // [프리미엄 잠금] 추가: 서버(/premium/check)에서 멤버십 확인
 
 /**
  * 비슷한 성적대 통계
@@ -78,13 +76,11 @@ function GuideModal({ onClose }) {
   );
 }
 
-// [프리미엄 잠금] 수정: 더미 `const IS_PREMIUM = true;` 삭제 → 컴포넌트 안에서 usePremium() 으로 서버 값을 받아 씀
 
 export default function ConsultStats() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
 
   const [token, setToken] = useAtom(tokenAtom);
-  const premium = usePremium(); // [프리미엄 잠금] 추가: null(확인 중) | true(프리미엄) | false(잠금)
 
   // 비교 기준 - 처음엔 목표 값으로
   const [period, setPeriod] = useState("SUSI");
@@ -105,7 +101,6 @@ export default function ConsultStats() {
   // 1. 처음 한 번 - 목표 기준 + 내 성적 받기
   useEffect(() => {
     if(!token) return;
-    if(premium !== true) return; // [프리미엄 잠금] 추가: 프리미엄일 때만 불러옴 - 잠금(false) · 확인 중(null)이면 서버가 403으로 막아서 요청 안 보냄
     //   (여기서 ready가 안 켜지니 아래 통계 요청도 같이 안 나감)
     const api = kaxios(token, setToken);
     Promise.all([
@@ -126,7 +121,7 @@ export default function ConsultStats() {
       console.log('통계 기준 불러오기 오류', err);
       setStatsLoading(false); // [통계 로딩] 추가: 기준을 못 받으면 로딩 끄기
     });
-  }, [token, premium]); // [프리미엄 잠금] premium 추가
+  }, [token]);
 
   // 2. 기준 바뀌면 통계 다시 받기
   useEffect(() => {
@@ -201,7 +196,7 @@ export default function ConsultStats() {
     setKw(null);
     setKwErr('');
     setKwLoading(false);
-    if(!selKey || premium !== true) { setDetail(null); return; } // 프리미엄일 때만 (잠금이면 서버가 403)
+    if(!selKey) { setDetail(null); return; } // 프리미엄일 때만 (잠금이면 서버가 403)
     const [univName, majorName, admType] = selKey.split('|');
     let alive = true;
     setDetailLoading(true);
@@ -215,7 +210,7 @@ export default function ConsultStats() {
       .catch((err) => { if(alive) { console.log('학과 비교 오류', err); setDetail(null); } })
       .finally(() => { if(alive) setDetailLoading(false); });
     return () => { alive = false; };
-  }, [selKey, period, premium]);
+  }, [selKey, period]);
 
   // [통계 상세] 추가: 오른쪽 칸 탭 (학기별 그래프 · 선택과목 · 학생부) - 정시는 선택과목만
   const [viewTab, setViewTab] = useState('SUBJECT');
@@ -245,12 +240,11 @@ export default function ConsultStats() {
   // 학과 바뀌면 학기별 그래프 데이터 받기 (정시는 안 그림)
   useEffect(() => {
     if(!selKey || period === 'JEONGSI') { setTrend(null); return; }
-    if(premium !== true) return; // [프리미엄 잠금] 프리미엄일 때만 불러옴
     const [univName, majorName, admType] = selKey.split('|');
     kaxios(token, setToken).get('/consult/stats/trend', { params: { univName, majorName, admType } })
       .then((res) => setTrend(res.data))
       .catch((err) => { console.log('학기별 내신 오류', err); setTrend(null); });
-  }, [selKey, period, premium]);
+  }, [selKey, period]);
 
 
   // [통계 상세] 수정: 과목군 등급 막대는 화면에서 뺌 (값은 AI 해석에만 씀)
@@ -313,17 +307,13 @@ export default function ConsultStats() {
   }
 
 
-  // [프리미엄 잠금] 추가: 멤버십 확인이 끝나기 전에는 아무것도 안 그림 (잠금 화면이 깜빡이지 않게)
   //   ※ 모든 훅(useState·useEffect 등) 뒤에 있어야 해서 여기(return 바로 위)에 둠
-  if (premium === null) return null;
 
-  // [프리미엄 잠금] 수정: locked={!IS_PREMIUM} → locked={!premium} (프리미엄이 아니면 잠금 카드가 뜸)
   return (
-    // [프리미엄 잠금] 추가: 잠금 카드 색을 족보처럼 맞추려고 바깥을 화면 틀(cm-root cs-area cm-screen)로 감쌈
     //   잠금 카드는 감싼 틀의 포인트 색(--cm-pt)을 따라감 → 족보와 같은 코랄색 + 같은 카드 모양
     //   (감싸지 않으면 틀 바깥이라 앱 기본 주황색에 카드 글씨 크기 · 체크 표시 색이 달라짐)
     <div className="cm-root cs-area cm-screen">
-    <PremiumLock locked={!premium} title="입시 컨설팅">
+    <>
         <div className="cm-root cs-area cm-screen">
           <div className="cm-container cm-mid cm-main">
             <div className="cm-page-head">
@@ -365,7 +355,7 @@ export default function ConsultStats() {
                       <select className="cm-input" value={period}
                         onChange={(e) => setPeriod(e.target.value)}>
                         {PERIOD_LIST.map((p) =>
-                          <option key={p.value} value={p.value}>{p.label}</option>)}  
+                          <option key={p.value} value={p.value}>{p.label}</option>)}
                       </select>
                   </div>
 
@@ -377,9 +367,9 @@ export default function ConsultStats() {
                         onChange={(e) => setAdmType(e.target.value)}>
                         <option value="">{period === 'JEONGSI' ? '수능 (정시)' : '전체'}</option>
                         {period !== 'JEONGSI' && ADM_TYPE_LIST.map((a) =>
-                          <option key={a} value={a}>{a}</option>)}  
+                          <option key={a} value={a}>{a}</option>)}
                       </select>
-                  </div>                                    
+                  </div>
 
                   <div className='cm-field'>
                     <label>계열</label>
@@ -387,9 +377,9 @@ export default function ConsultStats() {
                         onChange={(e) => setTrack(e.target.value)}>
                           <option value="">전체</option>
                         {TRACK_LIST.map((t) =>
-                          <option key={t} value={t}>{t}</option>)}  
+                          <option key={t} value={t}>{t}</option>)}
                       </select>
-                  </div>   
+                  </div>
                 </div>
 
                 <p className="cm-tiny cm-muted" style={{ marginTop: "8px" }}>
@@ -567,7 +557,7 @@ export default function ConsultStats() {
                                 <div className="cm-empty-box">
                                   아직 표본이 적어요 · 이 학과 합격자가 {trend.total}명이라 {trend.minSample}명 이상 모이면 보여 드려요
                                 </div>
-                              )}      
+                              )}
 
                               {trend?.enough && (
                                 <>
@@ -690,7 +680,7 @@ export default function ConsultStats() {
           </div>
         </div>
         {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
-    </PremiumLock>
+    </>
     {/* [프리미엄 잠금] 추가: 아래 </div> = 위 화면 틀 닫기 */}
     </div>
   );

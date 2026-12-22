@@ -234,6 +234,48 @@ function CalendarIcon({ size = 22 }) {
 }
 
 
+// 정시 시험은 정렬된 과목 일정을 같은 날짜끼리 묶어 표시해요.
+function RegularExamSubjects({ subjects, exam }) {
+  const groups = new Map();
+  for (const subject of subjects) {
+    if (!groups.has(subject.date)) groups.set(subject.date, []);
+    groups.get(subject.date).push(subject);
+  }
+
+  return (
+    <div className="esc-subject-list esc-regular-list">
+      {!subjects.some(subject => subject.date) && (
+        <div className="esc-exam-date">
+          {formatDateRange(exam.startDate, exam.endDate)}
+        </div>
+      )}
+      {Array.from(groups, ([date, items]) => (
+        <div className="esc-regular-day" key={date ?? 'unregistered'}>
+          <div className="esc-exam-date">
+            {date ? formatDate(date) : '과목별 날짜 미등록'}
+          </div>
+          <div className="esc-regular-subjects">
+            <span>응시 과목</span>
+            {items.map(subject => (
+              <span
+                key={subject.examSubjectId}
+                className="esc-regular-chip"
+                data-subject={subject.subjectCode}
+                data-name={subject.subjectName}
+              >
+                {subject.subjectName || '과목 미등록'}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+      {!subjects.length && (
+        <span className="esc-no-subject">등록된 시험 과목이 없어요.</span>
+      )}
+    </div>
+  );
+}
+
 // ========================================
 // 8. 시험 일정 컴포넌트
 // ========================================
@@ -491,56 +533,61 @@ export default function ExamScheduleCard({ planTab }) {
           </div>
 
 
-          {/* 시험 기간 */}
+          {isSchool ? (
+            <>
+              {/* 시험 기간 */}
 
-          <div className="esc-exam-date">
+              <div className="esc-exam-date">
 
-            {formatDateRange(
-              exam.startDate,
-              exam.endDate
-            )}
+                {formatDateRange(
+                  exam.startDate,
+                  exam.endDate
+                )}
 
-          </div>
+              </div>
 
 
-          {/* 시험 과목 */}
+              {/* 시험 과목 */}
 
-          <div className="esc-subject-list">
+              <div className="esc-subject-list">
 
-            {subjects.length > 0 ? (
+                {subjects.length > 0 ? (
 
-              subjects.map(subject => {
-                const { date, startTime, endTime } = subject;
-                const state = !date ? '미등록' : date === today
-                  ? '오늘' : date < today ? '종료' : '예정';
-                const time = [startTime, endTime]
-                  .filter(Boolean).map(value => value.slice(0, 5)).join(' – ');
+                  subjects.map(subject => {
+                    const { date, startTime, endTime } = subject;
+                    const state = !date ? '미등록' : date === today
+                      ? '오늘' : date < today ? '종료' : '예정';
+                    const time = [startTime, endTime]
+                      .filter(Boolean).map(value => value.slice(0, 5)).join(' – ');
 
-                return (
-                  <div
-                    key={subject.examSubjectId}
-                    className={date === today ? 'esc-subject is-today' : 'esc-subject'}
-                  >
-                    <div>
-                      <b>{subject.subjectName || '과목 미등록'}</b>
-                      <div>{date ? formatDate(date) : '날짜 미등록'}</div>
-                      {date && time && <div>{time}</div>}
-                    </div>
-                    {date && <b>{state}</b>}
-                  </div>
-                );
-              })
+                    return (
+                      <div
+                        key={subject.examSubjectId}
+                        className={date === today ? 'esc-subject is-today' : 'esc-subject'}
+                      >
+                        <div>
+                          <b>{subject.subjectName || '과목 미등록'}</b>
+                          <div>{date ? formatDate(date) : '날짜 미등록'}</div>
+                          {date && time && <div>{time}</div>}
+                        </div>
+                        {date && <b>{state}</b>}
+                      </div>
+                    );
+                  })
 
-            ) : (
+                ) : (
 
-              <span className="esc-no-subject">
-                등록된 시험 과목이 없어요.
-              </span>
+                  <span className="esc-no-subject">
+                    등록된 시험 과목이 없어요.
+                  </span>
 
-            )}
+                )}
 
-          </div>
-
+              </div>
+            </>
+          ) : (
+            <RegularExamSubjects subjects={subjects} exam={exam} />
+          )}
 
           {/* 시험 상태별 안내 */}
 

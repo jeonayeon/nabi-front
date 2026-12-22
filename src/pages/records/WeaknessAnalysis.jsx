@@ -18,7 +18,7 @@ const TAB_LIST = [
   { on: false, to: "/records/history", tab: "풀이 내역" },
   { on: false, to: "/records/wrong-notes", tab: "오답노트" },
   { on: true, to: "/records/weakness", tab: "약점 분석" },
-  { on: false, to: "/records/grades", tab: "성적 분석" },
+  { on: false, to: "/level-test", tab: "레벨테스트" },
 ];
 // ========================================
 // 과목 목록

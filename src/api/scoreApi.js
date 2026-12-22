@@ -9,7 +9,7 @@ let cache;
 store.sub(tokenAtom, () => { cache = null; });
 store.sub(scoreRevisionAtom, () => { cache = null; });
 
-export function getScoreData(token) {
+export function getScoreResults(token) {
   if (!token || token !== store.get(tokenAtom)) {
     return Promise.reject(new Error('로그인 정보가 변경되었습니다.'));
   }
@@ -18,13 +18,13 @@ export function getScoreData(token) {
   const api = kaxios(token, nextToken => {
     if (store.get(tokenAtom) === token) store.set(tokenAtom, nextToken);
   });
-  const request = Promise.all([
+  const request = Promise.allSettled([
     api.get('/mypage/score/naesin/avg'),
     api.get('/mypage/score/mock/list'),
   ]).then(([school, mock]) => {
     if (cache?.request !== request) throw new Error('성적 정보가 변경되었습니다.');
-    cache.expires = Date.now() + 60000;
-    return { school: school.data, mocks: mock.data ?? [] };
+    cache.expires = school.status === 'fulfilled' && mock.status === 'fulfilled' ? Date.now() + 60000 : 0;
+    return { school, mock };
   }).catch(error => {
     if (cache?.request === request) cache = null;
     throw error;
@@ -32,6 +32,14 @@ export function getScoreData(token) {
 
   cache = { token, request, expires: Infinity };
   return request;
+}
+
+// 기존 성적 관리와 입시 상담에서는 전체 조회 실패 처리를 유지한다.
+export async function getScoreData(token) {
+  const { school, mock } = await getScoreResults(token);
+  if (school.status === 'rejected') throw school.reason;
+  if (mock.status === 'rejected') throw mock.reason;
+  return { school: school.value.data, mocks: mock.value.data ?? [] };
 }
 
 // 오늘의 학습과 동일하게 미래 시험과 수능은 제외하고 같은 날이면 큰 ID를 선택해요.

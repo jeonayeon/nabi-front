@@ -337,3 +337,165 @@
     }
 }
 
+/* 이용 기간 선택과 변경 예약 */
+.mb-period-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 20px 0 14px;
+}
+
+.mb-period-option {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 18px;
+    border: 1px solid var(--cm-line-d);
+    border-radius: 16px;
+    background: var(--cm-white);
+    color: var(--cm-ink);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+.mb-period-option:enabled:hover,
+.mb-period-option[aria-pressed="true"] {
+    border-color: var(--cm-pt);
+    background: var(--cm-pt-l);
+}
+
+.mb-period-option[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1px var(--cm-pt);
+}
+
+.mb-period-heading, .mb-period-deal {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.mb-period-heading { width: 100%; }
+.mb-period-heading small, .mb-period-deal b {
+    border-radius: 20px;
+    padding: 3px 7px;
+    font-size: 11px;
+    background: var(--cm-pt-l);
+    color: var(--cm-pt-d);
+}
+
+.mb-period-mark {
+    margin-left: auto;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1px solid var(--cm-line-d);
+    text-align: center;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+[aria-pressed="true"] .mb-period-mark, .mb-period-deal b {
+    color: white;
+    background: var(--cm-pt-d);
+    border-color: var(--cm-pt-d);
+}
+
+.mb-period-deal, .mb-period-month, .mb-period-pending {
+    font-size: 13px;
+    color: var(--cm-muted);
+}
+
+.mb-period-deal { min-height: 24px; margin-top: 6px; }
+.mb-period-total { font-size: 22px; margin-top: auto; }
+.mb-period-option:disabled { cursor: default; }
+.mb-period-option:has(.mb-period-pending) {
+    background: var(--cm-soft);
+    border-style: dashed;
+    color: var(--cm-muted);
+}
+.mb-period-pending { margin: auto 0; }
+
+.cm-modal.mb-period-modal { max-width: 720px; }
+.mb-period-modal .mb-period-cards { margin-top: 0; }
+.mb-period-modal .mb-period-option { padding: 14px; }
+
+.mb-period-modal .cm-modal-foot {
+    flex-wrap: wrap;
+}
+
+.mb-live-grid .mb-cmp-head {
+    height: 272px;
+}
+
+@media (max-width: 768px) {
+    .mb-live-grid {
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 26px;
+    }
+
+    .mb-live-grid .mb-cmp-feat {
+        display: none;
+    }
+
+    .mb-live-grid .mb-cmp-head {
+        height: auto;
+    }
+
+    .mb-live-grid .mb-cmp-cell {
+        height: auto;
+        padding-block: 10px;
+        text-align: right;
+        word-break: keep-all;
+    }
+
+    .mb-live-grid .mb-cmp-cell::before {
+        content: attr(data-label);
+        margin-right: auto;
+        text-align: left;
+        font-weight: 600;
+        color: var(--cm-ink);
+    }
+
+    .mb-period-cards {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .mb-period-cards .mb-period-option {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        padding: 12px;
+        gap: 5px;
+    }
+
+    .mb-period-heading { grid-column: 1 / -1; }
+    .mb-period-total { font-size: 18px; }
+    .mb-period-deal { margin-top: 0; }
+    .mb-period-month { grid-column: 1 / -1; }
+}
+
+.nb-checkout-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+    align-items: start;
+    gap: 20px;
+}
+.nb-card-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--cm-line);
+    border-radius: 12px;
+}
+.nb-checkout input { accent-color: var(--cm-pt-d); }
+.nb-checkout svg, .nb-checkout aside strong { color: var(--cm-pt-d); }
+.nb-checkout .cm-between { flex-wrap: wrap; }
+@media (max-width: 768px) {
+    .nb-checkout-grid { grid-template-columns: minmax(0, 1fr); }
+}

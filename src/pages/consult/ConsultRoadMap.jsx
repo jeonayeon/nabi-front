@@ -4,9 +4,7 @@ import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 
-import PremiumLock from '../../components/common/PremiumLock';
 import AiWaiting from '../../components/common/AiWaiting'; // [로드맵 로딩] 추가: AI 기다리는 동안 보여 주는 공통 로딩창
-import usePremium from '../../components/consult/usePremium'; // [프리미엄 잠금] 추가: 서버(/premium/check)에서 멤버십 확인
 import useConsultCredit from '../../components/consult/useConsultCredit'; // [입시 크레딧] 추가: 크레딧 금액 · 남은 크레딧
 import ConsultCreditNotice from '../../components/consult/ConsultCreditNotice'; // [입시 크레딧] 추가: 크레딧 안내 카드 (레벨테스트와 같은 모양)
 /**
@@ -63,7 +61,6 @@ const CARD_COLOR = ['#5B7BD5', '#4E9CBD', '#3FA585', '#D6A548', '#D9806E'];
 const VERDICT_CLASS = { '안정': 'cm-v-safe', '적정': 'cm-v-fit', '상향': 'cm-v-up', '소신': 'cm-v-up' };
 const verdictText = (v) => (v === '소신' ? '상향' : v);
 
-// [프리미엄 잠금] 수정: 더미 `const IS_PREMIUM = true;` 삭제 → 컴포넌트 안에서 usePremium() 으로 서버 값을 받아 씀
 
 
 /* ---------- 글자 만드는 함수 ---------- */
@@ -209,7 +206,7 @@ function PopupModal2({ typeName, picks, selected, onToggle, onMake, making, err,
           <button aria-label="닫기" className="cm-modal-x" type="button"
             onClick={onClose} disabled={making}>✕</button>
         </div>
-        
+
         <div className="cm-modal-body">
           <div className="cm-stack cm-s8">
             {picks.length === 0 && (
@@ -261,8 +258,7 @@ export default function ConsultRoadMap() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
   const [openSem, setOpenSem] = useState(null); // [로드맵 접기] 할 일을 펼친 학기 카드 (하나만)
   const [token, setToken] = useAtom(tokenAtom);
-  const premium = usePremium(); // [프리미엄 잠금] 추가: null(확인 중) | true(프리미엄) | false(잠금)
-  const { credit, reload: reloadCredit } = useConsultCredit(premium); // [입시 크레딧] 추가: 로드맵 금액, 남은 크레딧
+  const { credit, reload: reloadCredit } = useConsultCredit(Boolean(token)); // [입시 크레딧] 추가: 로드맵 금액, 남은 크레딧
   const [params] = useSearchParams();
 
   // 수시 / 정시 - 주소 ?type=jeongsi 면 정시
@@ -354,13 +350,12 @@ export default function ConsultRoadMap() {
   // 수시 · 정시 탭이 바뀌거나 처음 들어오면 → 지금 버전 + 버전 목록
   useEffect(() => {
     if(!token) return;
-    if(premium !== true) return; // [프리미엄 잠금] 추가: 프리미엄일 때만 불러옴 - 잠금(false) · 확인 중(null)이면 서버가 403으로 막아서 요청 안 보냄
     setLoading(true);  // 다른 탭 화면이 잠깐 보이지 않게 비우고 시작
     setData(null);
     setVersions([]);
     loadRoadmap();
     loadVersions();
-  }, [token, TYPE, premium]); // [프리미엄 잠금] premium 추가
+  }, [token, TYPE]);
 
 
   /* ======================= 화면에 쓸 값 계산 ======================= */
@@ -635,17 +630,13 @@ export default function ConsultRoadMap() {
   }));
 
 
-  // [프리미엄 잠금] 추가: 멤버십 확인이 끝나기 전에는 아무것도 안 그림 (잠금 화면이 깜빡이지 않게)
   //   ※ 모든 훅(useState·useEffect 등) 뒤에 있어야 해서 여기(return 바로 위)에 둠
-  if (premium === null) return null;
 
-  // [프리미엄 잠금] 수정: locked={!IS_PREMIUM} → locked={!premium} (프리미엄이 아니면 잠금 카드가 뜸)
   return (
-    // [프리미엄 잠금] 추가: 잠금 카드 색을 족보처럼 맞추려고 바깥을 화면 틀(cm-root cs-area cm-screen)로 감쌈
     //   잠금 카드는 감싼 틀의 포인트 색(--cm-pt)을 따라감 → 족보와 같은 코랄색 + 같은 카드 모양
     //   (감싸지 않으면 틀 바깥이라 앱 기본 주황색에 카드 글씨 크기 · 체크 표시 색이 달라짐)
     <div className="cm-root cs-area cm-screen">
-    <PremiumLock locked={!premium} title="입시 컨설팅">
+    <>
         <div className="cm-root cs-area cm-screen">
           <div className="cm-container cm-mid cm-main">
             <div className="cm-page-head">
@@ -665,7 +656,7 @@ export default function ConsultRoadMap() {
                       {' '}이용 방법
                     </button>
                   </div>
-                  
+
                   <p className="cm-ph-desc">
                     {roadmap
                       // [로드맵 상담 하나] 수정: "고른 상담 N개로" → 상담 하나로 만든다는 안내
@@ -964,9 +955,9 @@ export default function ConsultRoadMap() {
                           <span className={`cm-verdict ${VERDICT_CLASS[t.verdict] ?? ''}`}>{verdictText(t.verdict)}</span>
                         </button>
                       ))}
-                    </div>            
+                    </div>
 
-                    {/* 기준 학교로 지금 → 목표 */}  
+                    {/* 기준 학교로 지금 → 목표 */}
                     {baseT && (
                       <div style={{ borderTop: "1.5px dashed var(--cm-line)", paddingTop: "8px" }}>
                         <span className="cm-tiny cm-muted">{baseT.univ} {baseT.major} 기준 · 지금 → 목표</span>
@@ -1020,7 +1011,7 @@ export default function ConsultRoadMap() {
                       </div>
                     )}
                   </section>
-                
+
                   {/* ---------- 오른쪽: 성적 그래프 ---------- */}
                   <section className="cm-card cm-strong cs-chart">
                     <div className="cm-card-head">
@@ -1151,7 +1142,7 @@ export default function ConsultRoadMap() {
             estSec={40}
           />
         )}
-    </PremiumLock>
+    </>
     {/* [프리미엄 잠금] 추가: 아래 </div> = 위 화면 틀 닫기 */}
     </div>
   );

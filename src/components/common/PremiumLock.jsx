@@ -43,7 +43,14 @@ function LockIcon() {
   );
 }
 
-export default function PremiumLock({ locked, title = '이 기능', children }) {
+export default function PremiumLock({
+  locked,
+  title = '이 기능',
+  heading = `${title}은 프리미엄에서 쓸 수 있어요`,
+  description = '프리미엄으로 바꾸면 바로 열려요',
+  benefits = BENEFITS,
+  children,
+}) {
   if (!locked) return children;
   return (
     <div className="cm-lock">
@@ -55,10 +62,10 @@ export default function PremiumLock({ locked, title = '이 기능', children }) 
           <LockIcon />
         </span>
         <span className="cm-badge cm-b-hl">프리미엄 전용</span>
-        <h2>{title}은 프리미엄에서 쓸 수 있어요</h2>
-        <p className="cm-small cm-muted">프리미엄으로 바꾸면 바로 열려요</p>
+        <h2>{heading}</h2>
+        <p className="cm-small cm-muted">{description}</p>
         <ul className="cm-lock-list">
-          {BENEFITS.map((b) => (
+          {benefits.map((b) => (
             <li key={b}>{b}</li>
           ))}
         </ul>

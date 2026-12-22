@@ -816,14 +816,14 @@ export default function LevelTestResult() {
 
                 </div>
 
-                <span
-                    className="cm-small-link"
+                <button type="button"
+                    className="lt-nav-link lt-next"
                     onClick={() =>
                         navigate(`/level-test/compare?sessionId=${sessionId}`)
                     }
                 >
-                    이전 결과와 비교 →
-                </span>
+                    이전 결과와 비교
+                </button>
 
             </div>
 

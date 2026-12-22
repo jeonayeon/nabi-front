@@ -721,14 +721,14 @@ export default function LevelTestCompare() {
 
             {/* 페이지 경로 */}
 
-            <div
-                className="cm-back-link"
+            <button type="button"
+                className="lt-nav-link lt-back"
                 onClick={() =>
                     navigate('/level-test/history')
                 }
             >
-                ← 이전 내역
-            </div>
+                이전 내역
+            </button>
 
 
             {/* 페이지 헤더 */}

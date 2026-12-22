@@ -41,10 +41,10 @@ function BuyModal({ item, myPoint, onBought, onClose }) {
   const [buying, setBuying] = useState(false); // 구매 중 - 두 번 누르기 막기
   const [err, setErr] = useState('');          // 서버가 보낸 실패 이유
 
-  const lack = myPoint < item.price
+  const lack = Number.isFinite(myPoint) && myPoint < item.price
 
   const buy = () => {
-    if(buying || lack) return;
+    if(buying || lack || !Number.isFinite(myPoint)) return;
     setBuying(true);
     setErr('');
 
@@ -84,7 +84,7 @@ function BuyModal({ item, myPoint, onBought, onClose }) {
             </div>
             <div className="cm-kv-box">
               <span className="cm-muted">내 포인트</span>
-              <b>{myPoint}P</b>
+              <b>{Number.isFinite(myPoint) ? myPoint.toLocaleString('ko-KR') + 'P' : '잔액 확인 필요'}</b>
             </div>
 
             {/* 포인트 부족 / 서버 실패 이유 */}
@@ -95,7 +95,7 @@ function BuyModal({ item, myPoint, onBought, onClose }) {
         <div className="cm-modal-foot">
           <button className="cm-btn" type="button" onClick={onClose}>취소</button>
           <button className="cm-btn cm-dark" type="button"
-            disabled={buying || lack}
+            disabled={buying || lack || !Number.isFinite(myPoint)}
             onClick={buy}>{buying ? '구매 중...' : `${item.price}P로 구매`}</button>
         </div>
       </section>
@@ -104,11 +104,9 @@ function BuyModal({ item, myPoint, onBought, onClose }) {
   );
 }
 
-export default function JokboList() {
+export default function JokboList({ myPoint, setMyPoint, pointVersion }) {
   // 구매 팝업을 연 족보 (null이면 닫힘)
   const [buyItem, setBuyItem] = useState(null);
-  // 내 포인트 - 목록 받을 때 같이 옴
-  const [myPoint, setMyPoint] = useState(0);
   // 구매 완료 안내
   const [toast, setToast] = useState('');
 
@@ -173,6 +171,8 @@ export default function JokboList() {
   useEffect(() => {
     if(!token) return;
 
+    const request = ++pointVersion.current;
+    let active = true;
     kaxios(token, setToken).get('/jokbo/list', {
       params: {
         page,
@@ -187,10 +187,14 @@ export default function JokboList() {
         exam: exams.length ? exams.join(',') : undefined,        
        }
     }).then((res) => {
+      if (!active) return;
       setList(res.data.list ?? []);
       setPageInfo(res.data.pageInfo ?? null);
-      setMyPoint(res.data.myPoint ?? 0);
-    }).catch((err) => console.log('족보 목록 불러오기 오류', err));
+      if (request === pointVersion.current) setMyPoint(res.data.myPoint ?? 0);
+    }).catch(() => {
+      if (active && request === pointVersion.current) setMyPoint(undefined);
+    });
+    return () => { active = false; };
   },[token, page, mySchool, schoolName, year, subjects, grades, exams]);
 
   useEffect(() => {

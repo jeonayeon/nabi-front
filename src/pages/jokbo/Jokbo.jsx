@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { useAtom } from 'jotai/react';
-import { tokenAtom } from '../../atoms';
+import { tokenAtom, fcmMessageAtom } from '../../atoms';
 import { kaxios } from '../../config';
 import JokboList from './JokboList';
 import JokboOwned from './JokboOwned';
@@ -826,18 +826,38 @@ export default function Jokbo() {
   const [modal, setModal] = useState(null);
 
   const [reload, setReload] = useState(0); // 올리기 끝나면 +1 → 내가 올린 자료 다시 받기
-
-  // [족보 포인트] 추가: 탭 줄 오른쪽에 내 포인트 (족보 열람 · 업로드 보상에만 쓰는 포인트라 여기서 바로 보이게)
-  //   헤더와 같은 /header/point 사용 · 탭을 바꾸거나 시험지를 올린 뒤 다시 받음 (열람으로 포인트가 줄어든 것 반영)
   const [token, setToken] = useAtom(tokenAtom);
-  const navigate = useNavigate();
-  const [point, setPoint] = useState(null);
-  useEffect(() => {
-    if(!token) return;
+  const [notification] = useAtom(fcmMessageAtom);
+  const [balance, setBalance] = useState(null);
+  const pointVersion = useRef(0);
+  const point = balance?.token === token ? balance.value : null;
+  const setPoint = useCallback(value => {
+    pointVersion.current++;
+    setBalance({ token, value });
+  }, [token]);
+
+  const refreshPoint = useCallback(() => {
+    if (!token) return;
+    const request = ++pointVersion.current;
     kaxios(token, setToken).post('/header/point')
-      .then((res) => setPoint(res.data))
-      .catch((err) => console.log('포인트 오류', err));
-  }, [tab, reload, token]);
+      .then(({ data }) => { if (request === pointVersion.current) setPoint(data); })
+      .catch(() => { if (request === pointVersion.current) setPoint(undefined); });
+  }, [token, setToken, setPoint]);
+
+  // 목록 탭은 목록 응답에 포함된 잔액을 사용한다.
+  useEffect(() => {
+    if (tab !== 'list') refreshPoint();
+    window.addEventListener('focus', refreshPoint);
+    return () => {
+      pointVersion.current++;
+      window.removeEventListener('focus', refreshPoint);
+    };
+  }, [tab, refreshPoint]);
+
+  // 헤더가 알림을 읽고 초기화해도 적립 잔액 조회는 끝까지 진행한다.
+  useEffect(() => {
+    if (notification) refreshPoint();
+  }, [notification, refreshPoint]);
 
   return (
     <>
@@ -862,7 +882,16 @@ export default function Jokbo() {
               </div>
               <p className="cm-ph-desc">{TAB_INFO[tab].desc}</p>
             </div>
-            <button className="cm-btn cm-primary" type="button" onClick={() => setModal('upload')}>시험지 올리기</button>
+            <div className="jb-point-actions">
+              {token && (
+                <Link className="hd-pchip" to="/mypage/point" title="포인트 내역">
+                  <span className="hd-p">P</span>
+                  보유 포인트
+                  <span aria-live="polite">{Number.isFinite(point) ? point.toLocaleString('ko-KR') + 'P' : point === null ? '조회 중' : '조회 실패'}</span>
+                </Link>
+              )}
+              <button className="cm-btn cm-primary" type="button" onClick={() => setModal('upload')}>시험지 올리기</button>
+            </div>
           </div>
         </div>
         <div className="cm-panel">
@@ -870,14 +899,8 @@ export default function Jokbo() {
             {TABS.map((t) => (
               <Link key={t} to={`/jokbo?tab=${t}`} aria-selected={tab === t} className={`cm-ptab${tab === t ? ' cm-on' : ''}`} role="tab">{TAB_INFO[t].label}</Link>
             ))}
-            {/* [족보 포인트] 추가: 오른쪽 끝 고정 - 누르면 포인트 내역 */}
-            {point != null && (
-              <button type="button" className="jb-point" title="포인트 내역 보기" onClick={() => navigate('/mypage/point')}>
-                보유 포인트 <b>{Number(point).toLocaleString()}P</b> ›
-              </button>
-            )}
           </div>
-          {tab === 'list' && <JokboList />}
+          {tab === 'list' && <JokboList myPoint={point} setMyPoint={setPoint} pointVersion={pointVersion} />}
           {tab === 'owned' && <JokboOwned />}
           {tab === 'trend' && <JokboTrend />}
           {tab === 'mine' && <JokboMine key={reload} />}

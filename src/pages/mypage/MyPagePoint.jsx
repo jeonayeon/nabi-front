@@ -22,22 +22,22 @@ const FILTER_LIST = [
 const EARN_LIST = [
   {
     title: "오늘의 학습 목표 달성",
-    limit: "일 1회",
+    limit: "하루 1회 적립",
     reward: "+10P",
   },
   {
-    title: "유효한 문제 5개 채점",
-    limit: "일 3회",
+    title: "문제 5개 채점 완료",
+    limit: "하루 최대 3회 적립",
     reward: "+5P",
   },
   {
-    title: "오답 다시 풀기 정답",
-    limit: "일 3회",
+    title: "오답노트 문제 다시 풀기 성공",
+    limit: "하루 최대 3회 적립",
     reward: "+5P",
   },
   {
     title: "족보 업로드 승인",
-    limit: "답지 · 채점 표시 유무 등에 따라 차등 지급해요",
+    limit: "답안지 및 채점 표시 포함 여부에 따라 포인트를 차등 지급해요.",
   }
 ];
 
@@ -271,7 +271,7 @@ function PointEarnCard() {
       <b>포인트 적립 방법</b>
 
       <p className="cm-tiny cm-muted">
-        적용 예정인 V1 포인트 적립 정책이에요.
+        꾸준히 학습하고 포인트를 모아보세요.
       </p>
 
       {EARN_LIST.map((item) => (
@@ -297,8 +297,7 @@ function PointEarnCard() {
       ))}
 
       <p className="cm-tiny cm-muted">
-        무료 회원과 프리미엄 회원에게
-        동일한 적립 기준이 적용돼요.
+        이용권 종류와 관계없이 모든 회원에게 동일한 포인트 적립 기준이 적용돼요.
       </p>
 
     </section>
