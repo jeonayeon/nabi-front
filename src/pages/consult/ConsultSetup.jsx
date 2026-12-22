@@ -3,6 +3,8 @@ import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 import { useNavigate } from 'react-router-dom';
+import useConsultCredit from '../../components/consult/useConsultCredit'; // [입시 크레딧] 추가: 크레딧 금액 · 남은 크레딧
+import ConsultCreditNotice from '../../components/consult/ConsultCreditNotice'; // [입시 크레딧] 추가: 크레딧 안내 카드 (레벨테스트와 같은 모양)
 
 /**
  * 입시 상담 시작
@@ -35,15 +37,18 @@ const FIELDS = [
 const parse = (s) => {
   try { // JSON.parse - JSON 문자열을 자바스크립트 데이터로 변환
     // s ?? '[]' - s에 값이 없으면 빈 배열 문자열 사용, 변환 결과가 null 또는 undefined일때 오른쪽 값 사용하는 연산자
-    return JSON.parse(s ?? '[]') ?? []; 
+    return JSON.parse(s ?? '[]') ?? [];
   } catch { return [];}
 }
 
 
+// [입시 흐름] 수정: 이 화면 3단계(주제 · 성적 · 시작)만 있던 안내 → 상담 끝 · 로드맵까지 전체 흐름 4단계
+//   (상담을 끝내야 요약이 생기고, 그 요약으로 로드맵을 만든다는 걸 처음부터 알 수 있게)
 const LI_LIST = [
-  { no: "1", title: "주제 고르기", desc: "수시 · 정시와 전형을 골라요." },
-  { no: "2", title: "기준 성적 확인", desc: "등록된 내신 · 모의고사 · 학생부를 자동으로 가져와요." },
-  { no: "3", title: "상담 시작", desc: "대화는 왼쪽 상담 목록에 저장돼요." },
+  { no: "1", title: "주제 고르기", desc: "수시 · 정시와 전형을 고르면 등록된 내신 · 모의고사 · 학생부를 자동으로 가져와요." },
+  { no: "2", title: "AI와 상담", desc: "학교마다 안정 · 적정 · 상향 판정을 받고, 궁금한 걸 이어서 물어봐요." },
+  { no: "3", title: "상담 끝내기", desc: "다 물어봤으면 [상담 끝내기]를 눌러요. 상담 내용이 요약으로 정리돼요." },
+  { no: "4", title: "로드맵 만들기", desc: "요약 창의 [로드맵 만들러 가기]에서 그 상담으로 학기별 계획을 만들어요." },
 ];
 
 /* 팝업: ✕ 처음 오셨나요? · 페이지 안내 입시 상담, 이렇게 써요 이 화면에서 */
@@ -56,7 +61,7 @@ function GuideModal({ onClose }) {
           <button aria-label="닫기" className="cm-modal-x gd-x" type="button" onClick={onClose}>✕</button>
           <span className="cm-badge cm-b-mute">처음 오셨나요? · 페이지 안내</span>
           <h2 style={{ fontSize: "22px", margin: "8px 0px 2px" }}>입시 상담, 이렇게 써요</h2>
-          <p className="cm-muted cm-small">이 화면에서 할 수 있는 일 3가지예요.</p>
+          <p className="cm-muted cm-small">상담을 시작해서 로드맵을 받기까지 4단계예요.</p>
           <ol className="cm-stack cm-s12" style={{ listStyle: "none", padding: "0px", margin: "14px 0px 0px" }}>
             {LI_LIST.map((it, i) => (
               <li key={i} className="cm-row cm-nowrap" style={{ alignItems: "flex-start" }}>
@@ -201,17 +206,19 @@ function AddModal({ onClose, onAdd }) {
     </div>
     </>
   );
-}  
-
+}
 
 
 export default function ConsultSetup() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
   const [token, setToken] = useAtom(tokenAtom);
+  // [입시 크레딧] 추가: 상담 시작(첫 답변) 금액 · 남은 크레딧 - 모자라면 시작 전에 막음 (상담만 만들어지고 답이 안 나오는 일 없게)
+  const { credit } = useConsultCredit(Boolean(token));
+  const startShort = credit?.start != null && credit.remaining < credit.start;
   const navigate = useNavigate();
 
   // 서버에서 받은 것 - 화면에 보여주는 용도
-  const [setup, setSetup] = useState(null); // /consult/setup 응답 통째로 
+  const [setup, setSetup] = useState(null); // /consult/setup 응답 통째로
   const [loaded, setLoaded] = useState(false); // 불러오기 끝났는지
 
   // 이 상담에서 고르는 것 - 마이페이지에 저장 안함
@@ -260,7 +267,7 @@ export default function ConsultSetup() {
       }).finally(() => setLoaded(true));
   }, [token])
 
-    
+
   // 칩 토글 - 현재 선택된 항목들의 배열, 선택된 항목을 변경하는 함수, 지금 클릭한 항목의 코드
   const toggle = (list, setList, code) => {
     // includes() - 배열 안에 특정 값 있는지 확인, 즉 지금 클릭한 항목이 이미 선택되어 있는지 확인
@@ -293,7 +300,7 @@ export default function ConsultSetup() {
 
   // 팝업에서 추가 - 이 상담 목록에만
   const addUniv = (rows) => {
-    const same = (a,b) => (a.univ ?? '') === (b.univ ?? '') && (a.major ?? '') === (b.major ?? ''); 
+    const same = (a,b) => (a.univ ?? '') === (b.univ ?? '') && (a.major ?? '') === (b.major ?? '');
     const news = rows
       .filter((r) => !univList.some((u) => same(u, r)))
       .map((r) => ({...r, on: true}));
@@ -315,6 +322,7 @@ export default function ConsultSetup() {
     }));
     if(useGoal && pickedUniv.length === 0) { setMsg('목표 학교 · 학과를 하나 이상 체크하거나 [없이 상담]을 골라 주세요'); return; }
     if (!useGoal && fields.length === 0) { setMsg('없이 상담은 희망 계열을 하나 이상 골라 주세요'); return; }
+    if(startShort) return; // [입시 크레딧] 부족하면 시작 안 함 (안내 카드에 부족 문구가 보임)
     setMsg('');
     setStarting(true);
 
@@ -335,7 +343,12 @@ export default function ConsultSetup() {
     });
   };
 
+  //   ※ 모든 훅(useState·useEffect 등) 뒤에 있어야 해서 여기(return 바로 위)에 둠
+
   return (
+    //   잠금 카드는 감싼 틀의 포인트 색(--cm-pt)을 따라감 → 족보와 같은 코랄색 + 같은 카드 모양
+    //   (감싸지 않으면 틀 바깥이라 앱 기본 주황색에 카드 글씨 크기 · 체크 표시 색이 달라짐)
+    <div className="cm-root cs-area cm-screen">
     <>
         <div className="cm-root cs-area cm-screen">
           <div className="cm-container cm-mid cm-main">
@@ -355,6 +368,17 @@ export default function ConsultSetup() {
                 </button>
               </div>
               <p className="cm-ph-desc">내 성적으로 갈 수 있는 학교와 목표까지 필요한 점수를 AI와 상담해요</p>
+              {/* [입시 흐름] 추가: 안내 팝업을 안 열어도 전체 흐름이 보이게 - 제목 아래 한 줄 (지금 어디인지 표시는 안 함, 순서만)
+                    단계 이름은 이용 방법 팝업(LI_LIST)과 같음 */}
+              <ol className="cs-flow-line" aria-label="입시 상담 순서">
+                {LI_LIST.map((it, i) => (
+                  <li key={it.no}>
+                    {i > 0 && <span className="cs-flow-arrow" aria-hidden="true">→</span>}
+                    <span className="cs-no">{it.no}</span>
+                    {it.title}
+                  </li>
+                ))}
+              </ol>
             </div>
             <div className="cm-panel cm-stack cm-s24 cs-steps">
               <section>
@@ -411,7 +435,7 @@ export default function ConsultSetup() {
                       </div>
                       <a className="cm-ulink" onClick={() => navigate('/mypage/grade')}>항목 보기</a>
                     </div>
-                    <p className="cm-tiny cm-muted" style={{ marginTop: "-6px" }}>대학마다 반영 과목 · 학년 비율이 달라 대학별로 따로 계산해요</p>                   
+                    <p className="cm-tiny cm-muted" style={{ marginTop: "-6px" }}>대학마다 반영 과목 · 학년 비율이 달라 대학별로 따로 계산해요</p>
                   </>
                 )}
 
@@ -436,7 +460,7 @@ export default function ConsultSetup() {
                 )}
 
                 <p className="cm-tiny cm-muted" style={{ marginTop: "-6px" }}>여러 회차를 고르면 평균과 흐름을 같이 봐요</p>
-                
+
                 {type === 'SUSI' && (
                   <>
                     <div className="cm-between">
@@ -455,7 +479,7 @@ export default function ConsultSetup() {
                       </div>
                       <a className="cm-ulink"
                         onClick={() => navigate('/mypage/record')}>항목 보기</a>
-                    </div>                    
+                    </div>
                   </>
                 )}
               </section>
@@ -492,7 +516,7 @@ export default function ConsultSetup() {
                             type="button" onClick={() => toggle(fields, setFields, it.code)}>{it.label}</button>
                         ))}
                       </div>
-                    </div>                
+                    </div>
                 { useGoal && (
                   <>
                     {loaded && univList.length === 0 ? (
@@ -511,8 +535,8 @@ export default function ConsultSetup() {
                               {it.major || <span className="cm-muted">—</span>}
                             </span>
                           </label>
-                        ))}                          
-                      </div>   
+                        ))}
+                      </div>
                     )}
                   </>
                 )}
@@ -526,13 +550,16 @@ export default function ConsultSetup() {
                 </h2>
                 <textarea className="cm-input" placeholder="예: 지금 성적으로 수시 어디까지 가능해?"
                   value={question} onChange={(e) => setQuestion(e.target.value)}/>
+                {/* [입시 크레딧] 추가: 시작 크레딧 안내 - 레벨테스트 분석 안내와 같은 카드 */}
+                <ConsultCreditNotice title="AI 입시 상담 시작" required={credit?.start} credit={credit}
+                  description="첫 상담 답변(학교별 판정 표 포함)을 만들 때 한 번 차감돼요 · 답변을 만들지 못하면 돌려드려요" />
                 <div className="cm-row">
                   <button className="cm-btn cm-primary cm-lg" type="button"
-                    disabled={starting} onClick={start}>{starting ? '준비 중…' : '상담 시작'}</button>
+                    disabled={starting || startShort} onClick={start}>{starting ? '준비 중…' : '상담 시작'}</button>
                   {msg
                     ? <span className="cm-small" style={{ color: '#c0493c' }}>{msg}</span>
                     : <span className="cm-small cm-muted">상담 내용은 입시 상담 왼쪽 목록에 저장돼요</span>
-                  }   
+                  }
                 </div>
               </section>
             </div>
@@ -541,5 +568,7 @@ export default function ConsultSetup() {
         {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
         {modal === 'AddModal' && <AddModal onClose={() => setModal(null)} onAdd={addUniv}/>}
     </>
+    {/* [프리미엄 잠금] 추가: 아래 </div> = 위 화면 틀 닫기 */}
+    </div>
   );
 }

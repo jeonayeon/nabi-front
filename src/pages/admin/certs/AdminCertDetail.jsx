@@ -12,7 +12,6 @@ import { kaxios } from '../../../config';
  */
 
 
-
 export default function AdminCertDetail() {
 
   const [searchParams] = useSearchParams()
@@ -182,7 +181,9 @@ export default function AdminCertDetail() {
               <tbody>
                 <tr>
                   <td style={tdLabel}>학생</td>
-                  <td style={tdValue}>{cert.memberName}</td>
+                  <td style={tdValue}>
+                    {cert.memberName}
+                  </td>
                 </tr>
                 <tr>
                   <td style={tdLabel}>지원 전형</td>

@@ -427,7 +427,7 @@ export default function MyPageGoal() {
           )}
 
           <p className="cm-tiny cm-muted" style={{ marginTop: "8px" }}>
-            학교만 · 학과만 적어도 돼요 · 계열 · 전형은 위에서 고른 걸 따라요 · 입시 상담에서 [목표로 등록]한 곳도 여기 모여요 · 판정은 안정 · 적정 · 소신 · 상향 4단계
+            학교만 · 학과만 적어도 돼요 · 계열 · 전형은 위에서 고른 걸 따라요 · 입시 상담에서 [목표로 등록]한 곳도 여기 모여요 · 판정은 안정 · 적정 · 상향 3단계
           </p>
         </section>
         <div className="cm-row" style={{ justifyContent: "flex-end" }}>

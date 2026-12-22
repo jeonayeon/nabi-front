@@ -169,15 +169,6 @@ export default function AdminProblemDetail() {
           </tbody>
         </table>
 
-        {/* 반려 사유 */}
-        {question.reviewStatus === 'REJECT' && question.rejectReason && (
-          <div className="cm-card" style={{ background: '#fff0f0', border: '1px solid #ffcdd2', marginTop: '14px' }}>
-            <div className="cm-section-title" style={{ fontSize: '13px', margin: '0 0 6px 0', color: '#c62828' }}>반려 사유</div>
-            <div style={{ color: '#c62828' }}>{question.rejectReason}</div>
-          </div>
-        )}
-
-
         {/* 지문 */}
         {question.passage && (
           <div className="cm-card" style={{ background: 'var(--info-bg)', border: 'none', marginTop: '14px' }}>
@@ -250,6 +241,14 @@ export default function AdminProblemDetail() {
           </div>
         )}
 
+
+        {/* 반려 사유 — 맨 아래 표시 */}
+        {question.reviewStatus === 'REJECT' && question.rejectReason && (
+          <div className="cm-card" style={{ background: '#fff0f0', border: '1px solid #ffcdd2', marginTop: '14px' }}>
+            <div className="cm-section-title" style={{ fontSize: '13px', margin: '0 0 6px 0', color: '#c62828' }}>반려 사유</div>
+            <div style={{ color: '#c62828' }}>{question.rejectReason}</div>
+          </div>
+        )}
 
         {/* 승인/반려 */}
         {question.reviewStatus === 'PENDING' && (

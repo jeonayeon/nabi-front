@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
+import JokboTitle, { toneStyle } from '../../components/jokbo/JokboTitle'; // [족보 제목] 추가: 과목 색 태그 + 읽기 쉬운 제목
 
 /**
  * 족보 목록 (필터·검색·구매)
@@ -74,8 +75,7 @@ function BuyModal({ item, myPoint, onBought, onClose }) {
             </span>
 
             <div>
-              <h2 style={{ fontSize: "18px" }}>
-                {item.year}년 · {item.grade}학년 {item.semester}학기 · {EXAM_LABEL[item.examType]} · {item.subject}</h2>
+              <JokboTitle item={item} as="h2" /> {/* [족보 제목] 수정 */}
               <p className="cm-small cm-muted">{item.schoolName} 족보를 포인트로 구매해서 다운로드해요.</p>
             </div>
             <div className="cm-kv-box">
@@ -286,7 +286,8 @@ export default function JokboList({ myPoint, setMyPoint, pointVersion }) {
                 <button className={`cm-chip cm-sm${subjects.length === 0 ? ' cm-on' : ''}`}
                   type="button" onClick={()=>pick(setSubjects, [])}>전체</button>
                 {SUBJECT_LIST.map((s) => (
-                  <button key={s} className={`cm-chip cm-sm${subjects.includes(s) ? ' cm-on' : ''}`}
+                  <button key={s} className={`cm-chip cm-sm jb-subj-chip${subjects.includes(s) ? ' cm-on' : ''}`}
+                  style={toneStyle(s)} /* [족보 과목 색] 추가: 칩에 과목 색 점 · 고르면 과목 색 */
                   type="button" onClick={()=>toggle(setSubjects, s)}>{s}</button>
                 ))}
               </div>
@@ -332,19 +333,13 @@ export default function JokboList({ myPoint, setMyPoint, pointVersion }) {
 
         {/* 족보 카드 */}
         {list.map((it) => (
-          <article key={it.jokboId} className="jb-card">
+          <article key={it.jokboId} className="jb-card jb-sc" style={toneStyle(it.subject)}>
             <div className="cm-grow">
-              <div className="cm-row" style={{ gap: "6px" }}>
-                {/* 내 학교 족보인지 */}
-                {it.mySchool 
-                  ? <span className="cm-badge cm-b-mute">내 학교</span>
-                  : <span className="cm-badge cm-b-mute">전체</span>}
-                <span className="cm-badge cm-b-warn"> {it.schoolName}</span>
-              </div>
-
-              <h3>{it.year}년 · {it.grade}학년 {it.semester}학기 · {EXAM_LABEL[it.examType]} · {it.subject}</h3>
-              <p className="cm-tiny cm-muted">
-                객관식 {it.choiceCount} + 서술 {it.essayCount} · 시험지 {it.pageCount}장 · {it.hasAnswerKey ? '답지 있음' : '답지 없음'}</p>
+              {/* [족보 제목] 수정: 제목(과목 태그 + 학년·학기·시험)을 맨 위로, 학교는 아래 정보 줄로 */}
+              <JokboTitle item={it} />
+              <p className="cm-tiny cm-muted jb-meta">
+                {it.mySchool && <span className="cm-badge cm-b-mute">내 학교</span>}
+                <b>{it.schoolName}</b> · 객관식 {it.choiceCount} + 서술 {it.essayCount} · 시험지 {it.pageCount}장 · {it.hasAnswerKey ? '답지 있음' : '답지 없음'}</p>
             </div>
             {/* 구매 여부 */}
             {it.bought

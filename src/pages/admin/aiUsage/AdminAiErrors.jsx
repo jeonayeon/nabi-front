@@ -19,6 +19,20 @@ const TAB_LIST = [
 ];
 
 
+// 오류 유형 한글 라벨 — 백엔드 ai_call_log.error_type 값을 관리자가 읽기 쉽게 변환
+// 매핑 안 된 값은 그대로 표시 (영문 예외 이름) → 새 유형 생기면 여기에 추가
+const ERROR_TYPE_LABEL = {
+  ResourceAccessException: "AI 서버 접속 실패",
+  TIMEOUT: "시간 초과",
+  RECOGNITION_FAIL: "인식 실패",
+  GRADING_MISMATCH: "채점 불일치",
+  RATE_LIMIT: "요청 한도 초과",
+  INVALID_RESPONSE: "응답 형식 오류",
+  UNKNOWN: "알 수 없음",
+};
+const errorTypeLabel = (v) => ERROR_TYPE_LABEL[v] || v || "-";
+
+
 const OVERLAY = {
   position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
   background: "rgba(0,0,0,.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 9999,
@@ -84,8 +98,8 @@ export default function AdminAiErrors() {
 
   // 처리 완료
   const handleResolve = () => {
-    kaxios(token, setToken).post("/admin/aiErrorResolve", {
-      params: { callId: modal.callId, adminMemo: memo }
+    kaxios(token, setToken).post("/admin/aiErrorResolve", null, {
+      params: { callId: modal.callId, adminMemo: memo }  // null=body, params를 config 객체로 전달
     })
       .then(() => {
         setAiErrorList(prev => prev.map(item =>
@@ -149,8 +163,8 @@ export default function AdminAiErrors() {
                 <td>{aiError.callId}</td>
                 <td>{fmtDate(aiError.createdAt)}</td>
                 <td>{aiError.aiFnName}</td>
-                <td>{aiError.memberName}</td>
-                <td><span className="cm-badge">{aiError.errorType}</span></td>
+                <td>{aiError.memberName || `#${aiError.memberId ?? '-'}`}</td>
+                <td><span className="cm-badge">{errorTypeLabel(aiError.errorType)}</span></td>
                 <td>
                   {aiError.resolvedAt == null
                     ? <button className="cm-btn cm-btn-sm" style={{ padding: "2px 12px", fontSize: 12.5 }} onClick={() => openModal(aiError)}>검수</button>
@@ -178,11 +192,11 @@ export default function AdminAiErrors() {
             <div style={{ padding: "20px" }}>
               {/* 기본 정보 */}
               <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-                <span className="cm-badge">{modal.errorType}</span>
+                <span className="cm-badge">{errorTypeLabel(modal.errorType)}</span>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 20px", fontSize: 14, color: "#333", marginBottom: 16 }}>
                 <div><span style={{ color: "#888" }}>기능</span>　{modal.aiFnName}</div>
-                <div><span style={{ color: "#888" }}>회원</span>　{modal.memberName}</div>
+                <div><span style={{ color: "#888" }}>회원</span>　{modal.memberName || `#${modal.memberId ?? '-'}`}</div>
                 <div><span style={{ color: "#888" }}>발생</span>　{modal.createdAt}</div>
               </div>
 

@@ -77,7 +77,20 @@
 .cs-upgrade{display:flex;flex-direction:column;gap:8px;background:var(--cm-pt-l);border-radius:12px;padding:12px 14px}
 .cs-down{display:inline-flex;align-items:center;gap:5px;border:0;background:none;cursor:pointer;font-size:14px;font-weight:600;color:var(--cm-muted);padding:4px 2px}
 .cs-down:hover{color:var(--cm-ink)}
-.cs-chat-goal{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 18px;border-bottom:1px solid var(--cm-line);background:var(--cm-soft)}
+.cs-chat-goal{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 18px;border-bottom:1px solid var(--cm-line);background:var(--cm-white,#fff)}
+/* [상단 칩 디자인] 추가: 묶음 칸 [이름 | 값] - 연한 바탕 하나, 이름은 흐리게 · 값은 진하게, 사이에 가는 세로줄 */
+.cs-ctx{display:inline-flex;align-items:center;height:30px;border-radius:9px;background:var(--cm-soft,#f5f2ec);font-size:13px;overflow:hidden;max-width:100%}
+.cs-ctx-k{padding:0 9px 0 11px;color:var(--cm-muted);font-size:12px;font-weight:500;white-space:nowrap;border-right:1px solid var(--cm-line)}
+.cs-ctx-v{padding:0 11px 0 9px;color:var(--cm-ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-ctx-v b{font-weight:700}
+.cs-ctx-univ span{font-weight:500;color:var(--cm-muted)}
+/* [목표 학교 줄바꿈] 추가: 목표 학교가 많아 한 줄을 넘으면 "…"로 잘리던 것 → 학교 단위로 다음 줄로 넘김 (학교 하나는 안 쪼갬)
+   칸 높이도 내용만큼 늘어나고, 이름표(목표 학교)는 첫 줄 위쪽에 붙어 있음 */
+.cs-ctx:has(.cs-ctx-univ){height:auto;min-height:30px;align-items:stretch}
+.cs-ctx:has(.cs-ctx-univ) .cs-ctx-k{display:flex;align-items:center}
+.cs-ctx-v:has(.cs-ctx-univ){white-space:normal;overflow:visible;display:flex;flex-wrap:wrap;align-items:center;column-gap:14px;row-gap:2px;padding-top:5px;padding-bottom:5px;line-height:1.45}
+/*   학교 사이 "·"는 줄이 넘어가면 다음 줄 맨 앞에 붙어서 빼고 간격으로만 나눔 */
+.cs-ctx-univ{white-space:nowrap}
 .rv-a ul{margin:0;padding-left:16px;font-size:13px;display:flex;flex-direction:column;gap:3px}
 .rv-a-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .rv-a-card{background:#fff;border:1px solid var(--cm-line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
@@ -121,3 +134,160 @@
 .rv-a-card{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0}
 .rv-a-foot{padding:0 14px 14px;display:flex}
 .rv-a-foot .rv-vac{flex:1;margin-top:0}
+
+/* [상담 로딩] 추가: AI 답변 기다리는 말풍선 - 점 3개가 차례로 통통 튀는 타이핑 표시 (ConsultChat.jsx Thinking) */
+/* [상담 로딩 디자인] 수정: 가로 한 줄(점 + 글자) → 세로 카드 (머리 · 진행 막대 · 단계 체크리스트 · 안내) */
+.cs-think{display:flex;flex-direction:column;gap:12px;max-width:520px}
+.cs-think-head{display:flex;align-items:center;gap:10px}
+.cs-think-title{flex:1;font-size:15px;font-weight:700;color:var(--cm-ink)}
+.cs-think-clock{font-size:13px;font-weight:600;color:var(--cm-muted);font-variant-numeric:tabular-nums;background:var(--cm-soft,#f3f0ea);padding:3px 9px;border-radius:999px}
+.cs-think-bar{height:6px;border-radius:3px;background:var(--cm-soft,#f1ede6);overflow:hidden}
+.cs-think-bar i{display:block;height:100%;border-radius:3px;background:var(--cm-pt);transition:width 1s linear}
+.cs-think-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.cs-think-steps li{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--cm-muted)}
+.cs-think-mark{flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--cm-line);display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;color:#fff}
+.cs-think-steps li.cs-done{color:var(--cm-ink)}
+.cs-think-steps li.cs-done .cs-think-mark{background:var(--cm-pt);border-color:var(--cm-pt)}
+.cs-think-steps li.cs-now{color:var(--cm-pt-d);font-weight:700}
+.cs-think-steps li.cs-now .cs-think-mark{border-color:var(--cm-pt);border-top-color:transparent;animation:cs-spin .9s linear infinite}
+@keyframes cs-spin{to{transform:rotate(360deg)}}
+.cs-think-hint{margin:0;font-size:12.5px;color:var(--cm-muted);padding-top:10px;border-top:1px dashed var(--cm-line)}
+.cs-dots{display:inline-flex;align-items:center;gap:5px;padding:8px 10px;border-radius:999px;background:var(--cm-pt-l);flex:none}
+.cs-dots i{width:7px;height:7px;border-radius:50%;background:var(--cm-pt-d);animation:cs-dot 1.2s ease-in-out infinite}
+.cs-dots i:nth-child(2){animation-delay:.2s}
+.cs-dots i:nth-child(3){animation-delay:.4s}
+@keyframes cs-dot{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+.cs-think-step{margin:0;font-weight:600}
+@media (prefers-reduced-motion:reduce){.cs-dots i,.cs-think-steps li.cs-now .cs-think-mark{animation:none;opacity:.8}}
+
+/* [목표 별] 추가: 판정 표 대학 이름 앞 별 버튼 (ConsultChat.jsx GoalStar)
+   - 안 담음: 회색 빈 별 / 담음: 포인트색(코랄) 채운 별 / 마우스 올리면 포인트색 */
+.cs-star{border:none;background:none;padding:0 4px 0 0;margin:0;font-size:16px;line-height:1;vertical-align:-1px;color:#B9B4AA;cursor:pointer;transition:color .15s,transform .15s}
+.cs-star:hover{color:var(--cm-pt);transform:scale(1.15)}
+.cs-star.cm-on{color:var(--cm-pt)}
+.cs-star:disabled{opacity:.5;cursor:wait}
+.cs-star:focus-visible{outline:2px solid var(--cm-pt);outline-offset:2px;border-radius:4px}
+
+/* [입시 흐름] 추가: 설정 화면 제목 아래 한 줄 순서 안내 "① 주제 고르기 → ② AI와 상담 → ③ 상담 끝내기 → ④ 로드맵 만들기" */
+.cs-flow-line{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;}
+.cs-flow-line li{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--cm-ink,#2f2b27);}
+.cs-flow-line .cs-no{flex:none;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;background:var(--cm-pt-l);color:var(--cm-pt-d);}
+.cs-flow-arrow{margin:0 10px;color:var(--cm-muted,#9a948a);font-weight:400;}
+
+/* [정시 표 정리] 추가: 학교 칸 - 학교 이름은 한 줄, 학과는 아래 줄, 군은 작은 배지 */
+.cs-univ-cell{min-width:150px}
+.cs-univ-name{display:flex;align-items:center;gap:2px;white-space:nowrap}
+.cs-univ-sub{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:2px;font-size:13px;color:var(--cm-ink)}
+.cs-gun{font-size:11.5px;font-weight:600;color:var(--cm-muted);background:var(--cm-soft,#f3f0ea);border-radius:999px;padding:1px 7px;white-space:nowrap}
+/* [정시 반영 비율] 수정: 칩 → 모든 줄 같은 글자 형식 "국 31 · 수 38 · 탐 31" + 아래 설명 */
+.cs-js-table{table-layout:fixed;min-width:680px}
+.cs-js-table .cm-verdict{white-space:nowrap}
+.cs-reflect-main{font-size:13.5px;line-height:1.55;color:var(--cm-ink)}
+.cs-reflect-item{white-space:nowrap}
+.cs-reflect-subj{color:var(--cm-muted);margin-right:3px}
+.cs-reflect-item b{font-weight:700}
+.cs-reflect-dot{color:var(--cm-line-d,#cfc9bf);margin:0 7px}
+.cs-reflect-note{margin-top:3px;font-size:12px;line-height:1.45;color:var(--cm-muted)}
+/* [정시 표 정리] 추가: 점수 칸 - 내 점수 숫자 크게, 컷 · 단위는 작게 */
+.cs-score-num{font-size:15px;font-weight:700;color:var(--cm-ink)}
+.cs-score-sub{font-size:12px;color:var(--cm-muted)}
+.cs-gap-minus{font-size:13.5px;font-weight:700;color:#A9473B}
+.cs-gap-plus{font-size:13.5px;font-weight:700;color:#2F7A55}
+
+/* [로딩 말풍선 너비] 추가: 답변 기다리는 말풍선은 꽉 채우지 않음 - 진행 카드 크기만큼만, 오른쪽은 비워 둠 */
+.cs-ai-msg.cs-ai-wait{flex:0 1 560px;max-width:560px}
+
+/* [요약 읽기 편하게] 추가: 성적 분석 · 방향 줄 - 회색 작은 글씨 한 덩어리 → 본문 색 · 줄 간격 넉넉하게 */
+.cs-sum-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px}
+.cs-sum-li{font-size:13.5px;line-height:1.6;color:var(--cm-ink)}
+.cs-sum-li::marker{color:var(--cm-accent,#d9775f)}
+.cs-sum-li b{font-weight:700}
+.cs-sum-box{padding:14px 16px}
+.cs-sum-box h4{margin:0 0 8px;font-size:14px;color:var(--cm-ink)}
+
+/* [로드맵 설명] 추가: 기준 학교 칸 - 내 점수 / 합격 예상선 두 줄 + 결과 한 줄 */
+.cs-goalrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 0}
+.cs-goalrow b{font-size:18px}
+.cs-goalmsg{margin:6px 0 4px;font-size:13.5px;font-weight:700;padding:6px 10px;border-radius:8px}
+.cs-goalmsg.cs-up{background:#FBE6E2;color:#A9473B}
+.cs-goalmsg.cs-keep{background:#E4F2EA;color:#2F7A55}
+/* [로드맵 과목별] 추가: 카드 안 과목 블록 - 이름 · 지금 → 목표, 아래 할 일 */
+.cs-subj-list{display:flex;flex-direction:column;gap:8px}
+.cs-subj{background:var(--cm-soft,#f5f2ec);border-radius:8px;padding:8px 10px}
+.cs-subj-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:3px}
+.cs-subj-head b{font-size:13.5px}
+.cs-subj-goal{font-size:12px;font-weight:600;color:var(--sc,var(--cm-muted))}
+.cs-subj ul{margin:0;padding-left:16px}
+.cs-subj li{font-size:12.5px;line-height:1.5}
+.cs-subj-etc{font-size:12px;color:var(--cm-muted);font-weight:600}
+
+/* [로드맵 설명] 다시 수정: 숫자 상자 두 칸 - 위 이름 · 가운데 큰 숫자 · 아래 출처 */
+.cs-goaltiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px}
+.cs-goaltile{display:flex;flex-direction:column;align-items:center;gap:1px;background:var(--cm-soft,#f5f2ec);border-radius:10px;padding:9px 6px}
+.cs-goaltile span{font-size:12.5px;font-weight:600;color:var(--cm-ink)}
+.cs-goaltile b{font-size:24px;line-height:1.2;color:var(--cm-ink)}
+.cs-goaltile small{font-size:11.5px;color:var(--cm-muted)}
+.cs-goalmsg{text-align:center;font-size:14px}
+.cs-goalnote{margin:0;font-size:11.5px;color:var(--cm-muted);text-align:center}
+
+/* [로드맵 접기] 추가: 카드 기본은 과목 · 목표 한 줄씩, 할 일은 버튼으로 펼침 */
+.cs-subj-rows{display:flex;flex-direction:column;gap:4px}
+.cs-subj-row{display:flex;justify-content:space-between;align-items:baseline;gap:6px;background:var(--cm-soft,#f5f2ec);border-radius:7px;padding:5px 9px}
+.cs-subj-row b{font-size:13px;white-space:nowrap}
+.cs-subj-row .cs-subj-goal{text-align:right}
+.cs-subj-detail{display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:1.5;border-top:1px dashed var(--cm-line,#e7e2d9);padding-top:6px}
+.cs-subj-detail p{margin:0}
+.cs-subj-more{align-self:flex-start;background:none;border:0;padding:0;font-size:12px;font-weight:600;color:var(--sc,var(--cm-muted));cursor:pointer}
+
+/* [정시 로드맵 디테일] 추가: 펼친 할 일 - 과목 이름 아래 할 일 목록 */
+.cs-subj-dgroup b{font-size:12.5px}
+.cs-subj-dgroup ul{margin:2px 0 0;padding-left:15px}
+.cs-subj-dgroup li{font-size:12.5px;line-height:1.5}
+
+/* [통계 로딩] 추가: 성적대 통계 조건을 바꿔 다시 받는 동안 (ConsultStats)
+   - 예전 결과는 그대로 두고 흐리게 → 화면 높이가 안 흔들림
+   - 흐려지는 건 0.3초 뒤에 시작, 다 받으면 바로 원래대로 (빨리 오면 깜빡이지 않게) */
+.cs-stat-body{transition:opacity .15s;}
+.cs-stat-body.cs-refetch{opacity:.4;pointer-events:none;transition:opacity .2s .3s;}
+
+/* [통계 상세] 추가: 합격자 통계 - 표 줄 누르기 + 오른쪽 합격자와 나 비교 (ConsultStats) */
+.cs-area tr.cs-row-pick{cursor:pointer}
+.cs-area tr.cs-row-pick:hover td{background:var(--cm-soft)}
+.cs-area tr.cs-row-on td{background:var(--cm-pt-l)}
+.cs-area tr.cs-row-on td:first-child{box-shadow:inset 3px 0 0 var(--cm-pt-d)}
+.cs-sub{font-size:14px;font-weight:700;margin:10px 0 0}
+.cs-el-row{display:grid;grid-template-columns:minmax(0,7em) 1fr 3.2em 5em;align-items:center;gap:8px}
+.cs-el-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-bar{position:relative;height:8px;border-radius:4px;background:var(--cm-soft);overflow:hidden}
+.cs-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--cm-pt-fill)}
+.cs-bar.cs-bar-me i{background:var(--cm-pt-d)}
+.cs-ai-box{border-top:1px dashed var(--cm-line);padding-top:12px;margin-top:4px}
+.cs-ai-list{margin:2px 0 0;padding-left:18px}
+.cs-ai-list li{font-size:13px;line-height:1.6}
+
+/* [통계 상세] 수정: 내 목표 별표 */
+.cs-star{color:var(--cm-pt-d);font-weight:700}
+
+/* [통계 상세] 추가: 선택과목 · 키워드 줄의 "나도 들음 / 안 들음" 배지 - 칸 폭에 맞추고 글자는 가운데 */
+.cs-el-row .cm-badge{display:flex;justify-content:center;text-align:center;width:100%;box-sizing:border-box}
+
+/* [통계 상세] 추가: 학생부 키워드 - 키워드 한 칸 (막대 줄 + 주로 나온 곳 + 내용 예 + 내 활동) */
+.cs-kw-item{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px dashed var(--cm-line)}
+.cs-kw-item:last-of-type{border-bottom:0}
+.cs-kw-ex{margin:0;padding-left:16px;font-size:12.5px;color:var(--cm-ink);line-height:1.6}
+.cs-kw-me{color:var(--cm-pt-d);font-weight:700}
+
+/* [통계 상세] 추가: 학생부 탭 - 합격자 공통 내용 목록 (내용 · 합격자 비율) */
+.cs-common-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
+.cs-common-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--cm-line);font-size:14px}
+.cs-common-list li:last-child{border-bottom:0}
+.cs-common-list li>span:last-child{white-space:nowrap}
+
+/* [로드맵 넘기기] 추가: 학기별 로드맵 카드 옆 < > 버튼 */
+.rv-nav-wrap{position:relative}
+.rv-nav-wrap.rv-nav-on{padding:0 48px} /* 버튼 자리를 양옆에 비워서 카드와 안 겹치게 */
+.rv-nav{position:absolute;top:130px;z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid var(--cm-line);background:#fff;color:var(--cm-ink);font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 3px;cursor:pointer;box-shadow:0 4px 12px rgba(31,33,37,.12);transition:opacity .15s,transform .15s}
+.rv-nav:hover:not(:disabled){transform:scale(1.06)}
+.rv-nav:disabled{opacity:.3;cursor:default}
+.rv-nav-prev{left:0}
+.rv-nav-next{right:0}

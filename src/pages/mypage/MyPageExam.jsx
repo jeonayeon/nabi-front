@@ -906,16 +906,22 @@ export default function MyPageExam() {
   };
 
     // 연간 그래프 관련 ------------------------------------
-    // 학년도
-    const acYear = t.getMonth() + 1 >= 3 ? t.getFullYear() : t.getFullYear() - 1;
-    // 12칸
-    const months = [3,4,5,6,7,8,9,10,11,12,1,2].map((m)=>({m, y : m >= 3 ? acYear:acYear+1}));
+    // [일정 그래프] 수정: 학년도(3월~2월) 고정 → 이번 달부터 앞으로 12달
+    //   이번 달이 맨 왼쪽, 오른쪽으로 갈수록 뒤의 달 (CSS가 12칸 고정이라 12달)
+    const months = Array.from({ length: 12 }, (_, i) => {
+      const d = new Date(t.getFullYear(), t.getMonth() + i, 1); // 이번 달 + i달 (12월 다음은 알아서 다음 해 1월)
+      return { y: d.getFullYear(), m: d.getMonth() + 1 };
+    });
     // "2026-11" 모양 (시험 시작일 앞 7글자와 비교용)
     const ym = (y,m) => `${y}-${String(m).padStart(2, '0')}`;
     const nowYM = today.slice(0,7);
-    // 이번 학년도 시험만
-    const yearExams = examList.filter((e) => e.startDate && e.startDate >= `${acYear}-03-01` && e.startDate < `${acYear + 1}-03-01`);
-    const passedCnt = yearExams.filter((e) => e.endDate < today).length;
+    // [일정 그래프] 수정: 그래프 12달 안에 시작하는 시험만 (이번 달 1일 ~ 12달 뒤 달의 마지막 날)
+    const firstYM = ym(months[0].y, months[0].m);
+    const lastYM = ym(months[11].y, months[11].m);
+    const yearExams = examList.filter((e) => e.startDate && e.startDate.slice(0, 7) >= firstYM && e.startDate.slice(0, 7) <= lastYM);
+    const passedCnt = yearExams.filter((e) => e.endDate < today).length; // 이번 달에 이미 끝난 시험
+    // [일정 그래프] 추가: 제목에 보여줄 기간 "2026년 12월 ~ 2027년 11월"
+    const rangeText = `${months[0].y}년 ${months[0].m}월 ~ ${months[11].y}년 ${months[11].m}월`;
     // 다음 시험 있는 달 - 강조
     const nextYM = nowExam?.startDate?.slice(0, 7);
     // 진행 막대
@@ -958,9 +964,12 @@ export default function MyPageExam() {
         <section className="cm-card cm-strong ex2-year">
           <div className="ex2-year-h">
             <div>
-              <b className="ex2-year-t">{acYear}학년도</b>
+              {/* [일정 그래프] 수정: "2026학년도" → 그래프 기간, 문구도 앞으로 1년 기준 */}
+              <b className="ex2-year-t">{rangeText}</b>
               <span className="cm-small cm-muted">
-                {yearExams.length ? `올해 시험 ${yearExams.length}번 중 ${passedCnt}번 지났어요`:'올해 등록한 시험이 없어요'}</span>
+                {yearExams.length
+                  ? `앞으로 1년 동안 시험 ${yearExams.length - passedCnt}번 남았어요`
+                  : '앞으로 1년 동안 등록한 시험이 없어요'}</span>
             </div>
             {nowExam && (
               <div className="ex2-next">
