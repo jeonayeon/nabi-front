@@ -410,8 +410,14 @@ export default function ConsultRoadMap() {
     // 수시 - 1학년 1학기 ~ 3학년 1학기 5칸, 성적 있는 학기만 점
     gNames = G_NAME;
     gXs = G_X;
+    // [로드맵 누적 그래프] 수정: 학기 점수 → 그 학기까지 누적 평균 (합격선 · 내 점수와 같은 기준)
+    let cSum = 0, cCnt = 0;
     actPts = G_SEMS
-      .map((s, i) => (actual[s] != null ? { i, v: Number(actual[s]) } : null))
+      .map((s, i) => {
+        if(actual[s] == null) return null;
+        cSum += Number(actual[s]); cCnt += 1;
+        return { i, v: Math.round(cSum / cCnt * 100) / 100 };
+      })
       .filter(Boolean);
     const last = actPts.length ? actPts[actPts.length - 1].i : null;
     // 지금 칸 - 마지막 실제 학기 (성적 없으면 지금 학기, 3-2면 마지막 칸)
@@ -427,8 +433,34 @@ export default function ConsultRoadMap() {
   // 앞으로 점 - 지금부터 마지막 칸까지 목표로 고르게 이어감
   // 이미 목표보다 좋으면 지금 점수 유지 (수시: 더 작은 쪽, 정시: 더 큰 쪽)
   const futPts = [];
-  if(goalV != null && nowIdx < lastIdx) {
-    const end = JS ? Math.max(goalV, lastAct.v) : Math.min(goalV, lastAct.v);
+  // [로드맵 누적 기준] 추가: 수시는 합격 예상선이 졸업 누적 평균이라, 남은 학기 목표도 누적으로 계산
+  //   남은 학기를 need 등급씩 받으면 누적 평균이 합격선이 되는 값 = (합격선 × 전체 학기 수 − 지금까지 합) ÷ 남은 학기 수
+  //   이미 합격선보다 좋으면 지금 평균 유지 / 1등급보다 좋아야 하면 불가능 → 1.0으로 그리고 문구로 알려 줌
+  const remain = !JS && nowIdx < lastIdx ? lastIdx - nowIdx : 0;
+  let needRaw = null;
+  if(!JS && goalV != null && remain > 0 && nowScore != null) {
+    const sum = actualSems.reduce((a, k) => a + Number(actual[k]), 0);
+    needRaw = (goalV * (actualSems.length + remain) - sum) / remain;
+  }
+  const needImpossible = needRaw != null && needRaw < 1;
+  // 누적 끝 평균 - 남은 학기 전부 1등급이어도 이만큼 (불가능할 때 문구용)
+  const bestCum = needImpossible
+    ? Math.round((actualSems.reduce((a, k) => a + Number(actual[k]), 0) + remain) / (actualSems.length + remain) * 100) / 100
+    : null;
+  // 학기마다 받아야 할 등급 (학기 카드 "내신 N등급"용) - 이미 넘었으면 지금 평균 유지
+  const semNeed = needRaw == null ? null
+    : (needUp ? Math.round(Math.max(1, needRaw) * 10) / 10 : nowScore);
+  if(!JS && needRaw != null) {
+    // [로드맵 누적 그래프] 수정: 그래프 점은 그 등급을 받았을 때의 누적 평균 → 끝 칸이 합격선(못 닿으면 최선 누적)
+    const base = actualSems.reduce((a, k) => a + Number(actual[k]), 0);
+    const per = needUp ? Math.max(1, needRaw) : nowScore;
+    for(let k = nowIdx + 1; k <= lastIdx; k++) {
+      const j = k - nowIdx;
+      const cum = (base + per * j) / (actualSems.length + j);
+      futPts.push({ i: k, v: k === lastIdx && needUp && !needImpossible ? goalV : Math.round(cum * 100) / 100 });
+    }
+  } else if(JS && goalV != null && nowIdx < lastIdx) {
+    const end = Math.max(goalV, lastAct.v);
     for(let k = nowIdx + 1; k <= lastIdx; k++) {
       const v = lastAct.v + (end - lastAct.v) * (k - nowIdx) / (lastIdx - nowIdx);
       // 중간은 소수 한 자리, 마지막 칸은 목표 숫자 그대로
@@ -466,7 +498,8 @@ export default function ConsultRoadMap() {
   const gGrid = [];
   for(let g = gLo; g <= gHi + 0.001; g += gStep) gGrid.push(Math.round(g * 10) / 10);
   const gridLabel = (g) => (JS ? `${g}` : `${g.toFixed(1)}등급`);
-  const goalLabel = (v) => (JS ? `목표 백분위 ${pText(v)}` : `목표 ${gText(v)}등급`);
+  // [로드맵 누적 기준] 수정: 수시 가로선은 누적 평균 기준이라 "합격선 (누적)"으로 이름 바꿈
+  const goalLabel = (v) => (JS ? `목표 백분위 ${pText(v)}` : `합격선 ${gText(v)}등급 (누적)`);
 
   // 선 - 실제는 실선, 앞으로는 마지막 실제 점에서 이어지는 점선
   const actPath = actPts.map((p, k) => `${k ? 'L' : 'M'}${gXs[p.i]},${gy(p.v)}`).join(' ');
@@ -530,7 +563,8 @@ export default function ConsultRoadMap() {
 
   // 수시 - 학기별 내신 목표 = 그래프의 앞으로 점과 같은 숫자
   const futGoal = {};
-  if(!JS) futPts.forEach((p) => { futGoal[G_SEMS[p.i]] = p.v; });
+  // [로드맵 누적 그래프] 수정: 그래프 점은 누적이라 카드에는 학기마다 받아야 할 등급(semNeed)을 씀
+  if(!JS && semNeed != null) futPts.forEach((p) => { futGoal[G_SEMS[p.i]] = semNeed; });
 
   // 카드 맨 위 굵은 줄의 앞부분 (목표 숫자)
   const goalText = (s) => {
@@ -962,7 +996,12 @@ export default function ConsultRoadMap() {
                                 </div>
                               </div>
                               <p className={`cs-goalmsg ${needUp ? 'cs-up' : 'cs-keep'}`}>
-                                {needUp
+                                {/* [로드맵 누적 기준] 수정: 수시는 "남은 학기 몇 등급씩 받아야 누적이 합격선"으로 */}
+                                {needUp && !JS && needImpossible
+                                  ? `남은 학기 모두 1등급이어도 누적 ${gText(bestCum)}등급`
+                                  : needUp && !JS && needRaw != null
+                                  ? `남은 ${remain}학기 ${gText(Math.round(needRaw * 10) / 10)}등급씩 받으면 합격선`
+                                  : needUp
                                   ? `${sText(gap)}${JS ? '점' : '등급'} 더 올리기`
                                   : `${sText(Math.round(Math.abs(nowScore - baseGoal) * 100) / 100)}${JS ? '점' : '등급'} 여유 · 지금 수준 유지`}
                               </p>
@@ -986,7 +1025,7 @@ export default function ConsultRoadMap() {
                   <section className="cm-card cm-strong cs-chart">
                     <div className="cm-card-head">
                       <div className="cm-row">
-                        <h2>{JS ? '모의고사 백분위 변화와 목표' : '내신 등급 변화와 목표'}</h2>
+                        <h2>{JS ? '모의고사 백분위 변화와 목표' : '누적 내신 평균과 목표'}</h2>
                         <span className="cs-legend">
                           <span>
                             <i style={{ borderTopColor: "var(--cm-pt-d)", borderTopWidth: "4px" }}></i>
@@ -1010,7 +1049,7 @@ export default function ConsultRoadMap() {
                       <div className="cm-empty-box cm-small">
                         {JS ? '모의고사를 등록하면 백분위 그래프가 그려져요' : '내신을 등록하면 학기별 그래프가 그려져요'}</div>
                     ) : (
-                      <svg aria-label={JS ? '모의고사 백분위 변화와 목표' : '내신 등급 변화와 목표'} role="img" viewBox="0 0 650 300">
+                      <svg aria-label={JS ? '모의고사 백분위 변화와 목표' : '누적 내신 평균과 목표'} role="img" viewBox="0 0 650 300">
                         {/* 앞으로 영역 - 지금 칸부터 오른쪽 끝까지 (마지막 칸이면 안 그림) */}
                         {nowIdx < lastIdx && (
                           <>
