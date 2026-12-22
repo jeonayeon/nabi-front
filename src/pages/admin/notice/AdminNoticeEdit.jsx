@@ -29,6 +29,7 @@ export default function AdminNoticeEdit() {
   const [isPinned, setIsPinned] = useState(false)
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
+  const [file, setFile] = useState(null) // 첨부 파일
 
   const navigate = useNavigate();
 
@@ -72,6 +73,7 @@ export default function AdminNoticeEdit() {
     formData.append("startDate", startDate)
     formData.append("endDate", endDate)
     formData.append("type", "NOTICE")
+    if (file) formData.append("file", file) // 첨부 파일 추가
 
     kaxios(token, setToken).post("/admin/boardRegist", formData)
       .then(res=> {
@@ -133,7 +135,7 @@ export default function AdminNoticeEdit() {
           </b>
           <textarea className="cm-input" placeholder="공지 내용을 입력하세요" value={content} rows="8" style={{ margin: "6px 0 14px" }} onChange={(e)=>setContent(e.target.value)} />
           <b>첨부 이미지</b>
-          <input className="cm-input" style={{ marginTop: "6px" }} type="file" />
+          <input className="cm-input" style={{ marginTop: "6px" }} type="file" onChange={(e) => setFile(e.target.files[0])} />
         </div>
 
 

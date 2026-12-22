@@ -144,7 +144,7 @@ export default function AdminMemberDetail() {
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>학교</td>
-              <td>{member.schoolName} · {member.schoolLevel}{member.grade}</td>
+              <td>{member.schoolName} · {{ HIGH: '고등학생', MIDDLE: '중학생' }[member.schoolLevel] || member.schoolLevel}{member.grade ? ` ${member.grade}학년` : ''}</td>
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>플랜</td>

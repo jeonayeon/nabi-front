@@ -65,7 +65,7 @@ export default function AdminReportDetail() {
     { width: null, text: "제목", text2: report.title },
     { width: null, text: "작성자", text2: report.memberName },
     { width: null, text: "접수일", text2: fmtDate(report.createdAt) },
-    { width: null, text: "오류 유형", text2: report.targetType },
+    { width: null, text: "오류 유형", text2: ({ QUESTION: '문제', GRADING: '채점', SYSTEM: '시스템', JOKBO: '족보', OTHER: '기타' }[report.targetType] || report.targetType || '-') },
     { width: null, text: "처리 상태", text2: '', hasStatus: true },
     { width: null, text: "관련 문제", text2: '', hasProblemLink: !!report.targetId, targetId: report.targetId }
   ];

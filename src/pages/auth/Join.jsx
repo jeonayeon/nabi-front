@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { kaxios } from '../../config'
 import Modal from '../../components/common/Modal';
@@ -55,6 +55,10 @@ export default function Join() {
   const [emailSent, setEmailSent] = useState(false)
   const [password, setPassword] = useState('')
   const [passwordCofirm, setPasswordConfirm] = useState('')
+
+  // 검증 통과 여부 state — 다음 단계 버튼 클릭 시 체크용
+  const [isIdChecked, setIsIdChecked] = useState(false)       // 아이디 중복확인 통과 여부
+  const [isEmailVerified, setIsEmailVerified] = useState(false) // 이메일 인증 완료 여부
   
   const fileRef = useRef(null)   // 숨겨진 못생긴 버튼을 대신 눌러주는 용도
   const imgRef = useRef(null)    // 미리보기 이미지 태그를 직접 바꿔주는 용도
@@ -63,7 +67,18 @@ export default function Join() {
   const [idMsg, setIdMsg] = useState(null)
   const [emailMsg, setEmailMsg] = useState(null)
   const [emailCheckMsg, setEmailCheckMsg] = useState(null)
+  const [pwRuleMsg, setPwRuleMsg] = useState(null)   // 비밀번호 규칙 검증 메시지
   const [passwordMsg, setPasswordMsg] = useState(null)
+
+  // 인증번호 발송 쿨다운 (60초) — 중복 발송 방지
+  const [emailCooldown, setEmailCooldown] = useState(0)
+
+  // 쿨다운 카운트다운 타이머
+  useEffect(() => {
+    if (emailCooldown <= 0) return;
+    const timer = setTimeout(() => setEmailCooldown(emailCooldown - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [emailCooldown]);
 
   const navigate = useNavigate()
 
@@ -109,8 +124,10 @@ export default function Join() {
     ).then(res=> {
         if(res.data === true) {
           setIdMsg({ type: 'error', text: '이미 사용 중인 아이디입니다.' })
+          setIsIdChecked(false)
         } else {
           setIdMsg({ type: 'success', text: '사용 가능한 아이디입니다.' })
+          setIsIdChecked(true)  // 중복확인 통과
         }
     }).catch(err=> {
       console.log(err)
@@ -118,19 +135,21 @@ export default function Join() {
   }
 
 
-  // 3. 이메일 인증 
-  //   1) 인증번호 발송하기
+  // 3. 이메일 인증
+  //   1) 인증번호 발송하기 — 발송 성공 시 60초 쿨다운으로 중복 발송 방지
   const verifyEmail = (e) => {
     e.preventDefault()
+    if (emailCooldown > 0) return;  // 쿨다운 중이면 무시
 
-    kaxios(null, null).post("/join/verifyEmail", null, 
+    kaxios(null, null).post("/join/verifyEmail", null,
       {
         params: {email}
       }
     ).then(res=> {
       if(res.data === true) {
         setEmailMsg({ type: 'success', text: '메일로 인증번호가 발송되었습니다.' })
-        setEmailSent(true)  // 정상적으로 발송됐으면 인증 블록 띄우기
+        setEmailSent(true)
+        setEmailCooldown(60)  // 60초 쿨다운 시작
       } else {
         setEmailMsg({ type: 'error', text: '인증번호 발송에 실패했습니다.' })
       }
@@ -152,8 +171,10 @@ export default function Join() {
     ).then(res=> {
       if(res.data === true) {
         setEmailCheckMsg({ type: 'success', text: '메일 인증에 성공하였습니다.' })
+        setIsEmailVerified(true)  // 이메일 인증 통과
       } else {
         setEmailCheckMsg({ type: 'error', text: '이메일 인증에 실패하였습니다.' })
+        setIsEmailVerified(false)
       }
     }).catch(err=> {
       console.log(err)
@@ -162,7 +183,28 @@ export default function Join() {
   }
 
 
-  // 4. 비밀번호 일치 확인
+  // 4. 비밀번호 규칙 검증 — 8~20자, 영문+숫자+특수문자 각각 1개 이상 포함
+  const PW_REGEX = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,20}$/
+  const validatePassword = (pw) => {
+    setPassword(pw)
+    if (pw === '') {
+      setPwRuleMsg(null)
+    } else if (!PW_REGEX.test(pw)) {
+      setPwRuleMsg({ type: 'error', text: '8~20자, 영문·숫자·특수문자를 모두 포함해야 합니다.' })
+    } else {
+      setPwRuleMsg({ type: 'success', text: '사용 가능한 비밀번호입니다.' })
+    }
+    // 비밀번호가 바뀌면 비밀번호 확인도 다시 체크
+    if (passwordCofirm !== '') {
+      if (pw === passwordCofirm) {
+        setPasswordMsg({ type: 'success', text: '비밀번호가 일치합니다.' })
+      } else {
+        setPasswordMsg({ type: 'error', text: '비밀번호가 일치하지 않습니다.' })
+      }
+    }
+  }
+
+  // 5. 비밀번호 일치 확인
   const CheckPasswordConfirm = (e) => {
     setPasswordConfirm(e)
 
@@ -183,9 +225,26 @@ export default function Join() {
   }
 
 
-  // 6. 다음 단계로 이동
+  // 7. 다음 단계로 이동 — 모든 검증을 통과해야 넘어감
   const goNext = (e) => {
     e.preventDefault()
+
+    // 빈 칸 체크
+    if (!name.trim()) { alert('이름을 입력해주세요.'); return }
+    if (!id.trim()) { alert('아이디를 입력해주세요.'); return }
+
+    // 아이디 중복확인 통과 여부
+    if (!isIdChecked) { alert('아이디 중복확인을 해주세요.'); return }
+
+    // 이메일 인증 통과 여부
+    if (!email.trim()) { alert('이메일을 입력해주세요.'); return }
+    if (!isEmailVerified) { alert('이메일 인증을 완료해주세요.'); return }
+
+    // 비밀번호 규칙 체크
+    if (!PW_REGEX.test(password)) { alert('비밀번호는 8~20자, 영문·숫자·특수문자를 모두 포함해야 합니다.'); return }
+
+    // 비밀번호 일치 체크
+    if (password !== passwordCofirm) { alert('비밀번호가 일치하지 않습니다.'); return }
 
     // 필수 약관동의 해야지 넘어갈 수 있음
     const requiredOk = CARD_LIST.every((it, i) => !it.hasSpan || agreements[i])
@@ -266,12 +325,15 @@ export default function Join() {
             <b style={{ display: "block", marginBottom: "6px" }}>아이디</b>
             <div style={{ display: "flex", gap: "8px" }}>
               <input className="cm-input" placeholder="영문, 숫자 포함 4~16자" style={{ flex: 1 }} 
-                      type="text" name="id" required onChange={(e)=>{setId(e.target.value); setIdMsg('');}} />
+                      type="text" name="id" required onChange={(e)=>{setId(e.target.value); setIdMsg(null); setIsIdChecked(false);}} />
               <button className="cm-btn cm-btn-outline" style={{ whiteSpace: "nowrap" }} onClick={checkId}>중복확인</button>
             </div>
-            <div style={{ fontSize: "13px", marginTop: "6px", color: idMsg?.type === 'success' ? "#2563eb" : "#dc2626" }}>
-              {idMsg?.text}
-            </div>
+            {idMsg?.text && (
+              <div style={{ fontSize: "13px", marginTop: "6px", color: idMsg?.type === 'success' ? "#2563eb" : "#dc2626" }}>
+                {idMsg.text}
+              </div>
+            )}
+            <div style={{ marginBottom: "16px" }} />
 
 
             {/* 4. 이메일 */}
@@ -279,12 +341,18 @@ export default function Join() {
             <div style={{ display: "flex", gap: "8px" }}>
               <input className="cm-input" placeholder="example@email.com" style={{ flex: 1 }} defaultValue="" 
                       type="text" name="email" required onChange={(e)=>setEmail(e.target.value)} />
-              <button className="cm-btn cm-btn-outline" style={{ whiteSpace: "nowrap" }} onClick={verifyEmail}>인증번호 전송</button>
+              <button className="cm-btn cm-btn-outline" style={{ whiteSpace: "nowrap" }} onClick={verifyEmail}
+                      disabled={emailCooldown > 0}>
+                {emailCooldown > 0 ? `재전송 (${emailCooldown}초)` : '인증번호 전송'}
+              </button>
             </div>
 
-            <div style={{ fontSize: "13px", marginTop: "6px", marginBottom: "16px", color: emailMsg?.type === 'success' ? "#2563eb" : "#dc2626" }}>
-              {emailMsg?.text}
-            </div>
+            {emailMsg?.text && (
+              <div style={{ fontSize: "13px", marginTop: "6px", color: emailMsg?.type === 'success' ? "#2563eb" : "#dc2626" }}>
+                {emailMsg.text}
+              </div>
+            )}
+            <div style={{ marginBottom: "16px" }} />
 
 
             {emailSent && (
@@ -302,17 +370,26 @@ export default function Join() {
             )}
 
 
-            {/* 5. 비밀번호 */}
+            {/* 6. 비밀번호 */}
             <b style={{ display: "block", marginBottom: "6px" }}>비밀번호</b>
-            <input className="cm-input" placeholder="8~20자, 영문·숫자·특수문자 포함" style={{ marginBottom: "16px" }} 
-                  type="password" name="password" onChange={(e)=>setPassword(e.target.value)} />
+            <input className="cm-input" placeholder="8~20자, 영문·숫자·특수문자 포함"
+                  type="password" name="password" onChange={(e)=>validatePassword(e.target.value)} />
+            {pwRuleMsg?.text && (
+              <div style={{ fontSize: "13px", marginTop: "6px", color: pwRuleMsg?.type === 'success' ? "#2563eb" : "#dc2626" }}>
+                {pwRuleMsg.text}
+              </div>
+            )}
+            <div style={{ marginBottom: "16px" }} />
 
             <b style={{ display: "block", marginBottom: "6px" }}>비밀번호 확인</b>
-            <input className="cm-input" placeholder="비밀번호를 다시 입력하세요" style={{ marginBottom: "6px" }} 
+            <input className="cm-input" placeholder="비밀번호를 다시 입력하세요"
                   type="password" name="passwordConfirm" onChange={(e)=>CheckPasswordConfirm(e.target.value)} />
-            <div style={{ fontSize: "13px", marginTop: "6px", marginBottom: "18px", color: passwordMsg?.type === 'success' ? "#2563eb" : "#dc2626" }}>
-              {passwordMsg?.text}
-            </div>  
+            {passwordMsg?.text && (
+              <div style={{ fontSize: "13px", marginTop: "6px", color: passwordMsg?.type === 'success' ? "#2563eb" : "#dc2626" }}>
+                {passwordMsg.text}
+              </div>
+            )}
+            <div style={{ marginBottom: "18px" }} />  
 
 
 

@@ -55,8 +55,8 @@ export default function AdminJokboList() {
 
 
 
-  const statusLabel = (v) => ({ PENDING: '승인대기', APPROVED: '승인', REJECT: '반려' }[v] || v);
-  const statusClass = (v) => ({ PENDING: 'cm-badge-wait', APPROVED: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
+  const statusLabel = (v) => ({ PENDING: '승인대기', APPROVED: '승인', REJECT: '반려', REJECTED: '반려' }[v] || v);
+  const statusClass = (v) => ({ PENDING: 'cm-badge-wait', APPROVED: 'cm-badge-good', REJECT: 'cm-badge-bad', REJECTED: 'cm-badge-bad' }[v] || '');
 
 
 
@@ -96,7 +96,8 @@ export default function AdminJokboList() {
           <colgroup>
             <col style={{ width: '13%' }} />
             <col style={{ width: '6%' }} />
-            <col style={{ width: '34%' }} />
+            <col style={{ width: '6%' }} />
+            <col style={{ width: '28%' }} />
             <col style={{ width: '9%' }} />
             <col style={{ width: '13%' }} />
             <col style={{ width: '8%' }} />
@@ -106,6 +107,8 @@ export default function AdminJokboList() {
             <tr>
               <th style={{ whiteSpace: 'nowrap' }}>학교명</th>
               <th style={{ whiteSpace: 'nowrap' }}>학년</th>
+              {/* 유저 페이지(JokboList)와 일치 — 과목 칼럼 추가 */}
+              <th style={{ whiteSpace: 'nowrap' }}>과목</th>
               <th>파일명</th>
               <th style={{ whiteSpace: 'nowrap' }}>업로더</th>
               <th style={{ whiteSpace: 'nowrap' }}>업로드 일시</th>
@@ -118,6 +121,7 @@ export default function AdminJokboList() {
                   {jokbo.schoolName}
                 </td>
                 <td style={{ whiteSpace: 'nowrap' }}>{jokbo.grade}학년</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{jokbo.subject}</td>
                 <td style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   <span
                     className="cm-small-link"
@@ -136,7 +140,7 @@ export default function AdminJokboList() {
                 </td>
 
                 <td style={{ maxWidth: '200px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {jokbo.status === 'REJECTED' ? (jokbo.rejectReason || '-') : '—'}
+                  {(jokbo.status === 'REJECTED' || jokbo.status === 'REJECT') ? (jokbo.rejectReason || '-') : '—'}
                 </td>
               </tr>
             ))}

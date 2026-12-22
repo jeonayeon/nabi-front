@@ -185,7 +185,7 @@ const handleSync = () => {
                   <span className="cm-small-link" onClick={() => navigate(`/admin/school/detail?schoolId=${school.schoolId}`)}><b>{school.name}</b></span>
                 </td>
                 <td>{school.address}</td>
-                <td>{school.schoolLevel}·{school.schoolType}</td>
+                <td>{{ HIGH: '고등학교', MIDDLE: '중학교' }[school.schoolLevel] || school.schoolLevel}·{school.schoolType}</td>
                 <td>
                   {school.status === 'ACTIVE' ? (
                     <span className="cm-badge cm-badge-good">운영중</span>

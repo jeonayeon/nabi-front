@@ -68,6 +68,9 @@ export default function AdminSchoolDetail() {
   const statusLabel = (v) => ({ PENDING: '대기', APPROVED: '승인', REJECT: '반려' }[v] || v);
   const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
 
+  // 시험 유형 한글 매핑 — 유저 페이지와 동일
+  const EXAM_LABEL = { MIDTERM: '중간고사', FINAL: '기말고사' };
+
   const approveCount = jokboList.filter(j => j.status === 'APPROVED').length;
   const pendingCount = jokboList.filter(j => j.status === 'PENDING').length;
 
@@ -180,7 +183,7 @@ export default function AdminSchoolDetail() {
                 <tr key={jokbo.jokboId}>
                   <td>
                     <span className="cm-small-link" onClick={() => navigate(`/admin/jokbo/detail?jokboId=${jokbo.jokboId}`)}>
-                      {jokbo.year}년 {jokbo.semester}학기 {jokbo.examType}고사
+                      {jokbo.year}년 {jokbo.semester}학기 {EXAM_LABEL[jokbo.examType] || jokbo.examType}
                     </span>
                   </td>
                   <td>{jokbo.subject}</td>

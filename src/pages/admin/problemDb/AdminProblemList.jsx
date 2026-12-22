@@ -15,6 +15,9 @@ import Pager from '../../../components/common/admin_paging/Pager';
 const statusLabel = (v) => ({ PENDING: '검수 대기', APPROVED: '승인', REJECT: '반려' }[v] || v);
 const statusClass = (v) => ({ PENDING: 'cm-badge-wait', APPROVED: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
 
+// 과목 enum → 한글 매핑 (백엔드가 이미 한글이면 그대로 통과)
+const subjectLabel = (v) => ({ KOREAN: '국어', MATH: '수학', ENGLISH: '영어' }[v] || v);
+
 
 export default function AdminProblemList() {
 
@@ -26,11 +29,21 @@ export default function AdminProblemList() {
   const [reviewStatus, setReviewStatus] = useState('')
 
   const [questionList, setQuestionList] = useState([])
+  const [pendingTotal, setPendingTotal] = useState(0) // 검수 대기 전체 건수
 
   const { page, setPage, allPage, pageBtn, applyPageInfo, totalCount } = usePagination()
 
   const navigate = useNavigate();
 
+
+  // 검수 대기 전체 건수 조회
+  const fetchPendingCount = () => {
+    kaxios(token, setToken).post("/admin/questionList", null, {
+      params: { reviewStatus: 'PENDING', page: 1 }
+    }).then(res => {
+      setPendingTotal(res.data.pageInfo?.totalCount ?? res.data.questionList?.length ?? 0)
+    }).catch(() => {})
+  }
 
   // 1.
   const submit = () => {
@@ -48,6 +61,7 @@ export default function AdminProblemList() {
 
   useEffect(()=> {
     submit()
+    fetchPendingCount()
   }, [keyword, schoolLevel, gradeLevel, subjectName, reviewStatus, page])
 
 
@@ -91,7 +105,7 @@ export default function AdminProblemList() {
         <div className="cm-flex-between" style={{ marginBottom: "14px" }}>
           <div className="cm-section-title" style={{ margin: "0" }}>문제 목록</div>
           <div>
-            <span className="cm-badge cm-badge-soft" style={{ marginRight: "8px" }}>검수 대기 {questionList.filter(q=>q.reviewStatus === 'PENDING').length}건</span>
+            <span className="cm-badge cm-badge-soft" style={{ marginRight: "8px" }}>검수 대기 {pendingTotal}건</span>
             <span className="cm-badge">전체 {totalCount}건</span>
           </div>
         </div>
@@ -166,7 +180,7 @@ export default function AdminProblemList() {
                   </div>
                 </td>
                 <td>{question.schoolName}·{question.gradeLevel}학년</td>
-                <td>{question.subjectName}·{question.unitName}</td>
+                <td>{subjectLabel(question.subjectName)}·{question.unitName}</td>
                 <td>{fmtDate(question.createdAt)}</td>
                 <td>
                   <span className={`cm-badge ${statusClass(question.reviewStatus)}`}>

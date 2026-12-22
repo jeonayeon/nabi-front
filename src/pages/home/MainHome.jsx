@@ -1,10 +1,15 @@
 import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
 
 /**
  * 홈 (서비스 소개·캐러셀·주요 기능)
  * URL: /
- * 정의서: 준수_홈_v16 탭
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
+ *
+ * [구조 — 위에서 아래로]
+ * 1. 히어로 + 나비 로드맵: 소개 + CTA + 5단계 인터랙티브 로드맵 (나비가 따라가며 단계 소개)
+ * 2. 캐러셀: 실제 화면 미리보기 (6장)
+ * 3. 고민→해결: 학생이 공감할 고민 4가지 + 나비의 답
+ * 4. 마지막 CTA: 무료 시작 유도
  */
 
 /* ---------- 더미 데이터 ---------- */
@@ -24,90 +29,168 @@ const FRAME_BODY_LIST_2 = [
   { title: "2", text: "이차함수 최대·최소", title2: "54%", width: "54%" },
   { title: "3", text: "복소수 거듭제곱 성질", title2: "48%", width: "48%" },
 ];
-const STATS2_LIST = [
-  { title: "12,400", text: "명", text2: "함께하는 학생" },
-  { title: "3,200", text: "장", text2: "모인 족보" },
-  { title: "58", text: "만 개", text2: "분석한 오답" },
-  { title: "4.8", text: "/ 5", text2: "컨설팅 후기 평점" },
-];
-const MINI_TODO_LIST = [
-  { on: true, text: "국어", miniTodo: "수능 독서 지문 2개" },
-  { on: true, text: "수학", miniTodo: "로그함수 기출 6문항" },
-  { on: false, text: "영어", miniTodo: "빈칸 추론 10문항" },
-];
-const MINI_BAR_LIST = [
-  { text: "12번 서술형", width: "68%", text2: "68%" },
-  { text: "7번 함수", width: "54%", text2: "54%" },
-  { text: "15번 확률", width: "41%", text2: "41%" },
-];
-const STEP_LIST = [
+
+/* ── 나비 로드맵 5단계 ── */
+const ROADMAP = [
   {
-    num: "1",
-    stepK: "진단",
-    title: "레벨테스트로 지금 수준 확인",
-    text: "학년 · 과목을 고르고 20문항을 풀어요",
-    text2: "과목별 수준과 약점 단원을 결과로 보여줘요",
-    text3: "결과는 플랜과 약점 분석에 바로 쓰여요",
-    text4: "약 10분",
-    text5: "무료",
+    num: 1, label: "수준 진단", color: "#E5806C", desc: "AI가 실력 파악",
+    details: ["학년·과목을 고르고 20문항 풀기", "과목별 수준과 약점 단원 확인", "결과가 맞춤 플랜에 바로 반영"],
   },
   {
-    num: "2",
-    stepK: "플랜",
-    title: "시험 일정에 맞춘 플랜 받기",
-    text: "학교 시험 일정 · 범위나 목표 모의고사를 입력해요",
-    text2: "내신 · 정시 플랜이 주간 · 월간으로 만들어져요",
-    text3: "할 일은 직접 옮기고 빼고, 매주 월요일에 점검해요",
-    text4: "1분 설정",
-    text5: "프리미엄",
+    num: 2, label: "맞춤 플랜", color: "#5B7BD5", desc: "나만의 학습 계획",
+    details: ["시험 일정·범위 입력하면 자동 생성", "내신·정시 플랜이 주간·월간으로", "매주 월요일 자동 점검·조정"],
   },
   {
-    num: "3",
-    stepK: "풀이",
-    title: "문제 풀고 사진으로 채점",
-    text: "오늘의 학습에서 할 일을 하나씩 풀어요",
-    text2: "풀이 사진을 올리면 AI가 채점 · 첨삭해요",
-    text3: "틀린 문제는 오답노트에 자동으로 모여요",
-    text4: "매일",
-    text5: "일반 풀이 무료",
+    num: 3, label: "사진 채점", color: "#7B61C1", desc: "찍으면 바로 채점",
+    details: ["풀이 사진을 올리면 AI가 채점", "틀린 부분 첨삭 피드백 제공", "오답노트에 자동으로 모아 관리"],
   },
   {
-    num: "4",
-    stepK: "분석 · 컨설팅",
-    title: "약점 보고 입시 전략 세우기",
-    text: "약점 · 성적 분석이 매주 업데이트돼요",
-    text2: "목표 학교 기준으로 AI 입시 상담을 받아요",
-    text3: "로드맵과 비슷한 성적대 합격 통계로 전략을 세워요",
-    text4: "매주",
-    text5: "프리미엄",
+    num: 4, label: "약점 분석", color: "#2AA876", desc: "틀린 패턴 분석",
+    details: ["취약 유형을 순위로 정리", "과목별 성적 추이 그래프", "매주 업데이트되는 분석 리포트"],
+  },
+  {
+    num: 5, label: "입시 전략", color: "#D4853E", desc: "수시·정시 컨설팅",
+    details: ["목표 대학 기준 AI 입시 상담", "비슷한 성적대 합격 통계 비교", "수시·정시 최적 전략 추천"],
   },
 ];
-const RV_BARS_LIST = [
-  { text: "5점", width: "82%", text2: "82%" },
-  { text: "4점", width: "13%", text2: "13%" },
-  { text: "3점 이하", width: "5%", text2: "5%" },
-];
+
+/* ── 나비 로드맵 컴포넌트 (3초마다 자동 전환 + 클릭) ── */
+function NabiRoadmap() {
+  const [active, setActive] = useState(0);
+  const timer = useRef(null);
+
+  const startTimer = () => {
+    clearInterval(timer.current);
+    timer.current = setInterval(() => setActive(p => (p + 1) % ROADMAP.length), 3000);
+  };
+  useEffect(() => { startTimer(); return () => clearInterval(timer.current); }, []);
+
+  const pick = i => { setActive(i); startTimer(); };
+  const step = ROADMAP[active];
+
+  /* 각 마커의 y좌표를 곡선 위에 맞추기 위한 함수 */
+  const getY = i => {
+    const t = i / (ROADMAP.length - 1);           // 0~1
+    return 60 + Math.sin(t * Math.PI * 2) * 25;   // SVG viewBox 기준 y
+  };
+
+  return (
+    <div style={{ marginTop: "44px", width: "100%", maxWidth: "780px", marginInline: "auto" }}>
+      {/* 곡선 경로 + 마커 */}
+      <div style={{ position: "relative", height: "170px", marginBottom: "20px" }}>
+        {/* SVG 곡선 */}
+        <svg viewBox="0 0 900 120" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" }} preserveAspectRatio="none">
+          {/* 배경 경로 */}
+          <path d="M 0 60 Q 112 20, 225 60 Q 337 100, 450 60 Q 562 20, 675 60 Q 787 100, 900 60"
+            fill="none" stroke="var(--line)" strokeWidth="4" strokeLinecap="round" />
+          {/* 활성 구간 채움 */}
+          <path d="M 0 60 Q 112 20, 225 60 Q 337 100, 450 60 Q 562 20, 675 60 Q 787 100, 900 60"
+            fill="none" stroke={step.color} strokeWidth="4" strokeLinecap="round"
+            strokeDasharray="900" strokeDashoffset={900 - 900 * (active + 1) / ROADMAP.length}
+            style={{ transition: "stroke-dashoffset .6s ease, stroke .4s ease" }} />
+        </svg>
+
+        {/* 마커들 */}
+        {ROADMAP.map((s, i) => {
+          const on = i === active;
+          const done = i < active;
+          const left = 10 + i * 80 / (ROADMAP.length - 1);           // %
+          const yPx = (getY(i) / 120) * 100;                          // % of container
+          return (
+            <div key={i} onClick={() => pick(i)}
+              style={{ position: "absolute", left: `${left}%`, top: `${yPx}%`, transform: "translate(-50%,-50%)",
+                display: "flex", flexDirection: "column", alignItems: "center", gap: "5px", cursor: "pointer", zIndex: 2 }}>
+              {/* 나비 아이콘 */}
+              {on && <span style={{ fontSize: "18px", animation: "nabiFloat 1.4s ease-in-out infinite", marginBottom: "-2px" }}>🦋</span>}
+              {/* 원형 번호 */}
+              <div style={{
+                width: 34, height: 34, borderRadius: "50%", border: `3px solid ${s.color}`,
+                background: on || done ? s.color : "#fff",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                transform: on ? "scale(1.25)" : "scale(1)",
+                boxShadow: on ? `0 0 0 5px ${s.color}22, 0 4px 12px ${s.color}44` : "0 2px 6px rgba(0,0,0,.07)",
+                transition: "all .4s ease",
+              }}>
+                <span style={{ color: on || done ? "#fff" : s.color, fontSize: "13px", fontWeight: 700 }}>{s.num}</span>
+              </div>
+              {/* 라벨 */}
+              <span style={{ fontSize: "12px", fontWeight: on ? 700 : 500, color: on ? s.color : "var(--muted)",
+                whiteSpace: "nowrap", transition: "all .3s ease" }}>{s.label}</span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 상세 카드 */}
+      <div key={active} style={{
+        background: "var(--card)", border: "1px solid var(--line)", borderRadius: "16px",
+        borderTop: `3px solid ${step.color}`, padding: "22px 24px",
+        animation: "nabiFadeIn .35s ease",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "14px", flexWrap: "wrap" }}>
+          <span style={{ fontSize: "11px", fontWeight: 700, padding: "2px 10px", borderRadius: "20px",
+            background: `${step.color}15`, color: step.color, letterSpacing: ".4px" }}>STEP {step.num}</span>
+          <b style={{ fontSize: "17px" }}>{step.label}</b>
+          <span style={{ fontSize: "13px", color: "var(--muted)" }}>{step.desc}</span>
+        </div>
+        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "9px" }}>
+          {step.details.map((d, j) => (
+            <li key={j} style={{ display: "flex", alignItems: "center", gap: "9px", fontSize: "14px", color: "var(--ink)" }}>
+              <span style={{ width: 6, height: 6, borderRadius: "50%", background: step.color, flexShrink: 0 }} />
+              {d}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* 하단 인디케이터 (모바일에서 유용) */}
+      <div style={{ display: "flex", justifyContent: "center", gap: "5px", marginTop: "14px" }}>
+        {ROADMAP.map((s, i) => (
+          <button key={i} onClick={() => pick(i)}
+            style={{ width: i === active ? 22 : 8, height: 8, borderRadius: 4, border: "none", padding: 0,
+              background: i === active ? s.color : "var(--line)", cursor: "pointer", transition: "all .3s ease" }} />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function MainHome() {
   const navigate = useNavigate();
   return (
     <>
+      {/* 나비 애니메이션 키프레임 */}
+      <style>{`
+        @keyframes nabiFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+        @keyframes nabiFadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+      `}</style>
+
       <div className="cm-lp">
+        {/* ───── 1. 히어로 + 나비 로드맵 ───── */}
         <section className="lp-hero2">
           <h1>
-            내신·수능 대비부터 입시 컨설팅까지,
-            <br />
+            <span className="lp-hl">나</span>만의 공부{' '}
+            <span className="lp-hl">비</span>서,{' '}
             <span className="lp-hl">나비</span>
-            {' '}하나로 끝내요
           </h1>
           <p className="lp-lead">
-            약점 분석, 맞춤 플랜, 족보 문제풀이, 입시 로드맵을 한 곳에서 관리해요.
+            수준 진단부터 맞춤 플랜, 사진 채점, 약점 분석,
             <br />
-            학생도 학부모도 같은 화면으로 확인해요.
+            입시 전략까지 — AI가 공부 전 과정을 챙겨줘요.
           </p>
           <div className="lp-cta lp-cta-c">
             <button className="cm-btn lp-btn-main" onClick={() => navigate('/join')}>무료로 시작하기</button>
             <button className="cm-btn cm-btn-outline" onClick={() => navigate('/login')}>이미 계정이 있어요</button>
+          </div>
+          {/* 나비 로드맵 — 5단계 인터랙티브 */}
+          <NabiRoadmap />
+        </section>
+
+        {/* ───── 2. 캐러셀 — 실제 화면 미리보기 ───── */}
+        <section className="lp-sec">
+          <div className="lp-sec-head">
+            <h2>나비 안에서는 이런 화면을 만나요</h2>
+            <p>가입 후 실제로 보게 될 주요 기능이에요</p>
           </div>
           <div className="lp-carousel-wrap">
             <div className="lp-navbtn cm-prev">‹</div>
@@ -160,36 +243,13 @@ export default function MainHome() {
                     <b style={{ fontSize: "22px" }}>70%</b>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(10,1fr)", gap: "5px" }}>
-                    <div style={{ textAlign: "center", padding: "7px 0", borderRadius: "8px", border: "1px solid var(--line)", fontSize: "12px", fontWeight: 650 }}>
-                      1
-                    </div>
-                    <div style={{ textAlign: "center", padding: "7px 0", borderRadius: "8px", border: "1px solid var(--line)", fontSize: "12px", fontWeight: 650 }}>
-                      2
-                    </div>
-                    <div style={{ textAlign: "center", padding: "7px 0", borderRadius: "8px", border: "1px solid var(--bad)", fontSize: "12px", fontWeight: 650 }}>
-                      3
-                    </div>
-                    <div style={{ textAlign: "center", padding: "7px 0", borderRadius: "8px", border: "1px solid var(--line)", fontSize: "12px", fontWeight: 650 }}>
-                      4
-                    </div>
-                    <div style={{ textAlign: "center", padding: "7px 0", borderRadius: "8px", border: "1px solid var(--line)", fontSize: "12px", fontWeight: 650 }}>
-                      5
-                    </div>
-                    <div style={{ textAlign: "center", padding: "7px 0", borderRadius: "8px", border: "1px solid var(--bad)", fontSize: "12px", fontWeight: 650 }}>
-                      6
-                    </div>
-                    <div style={{ textAlign: "center", padding: "7px 0", borderRadius: "8px", border: "1px solid var(--line)", fontSize: "12px", fontWeight: 650 }}>
-                      7
-                    </div>
-                    <div style={{ textAlign: "center", padding: "7px 0", borderRadius: "8px", border: "1px solid var(--line)", fontSize: "12px", fontWeight: 650 }}>
-                      8
-                    </div>
-                    <div style={{ textAlign: "center", padding: "7px 0", borderRadius: "8px", border: "1px solid var(--bad)", fontSize: "12px", fontWeight: 650 }}>
-                      9
-                    </div>
-                    <div style={{ textAlign: "center", padding: "7px 0", borderRadius: "8px", border: "1px solid var(--line)", fontSize: "12px", fontWeight: 650 }}>
-                      10
-                    </div>
+                    {[1,2,3,4,5,6,7,8,9,10].map(n => (
+                      <div key={n} style={{
+                        textAlign: "center", padding: "7px 0", borderRadius: "8px",
+                        border: `1px solid var(--${[3,6,9].includes(n) ? 'bad' : 'line'})`,
+                        fontSize: "12px", fontWeight: 650
+                      }}>{n}</div>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -232,7 +292,7 @@ export default function MainHome() {
                   </div>
                   <b style={{ fontSize: "15px", display: "block", marginBottom: "6px" }}>2024 2학기 기말고사 · 수학</b>
                   <div className="cm-muted" style={{ fontSize: "13px", marginBottom: "16px" }}>객관식 20 + 서술 3 · 시험지 9장 · 평균 오답률 35% · 가장 어려운 문항 17번 (61%)</div>
-                  <button className="cm-btn cm-sm cm-btn-outline" style={{ width: "100%" }}>🔒 40P로 구매</button>
+                  <button className="cm-btn cm-sm cm-btn-outline" style={{ width: "100%" }}>40P로 구매</button>
                 </div>
               </div>
               <div className="lp-frame lp-c-purple">
@@ -281,173 +341,9 @@ export default function MainHome() {
             </div>
             <div className="lp-navbtn cm-next">›</div>
           </div>
-          <div className="lp-stats2">
-            {STATS2_LIST.map((it, i) => (
-              <div key={i}>
-                <b>
-                  {it.title}
-                  <small>{it.text}</small>
-                </b>
-                <span>{it.text2}</span>
-              </div>
-            ))}
-          </div>
         </section>
-        <section className="lp-sec">
-          <div className="lp-sec-head">
-            <h2>나비로 할 수 있는 것</h2>
-            <p>학습 계획부터 입시까지, 네 가지 흐름으로 나눠 챙겨요</p>
-          </div>
-          <div className="lp-feat">
-            <div className="lp-fcard lp-c-orange">
-              <div className="lp-fcard-h">
-                <span className="lp-ico">
-                  <span className="cm-line-item">
-                    <svg aria-hidden="true" fill="none" height="24" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="24">
-                      <circle className="cm-i-fill" cx="12" cy="12" r="5" />
-                      <circle cx="12" cy="12" r="9" />
-                      <circle cx="12" cy="12" r="5" />
-                      <circle cx="12" cy="12" r="1.5" />
-                    </svg>
-                  </span>
-                </span>
-                <span className="lp-fmenu">오늘의 학습</span>
-                <span className="lp-prem">프리미엄</span>
-              </div>
-              <h3>오늘의 할 일을 자동으로</h3>
-              <p>내신·정시 플랜에서 오늘의 할 일만 골라 보여줘요. 시험 일정과 약점 보완까지 한 화면에서 챙겨요.</p>
-              <ul>
-                <li>플랜에서 가져온 오늘의 할 일</li>
-                <li>시험 일정 · D-day</li>
-                <li>약점 보완 추천</li>
-              </ul>
-              <div className="lp-mini">
-                <div className="lp-mini-h">
-                  <b>오늘의 할 일</b>
-                  <em>2 / 4</em>
-                </div>
-                {MINI_TODO_LIST.map((it, i) => (
-                  <div key={i} className={`lp-mini-todo${it.on ? ' cm-on' : ''}`}>
-                    <i></i>
-                    <span>{it.text}</span>
-                    {it.miniTodo}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="lp-fcard lp-c-green">
-              <div className="lp-fcard-h">
-                <span className="lp-ico">
-                  <span className="cm-line-item">
-                    <svg aria-hidden="true" fill="none" height="24" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="24">
-                      <path className="cm-i-fill" d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5z" />
-                      <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 0 1.5-1.5zM11 19h2" />
-                    </svg>
-                  </span>
-                </span>
-                <span className="lp-fmenu">내신 · 족보</span>
-              </div>
-              <h3>우리 학교 시험에 맞춰</h3>
-              <p>학교·과목별 족보와 출제 경향을 보고, 시험 범위에 맞춘 내신 플랜을 세워요.</p>
-              <ul>
-                <li>학교별 족보 모음 · 포인트 구매</li>
-                <li>오답 · 출제 경향</li>
-                <li>주간 · 월간 내신 플랜</li>
-              </ul>
-              <div className="lp-mini">
-                <div className="lp-mini-h">
-                  <b>○○고 수학 · 오답률 높은 문항</b>
-                </div>
-                {MINI_BAR_LIST.map((it, i) => (
-                  <div key={i} className="lp-mini-bar">
-                    <span>{it.text}</span>
-                    <div>
-                      <i style={{ width: it.width }}></i>
-                    </div>
-                    <em>{it.text2}</em>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="lp-fcard lp-c-purple">
-              <div className="lp-fcard-h">
-                <span className="lp-ico">
-                  <span className="cm-line-item">
-                    <svg aria-hidden="true" fill="none" height="24" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="24">
-                      <path className="cm-i-fill" d="M15 4l5 5L9 20H4v-5z" />
-                      <path d="M15 4l5 5L9 20H4v-5zM13 6l5 5" />
-                    </svg>
-                  </span>
-                </span>
-                <span className="lp-fmenu">문제풀이 · 학습 기록</span>
-              </div>
-              <h3>풀고, 채점하고, 약점까지</h3>
-              <p>사진만 올리면 AI가 채점하고 첨삭해요. 틀린 문제는 오답노트와 약점 분석으로 이어져요.</p>
-              <ul>
-                <li>사진 채점 · 첨삭</li>
-                <li>오답노트 · 다시 풀기</li>
-                <li>약점 · 성적 분석</li>
-              </ul>
-              <div className="lp-mini">
-                <div className="lp-mini-h">
-                  <b>채점 결과</b>
-                  <em>정답률 70%</em>
-                </div>
-                <div className="lp-mini-grid">
-                  <span>1</span>
-                  <span>2</span>
-                  <span className="cm-x">3</span>
-                  <span>4</span>
-                  <span>5</span>
-                  <span className="cm-x">6</span>
-                  <span>7</span>
-                  <span>8</span>
-                  <span className="cm-x">9</span>
-                  <span>10</span>
-                </div>
-              </div>
-            </div>
-            <div className="lp-fcard lp-c-teal">
-              <div className="lp-fcard-h">
-                <span className="lp-ico">
-                  <span className="cm-line-item">
-                    <svg aria-hidden="true" fill="none" height="24" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="24">
-                      <path className="cm-i-fill" d="M9 4l6 2v14l-6-2z" />
-                      <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" />
-                    </svg>
-                  </span>
-                </span>
-                <span className="lp-fmenu">정시 · 입시</span>
-                <span className="lp-prem">프리미엄</span>
-              </div>
-              <h3>목표 대학까지 길을 그려요</h3>
-              <p>모의고사 기준 정시 플랜과 AI 입시 상담, 비슷한 성적대 합격 통계로 전략을 세워요.</p>
-              <ul>
-                <li>정시 플랜</li>
-                <li>AI 입시 상담 · 로드맵</li>
-                <li>비슷한 성적대 통계</li>
-              </ul>
-              <div className="lp-mini">
-                <div className="lp-mini-h">
-                  <b>목표 대학</b>
-                  <em>내신 1.8 필요</em>
-                </div>
-                <div className="lp-mini-row">
-                  <span>○○대 경영</span>
-                  <i className="lp-v lp-v-적정">적정</i>
-                </div>
-                <div className="lp-mini-row">
-                  <span>△△대 경영</span>
-                  <i className="lp-v lp-v-소신">소신</i>
-                </div>
-                <div className="lp-mini-row">
-                  <span>◇◇대 경제</span>
-                  <i className="lp-v lp-v-안정">안정</i>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+
+        {/* ───── 3. 고민→해결 ───── */}
         <section className="lp-sec lp-band">
           <div className="lp-sec-head">
             <h2>이런 고민, 나비는 이렇게 풀어요</h2>
@@ -496,134 +392,12 @@ export default function MainHome() {
             </div>
           </div>
         </section>
-        <section className="lp-sec">
-          <div className="lp-sec-head">
-            <h2>네 단계로 시작해요</h2>
-            <p>가입하고 첫 플랜을 받기까지 하루면 충분해요</p>
-          </div>
-          <div className="lp-steps lp-steps2">
-            {STEP_LIST.map((it, i) => (
-              <div key={i} className="lp-step">
-                <div className="lp-step-h">
-                  <span className="lp-num">{it.num}</span>
-                  <span className="lp-step-k">{it.stepK}</span>
-                </div>
-                <b>{it.title}</b>
-                <ol>
-                  <li>{it.text}</li>
-                  <li>{it.text2}</li>
-                  <li>{it.text3}</li>
-                </ol>
-                <div className="lp-step-meta">
-                  <span>{it.text4}</span>
-                  <span>{it.text5}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-        <section className="lp-sec" id="cm-lp-reviews">
-          <div className="lp-sec-head">
-            <h2>먼저 써본 학생 · 학부모 이야기</h2>
-            <p>실제 사용 기간과 함께 남긴 후기예요</p>
-          </div>
-          <div className="lp-rv-top">
-            <div className="lp-rv-main">
-              <div className="lp-rv-score">
-                4.8
-                <small>{' '}/ 5</small>
-              </div>
-              <div>
-                <div className="lp-rv-stars">
-                  <i></i>
-                  <i></i>
-                  <i></i>
-                  <i></i>
-                  <i></i>
-                </div>
-                <p>후기 1,280개 · 최근 3개월</p>
-              </div>
-            </div>
-            <div className="lp-rv-bars">
-              {RV_BARS_LIST.map((it, i) => (
-                <div key={i}>
-                  <span>{it.text}</span>
-                  <div className="lp-bar cm-sm">
-                    <i style={{ width: it.width, background: "#1F2125" }}></i>
-                  </div>
-                  <em>{it.text2}</em>
-                </div>
-              ))}
-            </div>
-            <div className="lp-rv-kw">
-              <span className="lp-rv-label">자주 나온 말</span>
-              <div>
-                <span>플랜이 안 틀어져요</span>
-                <span>우리 학교 족보</span>
-                <span>약점이 보여요</span>
-                <span>채점이 빨라요</span>
-              </div>
-            </div>
-          </div>
-          <div className="lp-rv-grid">
-            <div className="lp-rv-card lp-c-green">
-              <span className="lp-mchip">족보</span>
-              {' '}
-              <b>서술형 준비가 훨씬 쉬워졌어요</b>
-              <p>우리 학교 기출 경향을 보고 오답률 높은 문제부터 풀었더니 서술형에서 덜 헤맸어요.</p>
-              <div className="lp-rv-who">
-                <span className="lp-av">고2</span>
-                <div>
-                  <b>고2 학생</b>
-                  <em>4개월째 사용</em>
-                </div>
-              </div>
-            </div>
-            <div className="lp-rv-card lp-c-orange">
-              <span className="lp-mchip">오늘의 학습</span>
-              {' '}
-              <b>억지로 하는 느낌이 없어졌어요</b>
-              <p>아이가 플랜표를 스스로 옮기고 고쳐요. 주간 점검 알림 덕분에 저도 따로 챙길 게 줄었어요.</p>
-              <div className="lp-rv-who">
-                <span className="lp-av">고1</span>
-                <div>
-                  <b>고1 학부모</b>
-                  <em>6개월째 사용</em>
-                </div>
-              </div>
-            </div>
-            <div className="lp-rv-card lp-c-teal">
-              <span className="lp-mchip">입시 로드맵</span>
-              {' '}
-              <b>목표까지 얼마 남았는지 보여요</b>
-              <p>목표 등급이랑 지금 성적 차이를 보고 수학 비중을 늘렸더니 모의고사 점수가 올랐어요.</p>
-              <div className="lp-rv-who">
-                <span className="lp-av">고3</span>
-                <div>
-                  <b>고3 학생</b>
-                  <em>1년째 사용</em>
-                </div>
-              </div>
-            </div>
-            <div className="lp-rv-card lp-c-purple">
-              <span className="lp-mchip">약점 분석</span>
-              {' '}
-              <b>틀리는 유형이 딱 보여요</b>
-              <p>오답을 모아 두기만 했는데, 순위로 보니까 뭘 먼저 해야 할지 바로 알겠어요.</p>
-              <div className="lp-rv-who">
-                <span className="lp-av">고2</span>
-                <div>
-                  <b>고2 학생</b>
-                  <em>3개월째 사용</em>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+
+        {/* ───── 4. 마지막 CTA ───── */}
         <section className="lp-final">
           <div>
-            <h2>지금 바로 나비와 시작해 보세요</h2>
-            <p>가입은 1분이면 충분해요 · 일반 문제풀이는 무료예요</p>
+            <h2>나만의 공부 비서, 지금 시작해 보세요</h2>
+            <p>가입 1분 · 레벨테스트와 일반 문제풀이는 무료예요</p>
           </div>
           <div className="lp-cta">
             <button className="cm-btn lp-btn-main" onClick={() => navigate('/join')}>무료로 시작하기</button>

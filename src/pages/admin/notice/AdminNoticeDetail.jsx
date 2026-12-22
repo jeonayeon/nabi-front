@@ -147,6 +147,17 @@ export default function AdminNoticeDetail() {
         <div className="cm-card" style={{ background: 'var(--info-bg)', border: 'none', marginTop: '14px', whiteSpace: 'pre-line' }}>
           {board.content}
         </div>
+
+        {/* 첨부파일 표시/다운로드 */}
+        {board.fileName && (
+          <div style={{ marginTop: '14px', padding: '12px 16px', background: '#f8f8f8', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ color: 'var(--muted)', fontSize: '13px' }}>첨부파일</span>
+            <a href={`/api/admin/boardFile?boardId=${boardId}`} download={board.fileName} className="cm-small-link" style={{ fontWeight: 600 }}>
+              {board.fileName}
+            </a>
+          </div>
+        )}
+
         <div className="cm-flex-between" style={{ marginTop: '16px' }}>
           <button className="cm-btn cm-sm" onClick={handleDelete}>삭제</button>
           <button className="cm-btn cm-primary cm-sm" onClick={() => navigate(`/admin/notice/edit?boardId=${boardId}`)}>수정</button>

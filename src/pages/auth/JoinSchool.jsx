@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { joinFormAtom } from '../../atoms';
 import { kaxios } from '../../config';
 import { useAtomValue } from 'jotai';
@@ -26,7 +26,32 @@ export default function JoinSchool() {
 
   const navigate = useNavigate();
 
-  
+  // 디바운스 타이머 ref — 입력이 멈춘 뒤 300ms 후에 검색 요청
+  const debounceRef = useRef(null);
+
+  // 학교명 입력 시 자동검색 (2글자 이상이면 300ms 디바운스 후 API 호출)
+  useEffect(() => {
+    // 학교를 선택해서 schoolId가 세팅된 상태면 재검색 안 함
+    if (schoolId) return;
+
+    if (schoolKeyword.trim().length < 2) {
+      setSchoolList(null);
+      return;
+    }
+
+    clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      kaxios(null, null).post("/join/searchSchool", null, {
+        params: { schoolKeyword }
+      }).then(res => {
+        setSchoolList(res.data);
+      }).catch(err => {
+        console.log(err);
+      });
+    }, 300);
+
+    return () => clearTimeout(debounceRef.current);
+  }, [schoolKeyword]);
 
   // 1. 회원가입 제출 함수
   const submit = (e) => {
@@ -52,18 +77,20 @@ export default function JoinSchool() {
   }
 
 
-  // 2. 학교 검색
+  // 2. 학교 검색 (버튼 클릭 or 엔터 시 즉시 검색)
   const search = (e) => {
       e.preventDefault()
+      if (schoolKeyword.trim().length < 2) return;
 
-      kaxios(null, null).post("/join/searchSchool", null, 
+      // 즉시 검색 — 디바운스 타이머 취소
+      clearTimeout(debounceRef.current);
+
+      kaxios(null, null).post("/join/searchSchool", null,
         {
           params: {schoolKeyword}
         }
       ).then(res=> {
-        return res.data
-      }).then(data=> {
-        setSchoolList(data)  // data = [{schoolId:1001, name:"코스타 고등학교"}, ...] 형태의 배열 그 자체, 백엔드에서 List로 내려주고 있으니까 
+        setSchoolList(res.data)
       }).catch(err=> {
         console.log(err)
       })
@@ -71,7 +98,6 @@ export default function JoinSchool() {
 
   // 3. schoolList 중에 해당하는 학교 선택
   const schoolSelect = (school) => {
-
     setSchoolId(school.schoolId)
     setSchoolKeyword(school.name)  // 입력창에 선택한 학교명 표시
     setSchoolList(null)  // 선택했으면 목록 닫기
@@ -134,9 +160,16 @@ export default function JoinSchool() {
 
             {/* 학교 입력 */}
             <b style={{ display: "block", marginBottom: "6px" }}>학교</b>
-            <div style={{ display: "flex", gap: "8px", marginBottom: "18px" }}>
+            <div style={{ display: "flex", gap: "8px", marginBottom: "4px" }}>
               <input className="cm-input" placeholder="학교 이름 2글자 이상 입력 (예: 서울고)" value={schoolKeyword}
-                      type="text" onChange={(e)=>setSchoolKeyword(e.target.value)} />
+                      type="text"
+                      onChange={(e) => {
+                        setSchoolKeyword(e.target.value);
+                        setSchoolId('');  // 다시 입력하면 선택 해제 → 자동검색 재활성화
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') search(e);  // 엔터 시 즉시 검색
+                      }} />
               <button className="cm-btn cm-btn-outline" style={{ whiteSpace: "nowrap" }} onClick={search}>검색</button>
             </div>
 

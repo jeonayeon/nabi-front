@@ -20,11 +20,28 @@ export default function AdminInquiryList() {
   const [token, setToken] = useAtom(tokenAtom)
 
   const [inquiryList, setInquiryList] = useState([])
+  const [waitTotal, setWaitTotal] = useState(0)         // 답변 대기 전체 건수
+  const [completedTotal, setCompletedTotal] = useState(0) // 답변 완료 전체 건수
 
   const { page, setPage, allPage, pageBtn, applyPageInfo, totalCount } = usePagination()
 
   const navigate = useNavigate()
 
+
+  // 상태별 전체 건수 조회
+  const fetchStatusCounts = () => {
+    kaxios(token, setToken).post("/admin/inquiryList", null, {
+      params: { status: 'WAIT', page: 1 }
+    }).then(res => {
+      setWaitTotal(res.data.pageInfo?.totalCount ?? res.data.inquiryList?.length ?? 0)
+    }).catch(() => {})
+
+    kaxios(token, setToken).post("/admin/inquiryList", null, {
+      params: { status: 'COMPLETED', page: 1 }
+    }).then(res => {
+      setCompletedTotal(res.data.pageInfo?.totalCount ?? res.data.inquiryList?.length ?? 0)
+    }).catch(() => {})
+  }
 
   // 1. 처음 화면 렌더링 되고 나서, 문의 목록 조회
   const submit = () => {
@@ -43,6 +60,7 @@ export default function AdminInquiryList() {
 
   useEffect(()=> {
     submit()
+    fetchStatusCounts()
   }, [page])
 
 
@@ -91,14 +109,14 @@ export default function AdminInquiryList() {
         <div className="cm-stat-box">
           <div className="cm-muted">답변 대기</div>
           <div className="cm-number">
-            <span className="cm-hilite">{inquiryList.filter(i => i.status==='WAIT').length}건</span>
+            <span className="cm-hilite">{waitTotal}건</span>
           </div>
         </div>
 
         <div className="cm-stat-box">
           <div className="cm-muted">답변 완료</div>
           <div className="cm-number">
-            <span className="cm-hilite">{inquiryList.filter(i => i.status==='COMPLETED').length}건</span>
+            <span className="cm-hilite">{completedTotal}건</span>
           </div>
         </div>
       </div>

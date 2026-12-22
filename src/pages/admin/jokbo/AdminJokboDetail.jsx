@@ -113,6 +113,9 @@ export default function AdminJokboDetail() {
 const statusLabel = (v) => ({ PENDING: '대기', APPROVED: '승인', REJECTED: '반려' }[v] || v);
 const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good', REJECTED: 'cm-badge-bad' }[v] || '');
 
+// 시험 유형 한글 매핑 — 유저 페이지(JokboOwned, JokboMine)와 동일
+const EXAM_LABEL = { MIDTERM: '중간고사', FINAL: '기말고사' };
+
 
 
   return (
@@ -161,7 +164,7 @@ const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good
             </tr>
             <tr>
               <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>시험 정보</td>
-              <td style={{ padding: '12px 28px' }}>{jokbo.year}년 {jokbo.semester}학기 {jokbo.examType}고사 · {jokbo.subject} · {jokbo.grade}학년</td>
+              <td style={{ padding: '12px 28px' }}>{jokbo.year}년 {jokbo.semester}학기 {EXAM_LABEL[jokbo.examType] || jokbo.examType} · {jokbo.subject} · {jokbo.grade}학년</td>
             </tr>
             <tr>
               <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>파일명</td>

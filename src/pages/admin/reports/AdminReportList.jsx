@@ -20,13 +20,28 @@ export default function AdminReportList() {
   const [token, setToken] = useAtom(tokenAtom)
 
   const [reportList, setReportList] = useState([])
+  const [waitTotal, setWaitTotal] = useState(0)   // 접수 전체 건수
+  const [doneTotal, setDoneTotal] = useState(0)   // 처리완료 전체 건수
 
   const { page, setPage, allPage, pageBtn, applyPageInfo, totalCount } = usePagination()
 
   const navigate = useNavigate()
 
 
+  // 상태별 전체 건수 조회
+  const fetchStatusCounts = () => {
+    kaxios(token, setToken).post("/admin/reportList", null, {
+      params: { status: 'WAIT', page: 1 }
+    }).then(res => {
+      setWaitTotal(res.data.pageInfo?.totalCount ?? res.data.reportList?.length ?? 0)
+    }).catch(() => {})
 
+    kaxios(token, setToken).post("/admin/reportList", null, {
+      params: { status: 'DONE', page: 1 }
+    }).then(res => {
+      setDoneTotal(res.data.pageInfo?.totalCount ?? res.data.reportList?.length ?? 0)
+    }).catch(() => {})
+  }
 
   // 1. 처음 화면 렌더링 되고 나서, 오류 신고 목록 조회
   const submit = () => {
@@ -44,6 +59,7 @@ export default function AdminReportList() {
 
   useEffect(()=> {
     submit()
+    fetchStatusCounts()
   }, [page])
 
 
@@ -85,14 +101,14 @@ export default function AdminReportList() {
         <div className="cm-stat-box">
           <div className="cm-muted">접수</div>
           <div className="cm-number">
-            <span className="cm-hilite">{reportList.filter(i => i.status==='WAIT').length}건</span>
+            <span className="cm-hilite">{waitTotal}건</span>
           </div>
         </div>
 
         <div className="cm-stat-box">
           <div className="cm-muted">처리 완료</div>
           <div className="cm-number">
-            <span className="cm-hilite">{reportList.filter(i => i.status==='DONE').length}건</span>
+            <span className="cm-hilite">{doneTotal}건</span>
           </div>
         </div>
       </div>
