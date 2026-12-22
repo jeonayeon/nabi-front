@@ -341,3 +341,10 @@
   }
 
 }
+.today-task-card[data-plan] .esc-exam-panel {background:var(--task-soft);border-color:var(--task-border)}
+.today-task-card[data-plan] .esc-panel-header > svg,
+.today-task-card[data-plan] .esc-message {color:var(--task-dark)}
+.today-task-card[data-plan] .esc-status:not(.esc-status-urgent):not(.esc-status-today):not(.esc-status-ongoing),
+.today-task-card[data-plan] .esc-empty-icon {background:var(--task-icon-bg);color:var(--task-dark)}
+.today-task-card[data-plan] .esc-regular-day + .esc-regular-day,
+.today-task-card[data-plan] .esc-message {border-color:var(--task-border)}
