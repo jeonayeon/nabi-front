@@ -6,6 +6,7 @@ import AiWaiting from '../../components/common/AiWaiting';
 import WrongNoteRetryModal from '../../components/common/WrongNoteRetryModal';
 import ProblemHead, { problemUrl } from './ProblemHead';
 import { getGradingResult } from '../../api/gradingApi';
+import SubjectBadge from "../../components/common/SubjectBadge";
 
 /* ---------- AI 예상 소요시간 ---------- */
 
