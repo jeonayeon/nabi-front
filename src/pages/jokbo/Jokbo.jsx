@@ -654,10 +654,11 @@ function UploadModal({ onClose, onDone }) {
                 <p className="cm-small cm-muted">다시 시도하거나, 문항 확인 없이 시험지만 올릴 수 있어요.</p>
               </div>
             ) : (
+              /* [족보 로딩] 수정: 팝업 안 카드 → 로드맵처럼 화면 전체를 덮는 로딩창 (overlay) */
               <AiWaiting
-                variant="card"
+                variant="overlay"
                 title="AI가 시험지에서 문항을 찾고 있어요"
-                desc="문항 번호 · 유형 · 표시한 답을 읽고 있어요"
+                desc="문항 번호 · 유형 · 표시한 답을 읽고 있어요 · 창을 닫지 마세요"
                 steps={["시험지 사진 확인", "문항 번호 · 위치 찾기", "표시한 답 · 채점 읽기"]}
                 estSec={40}
               />

@@ -450,7 +450,7 @@ export default function JeongsiPlanerTodoDetail() {
                   ) : (
                     <>
                       <span>{ended ? '이 플랜에서 했던 학습을 다시 볼 수 있어요.' : detail.checked ? '오늘 학습을 마쳤어요. 다시 풀어 볼 수도 있어요.' : '개념 카드와 점검 문제로 학습해요.'}</span>
-                      <button className="cm-btn cm-primary" onClick={() => navigate(`/study/concept/${detail.studyId}`)}>
+                      <button className="cm-btn cm-primary" onClick={() => navigate(`/study/concept/${detail.studyId}`, { state: { planType: 'JEONGSI' } })}>
                         {ended ? '학습 다시 보기' : detail.checked ? '다시 학습하기' : '학습하기'}
                       </button>
                     </>

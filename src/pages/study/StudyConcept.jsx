@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
 import AiWaiting from '../../components/common/AiWaiting';
 import { useAtom } from 'jotai';
@@ -458,7 +458,10 @@ export default function StudyConcept() {
   const [data, setData] = useState(null);   // { title, studyDate, area, reason, concept, ... }
   const [loadError, setLoadError] = useState(false);
   const [shortText, setShortText] = useState('');   // 크레딧이 모자라서 만들지 못했을 때
-  const [planType, setPlanType] = useState(null);  // 카드가 오기 전에도 로딩창을 내신·정시 색으로 띄우려고 먼저 받아 둔다
+  // 카드가 오기 전에도 내신·정시 색을 쓰려고 먼저 정해 둔다: 할 일 상세가 넘겨 준 값, 없으면(새로고침 등) 서버에 묻는다
+  const passedPlanType = useLocation().state?.planType ?? null;
+  const [planType, setPlanType] = useState(passedPlanType);
+  const [setState, setSetState] = useState(null);   // 세트 상태: 새로 만들어야 할 때만 AI 로딩창을 띄운다
   // 대화 [{ q, a, err }] — a가 null이면 답을 기다리는 중. 질문 칩(답이 미리 만들어져 있음)도 여기에 넣는다. 저장하지 않는다
   const [chat, setChat] = useState([]);
   const logRef = useRef(null);              // 대화창: 정해진 높이 안에서 스크롤, 새 말이 오면 맨 아래로
@@ -496,11 +499,15 @@ export default function StudyConcept() {
     setLoadError(false);
     setShortText('');
     setChat([]);
-    setPlanType(null);
+    setSetState(null);
     let alive = true;
     kaxios(token, setToken)
       .get('/plan/study/concept/state', { params: { studyId } })
-      .then((res) => alive && setPlanType(res.data.planType))
+      .then((res) => {
+        if (!alive) return;
+        setPlanType(res.data.planType);
+        setSetState(res.data);
+      })
       .catch((err) => console.log(err));
     openCard();
     return () => { alive = false; };
@@ -521,7 +528,7 @@ export default function StudyConcept() {
 
   // 내신·정시 공통 화면: 응답의 planType으로 테마와 뒤로 가기 주소를 고른다 (불러오기 전에는 내신 테마)
   const isJeongsi = (data?.planType ?? planType) === 'JEONGSI';
-  const theme = isJeongsi ? 'cm-theme-jeongsi' : 'cm-theme-naesin';
+  const theme = isJeongsi ? 'cm-theme-jeongsi st-jeongsi' : 'cm-theme-naesin';   // st-jeongsi: /study는 레이아웃이 늘 초록이라 정시는 파랑으로 덮는다 (study.css)
   const detailUrl = `/${isJeongsi ? 'jeongsiPlaner' : 'naesinPlaner'}/study/detail/${studyId}`;
 
   if (loadError) {
@@ -535,10 +542,13 @@ export default function StudyConcept() {
     );
   }
   if (!data) {
-    // 저장된 카드는 1초 안에 오므로, 그 안에는 아무것도 띄우지 않는다
+    // 이미 만든 카드는 DB에서 읽기만 해서 AI 로딩창을 띄우지 않는다. 카드를 새로 만들 때만 띄운다
+    if (!setState || setState.made) return null;
     return (
+      <div className={isJeongsi ? 'st-jeongsi' : ''}>
       <AiWaiting variant="card" jeongsi={isJeongsi} delayMs={600} title="개념 카드를 만들고 있어요" desc="처음 열 때만 AI가 만들고, 다음부터는 바로 열려요"
         steps={['시험 범위와 단원 살피기', '핵심 개념 정리하기', '예시와 함정 고르기']} estSec={12} />
+      </div>
     );
   }
 
@@ -598,7 +608,7 @@ export default function StudyConcept() {
                   <div key={p.wrongNoteId ?? i} className="st-src">
                     <div className="cm-flex-between">
                       <b>틀린 문제 {i + 1}{p.unitName ? ` · ${p.unitName}` : ''}</b>
-                      {p.trap && <span className="cm-badge" style={{ background: "var(--bad-bg)", color: "var(--bad)" }}>✕ {p.trap}</span>}
+                      {p.trap && <span className="cm-badge st-src-trap">✕ {p.trap}</span>}
                     </div>
                     {p.passage && (
                       <details className="st-src-psg">
@@ -666,7 +676,7 @@ export default function StudyConcept() {
               <span style={{ display: "flex", gap: "8px" }}>
                 <button className="cm-btn cm-btn-outline" onClick={() => navigate(detailUrl)}>← 상세로</button>
                 {data.canPractice !== false && (
-                  <button className="cm-btn cm-primary" onClick={() => navigate(`/study/practice/${studyId}`)}>{similar ? '유사 문제 풀러 가기 →' : '예제 풀러 가기 →'}</button>
+                  <button className="cm-btn cm-primary" onClick={() => navigate(`/study/practice/${studyId}`, { state: { planType: data.planType } })}>{similar ? '유사 문제 풀러 가기 →' : '예제 풀러 가기 →'}</button>
                 )}
               </span>
             </div>
