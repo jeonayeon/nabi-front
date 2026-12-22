@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
 import AiWaiting from '../../components/common/AiWaiting';
 import { useAtom } from 'jotai';
@@ -117,7 +117,7 @@ function StudyPracticeRetry({ studyId }) {
     return () => { alive = false; };
   }, [token, studyId]);
 
-  const theme = data?.planType === 'JEONGSI' ? 'cm-theme-jeongsi' : 'cm-theme-naesin';
+  const theme = data?.planType === 'JEONGSI' ? 'cm-theme-jeongsi st-jeongsi' : 'cm-theme-naesin';
   const resultUrl = `/study/result/${studyId}`;
 
   if (loadError) {
@@ -355,8 +355,11 @@ export default function StudyPractice() {
   const [token, setToken] = useAtom(tokenAtom);
   const [data, setData] = useState(null);     // { title, studyDate, area, planType, problems: [{ no, level, passage, sub, q, opts }] }
   const [loadError, setLoadError] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [planType, setPlanType] = useState(null);  // 문제가 오기 전에도 로딩창을 내신·정시 색으로 띄우려고 먼저 받아 둔다  // 문제를 만들지 못해 크레딧을 돌려줌: 개념 화면에서 다시 시작한다
+  const [failed, setFailed] = useState(false);  // 문제를 만들지 못해 크레딧을 돌려줌: 개념 화면에서 다시 시작한다
+  // 문제가 오기 전에도 로딩창을 내신·정시 색으로 띄우려고 먼저 정해 둔다: 개념 화면이 넘겨 준 값, 없으면(새로고침 등) 서버에 묻는다
+  const passedPlanType = useLocation().state?.planType ?? null;
+  const [planType, setPlanType] = useState(passedPlanType);
+  const [setState, setSetState] = useState(null);   // 세트 상태: 문제를 아직 만드는 중일 때만 AI 로딩창을 띄운다
   const [cur, setCur] = useState(0);          // 보고 있는 문제 칸 번호(0부터)
   const [picks, setPicks] = useState({});     // { 문제 번호: 고른 칸(0~4) 또는 '?' } — 제출할 때 한 번에 보낸다(새로고침하면 사라짐)
   const [submitting, setSubmitting] = useState(false);
@@ -371,9 +374,14 @@ export default function StudyPractice() {
     setFailed(false);
     setCur(0);
     setPicks({});
+    setSetState(null);
     kaxios(token, setToken)
       .get('/plan/study/concept/state', { params: { studyId } })
-      .then((res) => alive && setPlanType(res.data.planType))
+      .then((res) => {
+        if (!alive) return;
+        setPlanType(res.data.planType);
+        setSetState(res.data);
+      })
       .catch((err) => console.log(err));
     // 문제는 개념 화면의 [학습 시작] 뒤에 서버가 뒤에서 만든다. 아직 만드는 중이면 끝날 때까지 기다렸다가 준다
     kaxios(token, setToken)
@@ -410,7 +418,7 @@ export default function StudyPractice() {
 
   // 내신·정시 공통 화면: 응답의 planType으로 테마를 고른다 (불러오기 전에는 내신 테마)
   const isJeongsi = (data?.planType ?? planType) === 'JEONGSI';
-  const theme = isJeongsi ? 'cm-theme-jeongsi' : 'cm-theme-naesin';
+  const theme = isJeongsi ? 'cm-theme-jeongsi st-jeongsi' : 'cm-theme-naesin';   // st-jeongsi: 정시는 파랑으로 덮는다 (study.css)
   const conceptUrl = `/study/concept/${studyId}`;
 
   if (failed) {
@@ -435,10 +443,13 @@ export default function StudyPractice() {
     );
   }
   if (!data) {
-    // 저장된 문제는 1초 안에 오므로, 그 안에는 아무것도 띄우지 않는다
+    // 이미 만든 문제는 DB에서 읽기만 해서 AI 로딩창을 띄우지 않는다. 아직 만드는 중일 때만 띄운다
+    if (!setState || setState.problemsMade) return null;
     return (
+      <div className={isJeongsi ? 'st-jeongsi' : ''}>
       <AiWaiting variant="card" jeongsi={isJeongsi} delayMs={600} title="예제 문제를 만들고 있어요" desc="개념을 읽는 동안 만들기 시작했어요. 조금만 기다려 주세요"
         steps={['개념 카드의 문제 설계 읽기', '문제 5개 만들기', '정답을 다시 풀어 확인하기']} estSec={35} />
+      </div>
     );
   }
 

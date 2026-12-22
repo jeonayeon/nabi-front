@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
 import MathText from '../../components/common/MathText';
+import SubjectBadge from '../../components/common/SubjectBadge';
 
 import {
     getSolutionHistorySummary,
@@ -21,7 +22,7 @@ const TAB_LIST = [
   { on: true, to: "/records/history", tab: "풀이 내역" },
   { on: false, to: "/records/wrong-notes", tab: "오답노트" },
   { on: false, to: "/records/weakness", tab: "약점 분석" },
-  { on: false, to: "/records/grades", tab: "성적 분석" },
+  { on: false, to: "/level-test", tab: "레벨테스트" },
 ];
 const CHIP_LIST = [
     { value: "ALL", chip: "전체" },
@@ -321,10 +322,8 @@ function SolutionDetailModal({
 
                     <span className="cm-muted">
 
-                        {[
-                            record.subjectName,
-                            record.unitName
-                        ].filter(Boolean).join(" › ")}
+                        <SubjectBadge subject={record.subjectName} />
+                        {record.unitName && ` › ${record.unitName}`}
 
                         {" · "}
 
@@ -1407,15 +1406,7 @@ export default function SolutionHistory() {
                         </td>
                         {/* 과목 */}
                         <td style={{ whiteSpace: "nowrap" }}>
-                            {({
-                                KOR: "국어",
-                                KOREAN: "국어",
-                                ENG: "영어",
-                                ENGLISH: "영어",
-                                MATH: "수학"
-                            })[item.subjectCode?.trim().toUpperCase()]
-                                || item.subjectName
-                                || "-"}
+                            <SubjectBadge subject={item.subjectName || item.subjectCode} />
                         </td>
                         {/* 문제 내용 */}
                         <td

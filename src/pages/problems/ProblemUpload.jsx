@@ -1,3 +1,4 @@
+import { showCreditShort } from '../../config';
 import { useState, useId, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
@@ -634,7 +635,7 @@ export default function ProblemUpload({ kind = 'naesin' }) {
     !outstandingLoading &&
     !outstandingError &&
     !hasOutstandingJob &&
-    hasRecognitionCredits &&
+    Boolean(creditPolicy) &&
     !isUploading &&
     !isTextLimitExceeded &&
     Boolean(subjectCode) &&
@@ -1445,7 +1446,7 @@ export default function ProblemUpload({ kind = 'naesin' }) {
         <button
           type="button"
           className="cm-btn cm-primary"
-          onClick={handleUpload}
+          onClick={() => hasRecognitionCredits ? handleUpload() : showCreditShort(creditPolicy.recognitionBaseCredits, creditPolicy.remainingCredits)}
           disabled={!canUpload}
           style={{
             opacity: canUpload ? 1 : 0.5,

@@ -1,4 +1,6 @@
+import PeriodCards from "./PeriodCards";
 import { useEffect, useState } from "react";
+import { planPricing } from "./planPricing";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -27,15 +29,11 @@ const formatPrice = (value) =>
 // ========================================
 
 const FEATURE_LIST = [
-  { title: "월 AI 크레딧", free: "2,000C", premium: "10,000C", icon: "zap", dynamic: true },
-  { title: "1회 이미지 업로드", free: "5장", premium: "10장", icon: "image" },
-  { title: "1회 PDF 합산 페이지", free: "5페이지", premium: "10페이지", icon: "file" },
-  { title: "파일당 최대 크기", free: "10MB", premium: "10MB", icon: "image" },
-  { title: "AI 문제 인식 · 채점", free: "크레딧 차감", premium: "크레딧 차감", icon: "check" },
-  { title: "AI 해설 · 질문", free: "크레딧 차감", premium: "크레딧 차감", icon: "chat" },
-  { title: "AI 학습 플랜", free: "크레딧 차감", premium: "크레딧 차감", icon: "calendar" },
-  { title: "AI 입시 컨설팅", free: "크레딧 차감", premium: "크레딧 차감", icon: "school" },
-  { title: "학교별 족보", free: "포인트 사용", premium: "포인트 사용", icon: "book" },
+  { title: "AI 크레딧 지급량", icon: "zap", dynamic: true },
+  { title: "지급 주기", free: "가입 시 한 번", premium: "매월", icon: "calendar" },
+  { title: "AI 기능", free: "보유 크레딧 내 이용", premium: "보유 크레딧 내 이용", icon: "chat" },
+  { title: "학습 및 입시 서비스", free: "모두 이용 가능", premium: "모두 이용 가능", icon: "check" },
+  { title: "기간별 할인", free: "해당 없음", premium: "장기 이용권 할인", icon: "book" },
 ];
 
 // ========================================
@@ -193,15 +191,7 @@ export default function Membership() {
     (plan) => plan.membershipId === selectedId
   );
 
-  const selectedFree =
-    selectedPlan?.type === "FREE";
-
-  // 무료 탭에서도 프리미엄 비교 유지
-  const premiumPlan = selectedFree
-    ? monthlyPlan || premiumPlans[0]
-    : selectedPlan ||
-      monthlyPlan ||
-      premiumPlans[0];
+  const premiumPlan = selectedPlan || monthlyPlan || premiumPlans[0];
 
   // ========================================
   // 4-3. 현재 회원 등급 확인
@@ -222,39 +212,10 @@ export default function Membership() {
   // 4-4. 월 환산 금액 및 할인율 계산
   // ========================================
 
-  const monthlyPrice = premiumPlan
-    ? Math.round(
-        premiumPlan.price /
-          premiumPlan.durationMonths
-      )
-    : null;
-
-  const originalPrice =
-    monthlyPlan && premiumPlan
-      ? monthlyPlan.price *
-        premiumPlan.durationMonths
-      : 0;
-
-  const discountRate =
-    originalPrice > 0 && premiumPlan
-      ? Math.max(
-          0,
-          Math.round(
-            (1 -
-              premiumPlan.price /
-                originalPrice) *
-              100
-          )
-        )
-      : 0;
-
-  const discountAmount =
-    premiumPlan && originalPrice > 0
-      ? Math.max(
-          0,
-          originalPrice - premiumPlan.price
-        )
-      : 0;
+  const { monthlyPrice, originalPrice, discountAmount, discountRate } =
+    planPricing(premiumPlan, monthlyPlan);
+  const canReserve = isPremium && !cancelScheduled &&
+    currentMembership.autoPayment && !!currentMembership.nextPayAt;
 
   // ========================================
   // 4-5. 프리미엄 이용권 선택
@@ -265,7 +226,11 @@ export default function Membership() {
 
     // 기존 프리미엄 회원은 이용권 관리로 이동
     if (isPremium) {
-      navigate("/mypage/membership");
+      navigate("/mypage/membership", {
+        state: canReserve && !isCurrentPlan
+          ? { changePlanId: premiumPlan.membershipId }
+          : null,
+      });
       return;
     }
 
@@ -294,9 +259,9 @@ export default function Membership() {
               )}C`
             : "-",
         premium:
-          premiumPlan?.monthlyCredits != null
+          monthlyPlan?.monthlyCredits != null
             ? `${formatNumber(
-                premiumPlan.monthlyCredits
+                monthlyPlan.monthlyCredits
               )}C`
             : "-",
       };
@@ -375,65 +340,12 @@ export default function Membership() {
 
           {/* 이용 기간 선택 탭 */}
           {!loading && !error && (
-            <div style={{ marginTop: "14px" }}>
-              <div
-                className="cm-seg"
-                role="group"
-                aria-label="이용 기간 선택"
-              >
-                {freePlan && (
-                  <button
-                    className={
-                      selectedId ===
-                      freePlan.membershipId
-                        ? "cm-on"
-                        : ""
-                    }
-                    aria-pressed={
-                      selectedId ===
-                      freePlan.membershipId
-                    }
-                    type="button"
-                    onClick={() =>
-                      setSelectedId(
-                        freePlan.membershipId
-                      )
-                    }
-                  >
-                    무료
-                  </button>
-                )}
-
-                {premiumPlans.map(
-                  (plan) => (
-                    <button
-                      key={
-                        plan.membershipId
-                      }
-                      className={
-                        selectedId ===
-                        plan.membershipId
-                          ? "cm-on"
-                          : ""
-                      }
-                      aria-pressed={
-                        selectedId ===
-                        plan.membershipId
-                      }
-                      type="button"
-                      onClick={() =>
-                        setSelectedId(
-                          plan.membershipId
-                        )
-                      }
-                    >
-                      {plan.durationMonths}
-                      개월
-                    </button>
-                  )
-                )}
-              </div>
-            </div>
+            <PeriodCards
+              plans={premiumPlans}
+              membership={currentMembership}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+            />
           )}
         </div>
 
@@ -476,6 +388,9 @@ export default function Membership() {
           freePlan &&
           premiumPlan && (
             <>
+              <p className="cm-small cm-muted">
+                허용된 테스트 계정에서 토스 테스트 카드 결제와 변경 예약을 지원해요. 실제 청구와 자동 갱신은 진행되지 않아요.
+              </p>
               <section className="mb-compare">
                 <div className="mb-compare-scroll">
                   <div className="mb-cmp-grid mb-live-grid">
@@ -522,16 +437,10 @@ export default function Membership() {
                     </div>
 
                     {/* 무료 요금제 */}
-                    <div
-                      className={`mb-cmp-col mb-cmp-free${
-                        selectedFree
-                          ? " mb-plan-selected"
-                          : ""
-                      }`}
-                    >
+                    <div className="mb-cmp-col mb-cmp-free">
                       <div className="mb-cmp-head">
                         <span className="cm-eyebrow">
-                          무료
+                          무료 {!isPremium && <span className="cm-badge cm-b-mute">이용 중</span>}
                         </span>
 
                         <div className="mb-amount">
@@ -541,11 +450,11 @@ export default function Membership() {
                         </div>
 
                         <span className="cm-small cm-muted">
-                          기본 학습 기능
+                          모든 학습 및 입시 서비스
                         </span>
 
                         <span className="cm-tiny cm-muted">
-                          매월{" "}
+                          가입 시 한 번{" "}
                           {formatNumber(
                             freePlan.monthlyCredits
                           )}
@@ -572,7 +481,7 @@ export default function Membership() {
                         (feature) => (
                           <div
                             key={feature.title}
-                            className="mb-cmp-cell"
+                            className="mb-cmp-cell" data-label={feature.title}
                           >
                             {feature.free}
                           </div>
@@ -586,7 +495,7 @@ export default function Membership() {
                         {isCurrentPlan
                           ? "이용 중"
                           : discountRate > 0
-                            ? `${discountRate}% 할인`
+                            ? `약 ${discountRate}% 할인`
                             : "추천"}
                       </span>
 
@@ -619,6 +528,7 @@ export default function Membership() {
                             </del>
 
                             <b>
+                              {isCurrentPlan && `약 ${discountRate}% 할인 · `}
                               {formatPrice(
                                 discountAmount
                               )}{" "}
@@ -637,10 +547,10 @@ export default function Membership() {
                           type="button"
                           onClick={handlePremiumClick}
                         >
-                          {isCurrentPlan
+                          {isPremium && (isCurrentPlan || !canReserve)
                             ? "현재 이용권 관리"
                             : isPremium
-                              ? "이용 기간 변경"
+                              ? "이용 기간 변경 예약"
                               : "프리미엄 시작하기"}
                         </button>
                       </div>
@@ -649,7 +559,7 @@ export default function Membership() {
                         (feature) => (
                           <div
                             key={feature.title}
-                            className="mb-cmp-cell"
+                            className="mb-cmp-cell" data-label={feature.title}
                           >
                             <svg
                               className="mb-cmp-check"
@@ -684,7 +594,7 @@ export default function Membership() {
                 <div className="mb-policy-row">
                   <span>AI 크레딧</span>
                   <p>
-                    무료 회원은 매월 1일,
+                    무료 회원은 가입 시 한 번 지급받아요.
                     프리미엄 회원은 구매일
                     기준으로 매월 갱신돼요.
                   </p>
@@ -693,7 +603,7 @@ export default function Membership() {
                 <div className="mb-policy-row">
                   <span>크레딧 이월</span>
                   <p>
-                    사용하지 않은 크레딧은
+                    무료 잔액은 계속 보관해요. 사용하지 않은 프리미엄 크레딧은
                     다음 기간으로 이월되지 않아요.
                   </p>
                 </div>
@@ -701,8 +611,8 @@ export default function Membership() {
                 <div className="mb-policy-row">
                   <span>이용 기간 변경</span>
                   <p>
-                    다음 결제일부터 변경한
-                    기간이 적용돼요.
+                    다음 결제일부터 이용할 기간을 예약해요.
+                    예약할 때는 결제되지 않아요.
                   </p>
                 </div>
 

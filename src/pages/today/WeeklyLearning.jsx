@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import SubjectBadge from '../../components/common/SubjectBadge';
 
 /**
  * TOD-06 · 이번 주 학습 통계
@@ -628,7 +629,7 @@ if (loading) {
                 background: subject.color
               }} />
 
-              {subject.label}
+              <SubjectBadge subject={subject.label} />
 
             </span>
 
@@ -878,7 +879,7 @@ if (loading) {
                   background: subject.color
                 }} />
 
-                {subject.label}
+                <SubjectBadge subject={subject.label} />
 
               </div>
 

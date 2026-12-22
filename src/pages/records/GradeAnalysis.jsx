@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
+import SubjectBadge from '../../components/common/SubjectBadge';
 
 import {
     getGradeAnalysis
@@ -616,9 +617,7 @@ function GradeDetailCard({
                                         {/* 과목명 */}
                                         <td>
 
-                                            {subject.subjectName
-                                                || subject.area
-                                                || "-"}
+                                            <SubjectBadge subject={subject.subjectName} />
 
                                             {!isSchool &&
                                                 subject.elective && (

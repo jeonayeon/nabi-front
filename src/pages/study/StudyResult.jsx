@@ -134,7 +134,7 @@ export default function StudyResult() {
     return () => { alive = false; };
   }, [token, studyId]);
 
-  const theme = data?.planType === 'JEONGSI' ? 'cm-theme-jeongsi' : 'cm-theme-naesin';
+  const theme = data?.planType === 'JEONGSI' ? 'cm-theme-jeongsi st-jeongsi' : 'cm-theme-naesin';   // st-jeongsi: 정시는 파랑으로 덮는다 (study.css)
   const conceptUrl = `/study/concept/${studyId}`;
 
   if (loadError) {

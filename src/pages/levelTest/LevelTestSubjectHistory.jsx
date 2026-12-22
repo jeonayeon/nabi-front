@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getSubjectHistory } from '../../api/levelTestApi';
+import SubjectBadge from '../../components/common/SubjectBadge';
 
 export const SUBJECTS = [
     { code: 'KOR', name: '국어', path: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14' },
@@ -94,140 +95,224 @@ function useSubjectHistory(code) {
     return { ...data, loadMore };
 }
 
-function SubjectCard({ subject, data, onStart, active, onAnalyze }) {
-    const latest = data.entries[0];
-    const list = useRef(null);
-    return (
-        <section className="cm-card lth-card" data-subject={subject.code}>
-            <div className="lth-line">
-                <h3><SubjectIcon subject={subject} />{subject.name}</h3>
-                <span className="lth-muted">총 {data.totalCount ?? '—'}회</span>
-            </div>
-            <div className="lth-summary">
-                <div>
-                    <small>최근 정답률</small>
-                    <div><strong>{rate(latest?.scoreRate)}</strong> {latest && <Change data={data} />}</div>
-                </div>
-                <div>
-                    <small>학습 수준</small>
-                    <b>{latest ? level(latest) : '—'}</b>
-                </div>
-            </div>
-            <div className="lth-list" ref={list} tabIndex={latest ? 0 : -1}
-                role="region" aria-label={`${subject.name} 응시 내역`} aria-busy={data.loading}>
-                {data.entries.map((entry, index) => (
-                    <article key={entry.sessionId} className="lth-entry">
-                        <div className="lth-line">
-                            <div>
-                                <time dateTime={entry.startedAt}>{dateLabel(entry.startedAt)}</time>
-                                {index === 0 && <span className="lth-recent">최근</span>}
-                            </div>
-                            <b>{rate(entry.scoreRate)}</b>
-                        </div>
-                        <div className="lth-line lth-muted">
-                            <span>{entry.gradeName} · {SCOPES[entry.scope] ?? entry.scope ?? '범위 미등록'}</span>
-                            <span>{level(entry)}</span>
-                        </div>
-                        <div className="lth-links">
-                            {entry.status === 'SUBMITTED' && (
-                                <button type="button" onClick={() => onAnalyze(entry.sessionId)}>AI 분석</button>
-                            )}
-                            <Link to={`/level-test/results/${entry.sessionId}`}>결과 보기 →</Link>
-                        </div>
-                    </article>
-                ))}
-                {!latest && !data.loading && !data.error && (
-                    <div className="lth-empty">
-                        <p>아직 {subject.name} 응시 기록이 없어요.</p>
-                        <button type="button" className="cm-btn cm-btn-outline cm-sm" onClick={onStart}>
-                            {active ? '이어서 풀기' : '테스트 시작'}
-                        </button>
-                    </div>
-                )}
-                {data.loading && <p className="lth-empty" role="status">내역을 불러오는 중이에요.</p>}
-                {data.error && <p role="alert">응시 내역을 불러오지 못했어요.</p>}
-                {!data.loading && (data.error || data.hasMore) && (
-                    <button type="button" className="lth-more" onClick={data.loadMore}>
-                        {data.error ? '다시 시도' : '이전 응시 내역 더 보기'}
-                    </button>
-                )}
-            </div>
-        </section>
-    );
-}
+const FILTERS = [{ code: 'ALL', name: '전체' }, ...SUBJECTS];
 
-function Trend({ subject, data }) {
-    const entries = data.entries.slice(0, 6).filter(entry => entry.scoreRate != null).reverse();
-    if (!entries.length) {
-        return <p className="lth-empty">{data.loading ? '추이를 불러오는 중이에요.'
-            : data.error ? '응시 내역을 다시 불러와 주세요.' : '채점된 응시 기록이 있으면 추이를 확인할 수 있어요.'}</p>;
-    }
-
+function Filters({ value, onChange, counts, label }) {
     return (
-        <div data-subject={subject.code}>
-            <div className="lth-trend-caption">
-                <b>{subject.name} 최근 정답률 {rate(data.entries[0].scoreRate)}</b>
-                <Change data={data} />
-                <span className="lth-muted">같은 학년·목표·과목 범위 기준</span>
-            </div>
-            <div className="lth-chart-scroll">
-                <div className="lth-chart" style={{ minWidth: entries.length * 86 }}>
-                    {[0, 25, 50, 75, 100].map(tick => (
-                        <div key={tick} className="lth-gridline" style={{ bottom: tick + '%' }}>{tick}%</div>
-                    ))}
-                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                        <polyline fill="none" stroke="currentColor" strokeWidth="2.5"
-                            vectorEffect="non-scaling-stroke" strokeLinejoin="round"
-                            points={entries.map((item, i) =>
-                                `${(i + 0.5) * 100 / entries.length},${100 - item.scoreRate}`
-                            ).join(' ')} />
-                    </svg>
-                    {entries.map((entry, i) => (
-                        <Link key={entry.sessionId} to={`/level-test/results/${entry.sessionId}`}
-                            className="lth-point" style={{ left: (i + 0.5) * 100 / entries.length + '%' }}
-                            aria-label={`${dateLabel(entry.startedAt)} ${subject.name} ${rate(entry.scoreRate)} 결과 보기`}>
-                            <b style={{ bottom: entry.scoreRate + '%' }}>{rate(entry.scoreRate)}</b>
-                            <time>{dateLabel(entry.startedAt).slice(2)}</time>
-                        </Link>
-                    ))}
-                </div>
-            </div>
+        <div className="lth-tabs" role="group" aria-label={label}>
+            {FILTERS.map(({ code, name }) => (
+                <button key={code} type="button" data-subject={code}
+                    aria-pressed={value === code} onClick={() => onChange(code)}>
+                    {name}{counts && <span>{counts[code] ?? '—'}</span>}
+                </button>
+            ))}
         </div>
     );
 }
 
-export default function LevelTestSubjectHistory(props) {
-    const [selected, setSelected] = useState('KOR');
+function newestFirst(a, b) {
+    return b.startedAt.localeCompare(a.startedAt) || b.sessionId - a.sessionId;
+}
+
+// 아직 받지 않은 과목 페이지가 있으면 해당 과목의 마지막 날짜까지만 순서를 확정해요.
+function mergeHistory(sources) {
+    const sessions = new Map();
+    let next = null;
+    for (const { subject, data } of sources) {
+        const last = data.entries.at(-1);
+        if (data.hasMore && last && (!next || newestFirst(last, next.last) < 0)) {
+            next = { last, data };
+        }
+        for (const entry of data.entries) {
+            if (!sessions.has(entry.sessionId)) {
+                sessions.set(entry.sessionId, { ...entry, results: [] });
+            }
+            sessions.get(entry.sessionId).results.push({ ...entry, subject });
+        }
+    }
+    const rows = [...sessions.values()]
+        .filter(row => !next || newestFirst(row, next.last) <= 0)
+        .sort(newestFirst);
+    return { rows, next: next?.data };
+}
+
+function HistoryList({ sources, onAnalyze }) {
+    const list = useRef(null);
+    const { rows, next } = mergeHistory(sources);
+    const loading = sources.some(({ data }) => data.loading);
+    const errors = sources.filter(({ data }) => data.error);
+    const firstPage = sources.some(({ data }) => data.page == null);
+
+    // 복수 과목과 모바일 줄바꿈을 포함한 실제 네 행의 높이를 사용해요.
+    useLayoutEffect(() => {
+        const node = list.current;
+        const items = node.querySelectorAll('.lth-entry:nth-child(-n+4)');
+        if (items.length < 4) return;
+        const measure = () => {
+            const height = Array.from(items).reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
+            node.style.maxHeight = Math.ceil(height) + 'px';
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        items.forEach(row => observer.observe(row));
+        return () => {
+            observer.disconnect();
+            node.style.removeProperty('max-height');
+        };
+    }, [firstPage, rows.length]);
+
+    return (
+        <div className="lth-list" ref={list} role="region" aria-label="응시 내역 목록"
+            tabIndex={rows.length > 4 || next ? 0 : -1} aria-busy={loading}>
+            {!firstPage && rows.map(row => (
+                <article key={row.sessionId} className="lth-entry">
+                    <div className="lth-date">
+                        <time dateTime={row.startedAt}>{dateLabel(row.startedAt)}</time>
+                        <span>{row.gradeName}</span>
+                    </div>
+                    <div className="lth-results">
+                        {row.results.map(item => (
+                            <div key={item.subject.code} className="lth-result" data-subject={item.subject.code}>
+                                <b><SubjectBadge subject={item.subject.name} /></b>
+                                <span>{SCOPES[item.scope] ?? item.scope ?? '범위 미등록'}</span>
+                                <strong>{rate(item.scoreRate)}</strong>
+                                <span>{level(item)}</span>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="lth-links">
+                        {row.status === 'SUBMITTED' && (
+                            <button type="button" className="lt-nav-link"
+                                onClick={() => onAnalyze(row.sessionId)}>AI 분석</button>
+                        )}
+                        <Link className="cm-btn cm-sm cm-btn-outline lt-next"
+                            to={`/level-test/results/${row.sessionId}`}>결과 보기</Link>
+                    </div>
+                </article>
+            ))}
+            {!firstPage && !rows.length && <p className="lth-empty">아직 응시 기록이 없어요.</p>}
+            {loading && <p className="lth-empty" role="status">내역을 불러오는 중이에요.</p>}
+            {errors.map(({ subject, data }) => (
+                <button key={subject.code} type="button" className="lth-more" onClick={data.loadMore}>
+                    {subject.name} 내역 다시 불러오기
+                </button>
+            ))}
+            {!loading && !errors.length && next && (
+                <button type="button" className="lth-more" onClick={next.loadMore}>이전 응시 내역 더 보기</button>
+            )}
+        </div>
+    );
+}
+
+// 과목마다 최근 시험과 학년·목표·범위가 모두 같은 점수만 연결해요.
+function comparablePoints(data) {
+    const latest = data.entries[0];
+    if (latest?.scoreRate == null) return [];
+    if (!latest.goal || !latest.gradeName || latest.gradeName === '학년 미분류' || !latest.scope) return [latest];
+    const points = data.entries.filter(item =>
+        item.scoreRate != null && item.gradeName === latest.gradeName &&
+        item.goal === latest.goal && item.scope === latest.scope
+    ).slice(0, 6);
+    // 서버가 첫 페이지 밖에서 찾은 직전 비교 기록도 포함해요.
+    if (points.length === 1 && data.previousRate != null && data.previousStartedAt) {
+        points.push({ startedAt: data.previousStartedAt, scoreRate: data.previousRate });
+    }
+    return points.reverse();
+}
+
+function Trend({ sources }) {
+    const series = sources.map(source => ({ ...source, points: comparablePoints(source.data) }))
+        .filter(item => item.points.length);
+    const size = Math.max(0, ...series.map(item => item.points.length));
+    if (!size) {
+        const message = sources.some(({ data }) => data.loading) ? '추이를 불러오는 중이에요.'
+            : sources.some(({ data }) => data.error) ? '응시 내역을 다시 불러와 주세요.'
+            : '표시할 정답률 기록이 없어요.';
+        return <p className="lth-empty">{message}</p>;
+    }
+
+    return (
+        <>
+            <div className="lth-legend">
+                {series.map(({ subject, data }) => (
+                    <div key={subject.code} data-subject={subject.code}>
+                        <b>{subject.name} {rate(data.entries[0].scoreRate)}</b>
+                        <Change data={data} />
+                    </div>
+                ))}
+            </div>
+            {size > 1 && (
+                <>
+                    <p className="lth-muted">과목별 최근 시험과 학년, 목표, 범위가 같은 기록을 최대 6회까지 비교해요.</p>
+                    <div className="lth-chart-scroll">
+                        <div className="lth-chart" style={{ minWidth: size * 70 }}>
+                            {[0, 25, 50, 75, 100].map(tick => (
+                                <div key={tick} className="lth-gridline" style={{ bottom: tick + '%' }}>{tick}%</div>
+                            ))}
+                            {Array.from({ length: size }, (_, i) => (
+                                <span key={i} className="lth-axis-label" style={{ left: (i + 0.5) * 100 / size + '%' }}>
+                                    {i === size - 1 ? '최근' : `${size - i - 1}회 전`}
+                                </span>
+                            ))}
+                            {series.map(({ subject, points }, index) => {
+                                const x = i => (size - points.length + i + 0.5) * 100 / size;
+                                return (
+                                    <div className="lth-series" key={subject.code} data-subject={subject.code}>
+                                        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                                            <polyline fill="none" stroke="currentColor" strokeWidth="2.5"
+                                                vectorEffect="non-scaling-stroke" strokeLinejoin="round"
+                                                points={points.map((point, i) => `${x(i)},${100 - point.scoreRate}`).join(' ')} />
+                                        </svg>
+                                        {points.map((point, i) => {
+                                            const label = `${subject.name} · ${dateLabel(point.startedAt)} · ${rate(point.scoreRate)}`;
+                                            return (
+                                                <span key={i} className="lth-point" tabIndex={0} role="img" aria-label={label}
+                                                    style={{ left: x(i) + '%', bottom: point.scoreRate + '%',
+                                                        '--dot-size': (15 - index * 4) + 'px' }}>
+                                                    <span>{label}</span>
+                                                </span>
+                                            );
+                                        })}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </>
+            )}
+        </>
+    );
+}
+
+export default function LevelTestSubjectHistory({ totalCount, onAnalyze }) {
+    const [filter, setFilter] = useState('ALL');
+    const [trend, setTrend] = useState('ALL');
     const histories = {
         KOR: useSubjectHistory('KOR'),
         ENG: useSubjectHistory('ENG'),
         MATH: useSubjectHistory('MATH'),
     };
+    const sources = SUBJECTS.map(subject => ({ subject, data: histories[subject.code] }));
+    const select = code => sources.filter(item => code === 'ALL' || item.subject.code === code);
+    const counts = { ALL: totalCount };
+    sources.forEach(({ subject, data }) => { counts[subject.code] = data.totalCount; });
 
     return (
         <>
-            <div className="lth-line lth-heading">
-                <h2>과목별 응시 내역</h2>
-                <Link className="cm-small-link" to="/level-test/history">전체 내역 및 비교 →</Link>
-            </div>
-            <div className="lth-cards">
-                {SUBJECTS.map(subject => (
-                    <SubjectCard key={subject.code} subject={subject} data={histories[subject.code]} {...props} />
-                ))}
-            </div>
+            <section className="cm-card lth-history">
+                <div className="lth-line">
+                    <h2>최근 응시 내역</h2>
+                    <Link className="lt-nav-link lt-next" to="/level-test/history">전체 내역 및 비교</Link>
+                </div>
+                <Filters label="응시 내역 과목" value={filter} onChange={setFilter} counts={counts} />
+                <HistoryList key={filter} sources={select(filter)} onAnalyze={onAnalyze} />
+            </section>
             <section className="cm-card lth-growth">
                 <div className="lth-line">
                     <h2>과목별 학습 성장</h2>
-                    <div className="lth-tabs" role="group" aria-label="정답률 추이 과목">
-                        {SUBJECTS.map(({ code, name }) => (
-                            <button type="button" key={code} data-subject={code}
-                                aria-pressed={selected === code} onClick={() => setSelected(code)}>
-                                {name}
-                            </button>
-                        ))}
-                    </div>
+                    <Filters label="정답률 추이 과목" value={trend} onChange={setTrend} />
                 </div>
-                <Trend subject={SUBJECTS.find(item => item.code === selected)} data={histories[selected]} />
+                <Trend sources={select(trend)} />
             </section>
         </>
     );

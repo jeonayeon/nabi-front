@@ -49,20 +49,21 @@ export const cancelMembership = async () => {
 };
 
 // ========================================
-// 5. 개발 전용 테스트 결제
+// 5. 토스 테스트 전용
 // ========================================
-export const requestTestPayment = async (data) => {
-    const response = await axiosInstance.post(
-        "/membership/payment/test",
-        data
-    );
+const toss = "/membership/payment/toss";
+export const billingAvailable = () => axiosInstance.get(toss + "/availability").then(r => r.data.enabled);
+export const startRegistration = () => axiosInstance.post(toss + "/registrations").then(r => r.data);
+export const finishRegistration = (id, body) =>
+    axiosInstance.post(toss + "/registrations/" + id, body).then(r => r.data);
+export const changeCard = (id, remove) => remove
+    ? axiosInstance.delete(toss + "/cards/" + id)
+    : axiosInstance.put(toss + "/cards/" + id + "/default");
+export const purchase = body => axiosInstance.post(toss + "/orders", body).then(r => r.data);
+export const cancelOrder = id => axiosInstance.post(toss + "/orders/" + id + "/cancel").then(r => r.data);
+export const reconcile = id => axiosInstance.post(toss + "/orders/" + id + "/reconcile").then(r => r.data);
 
-    return response.data;
-};
-
-// ========================================
-// 6. 회원별 결제 내역 조회
-// ========================================
+// 6. 결제 내역 조회
 export const getPaymentHistory = async () => {
     const response = await axiosInstance.get(
         "/membership/payment/history"

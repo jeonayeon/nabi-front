@@ -160,6 +160,30 @@
   font-size: 12px;
 }
 
+/* 정시 시험의 날짜별 응시 과목 */
+.esc-regular-list {
+  gap: 12px;
+}
+
+.esc-regular-day + .esc-regular-day {
+  border-top: 1px solid #eed7ce;
+  padding-top: 10px;
+}
+
+.esc-regular-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted, #807870);
+}
+
+.esc-regular-subjects > span:first-child {
+  flex-basis: 100%;
+}
+
 /* ========================================
    6. 시험 안내 메시지
 ======================================== */

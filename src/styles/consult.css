@@ -249,3 +249,45 @@
    - 흐려지는 건 0.3초 뒤에 시작, 다 받으면 바로 원래대로 (빨리 오면 깜빡이지 않게) */
 .cs-stat-body{transition:opacity .15s;}
 .cs-stat-body.cs-refetch{opacity:.4;pointer-events:none;transition:opacity .2s .3s;}
+
+/* [통계 상세] 추가: 합격자 통계 - 표 줄 누르기 + 오른쪽 합격자와 나 비교 (ConsultStats) */
+.cs-area tr.cs-row-pick{cursor:pointer}
+.cs-area tr.cs-row-pick:hover td{background:var(--cm-soft)}
+.cs-area tr.cs-row-on td{background:var(--cm-pt-l)}
+.cs-area tr.cs-row-on td:first-child{box-shadow:inset 3px 0 0 var(--cm-pt-d)}
+.cs-sub{font-size:14px;font-weight:700;margin:10px 0 0}
+.cs-el-row{display:grid;grid-template-columns:minmax(0,7em) 1fr 3.2em 5em;align-items:center;gap:8px}
+.cs-el-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-bar{position:relative;height:8px;border-radius:4px;background:var(--cm-soft);overflow:hidden}
+.cs-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--cm-pt-fill)}
+.cs-bar.cs-bar-me i{background:var(--cm-pt-d)}
+.cs-ai-box{border-top:1px dashed var(--cm-line);padding-top:12px;margin-top:4px}
+.cs-ai-list{margin:2px 0 0;padding-left:18px}
+.cs-ai-list li{font-size:13px;line-height:1.6}
+
+/* [통계 상세] 수정: 내 목표 별표 */
+.cs-star{color:var(--cm-pt-d);font-weight:700}
+
+/* [통계 상세] 추가: 선택과목 · 키워드 줄의 "나도 들음 / 안 들음" 배지 - 칸 폭에 맞추고 글자는 가운데 */
+.cs-el-row .cm-badge{display:flex;justify-content:center;text-align:center;width:100%;box-sizing:border-box}
+
+/* [통계 상세] 추가: 학생부 키워드 - 키워드 한 칸 (막대 줄 + 주로 나온 곳 + 내용 예 + 내 활동) */
+.cs-kw-item{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px dashed var(--cm-line)}
+.cs-kw-item:last-of-type{border-bottom:0}
+.cs-kw-ex{margin:0;padding-left:16px;font-size:12.5px;color:var(--cm-ink);line-height:1.6}
+.cs-kw-me{color:var(--cm-pt-d);font-weight:700}
+
+/* [통계 상세] 추가: 학생부 탭 - 합격자 공통 내용 목록 (내용 · 합격자 비율) */
+.cs-common-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
+.cs-common-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--cm-line);font-size:14px}
+.cs-common-list li:last-child{border-bottom:0}
+.cs-common-list li>span:last-child{white-space:nowrap}
+
+/* [로드맵 넘기기] 추가: 학기별 로드맵 카드 옆 < > 버튼 */
+.rv-nav-wrap{position:relative}
+.rv-nav-wrap.rv-nav-on{padding:0 48px} /* 버튼 자리를 양옆에 비워서 카드와 안 겹치게 */
+.rv-nav{position:absolute;top:130px;z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid var(--cm-line);background:#fff;color:var(--cm-ink);font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 3px;cursor:pointer;box-shadow:0 4px 12px rgba(31,33,37,.12);transition:opacity .15s,transform .15s}
+.rv-nav:hover:not(:disabled){transform:scale(1.06)}
+.rv-nav:disabled{opacity:.3;cursor:default}
+.rv-nav-prev{left:0}
+.rv-nav-next{right:0}

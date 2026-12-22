@@ -1,11 +1,14 @@
 
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import BillingCards from "../membership/BillingCards";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import {
   getPaymentHistory,
   getPaymentDetail,
   getPaymentCards,
+  reconcile,
+  cancelOrder,
 } from "../../api/membershipApi";
 
 // ========================================
@@ -33,11 +36,7 @@ const formatDateTime = (value) =>
     : "-";
 
 const getErrorMessage = (error, fallback) => {
-  const message = error?.response?.data?.message;
-
-  return typeof message === "string"
-    ? message
-    : fallback;
+  return error?.response?.status === 401 ? "로그인이 필요해요." : fallback;
 };
 
 // ========================================
@@ -58,6 +57,14 @@ const TYPE_MAP = {
   RENEWAL: "갱신 결제",
   REFUND: "환불",
 };
+
+function paymentStatusLabel(payment) {
+  if (payment.payType === "TOSS_TEST" && payment.type === "REFUND") {
+    return { SUCCESS: "취소 완료", FAILED: "취소 실패", PENDING: "취소 확인 중" }[payment.status] || payment.status;
+  }
+  return payment.payType === "TOSS_TEST" && payment.status === "PENDING"
+    ? "결제 결과 확인 중" : payment.status;
+}
 
 function PaymentStatus({ status }) {
   return (
@@ -241,7 +248,7 @@ function PaymentDetailModal({
                   {getMembershipTitle(payment)}
                 </b>
 
-                <PaymentStatus status={payment.status} />
+                <PaymentStatus status={paymentStatusLabel(payment)} />
               </div>
 
               {payment.testPayment && (
@@ -286,8 +293,8 @@ function PaymentDetailModal({
                 <DetailRow
                   label="결제 수단"
                   value={
-                    payment.testPayment
-                      ? "테스트 결제"
+                    payment.testPayment && !payment.cardName
+                      ? "기존 테스트 결제"
                       : payment.cardName
                         ? `${payment.cardName} ${
                             payment.cardLast || ""
@@ -344,112 +351,16 @@ function PaymentDetailModal({
 }
 
 // ========================================
-// 6. 등록된 결제 수단 카드
-// ========================================
-
-function PaymentCards({ cards }) {
-  return (
-    <section className="cm-card cm-strong cm-stack cm-s12">
-      <div className="cm-between">
-        <h2 className="cm-sec-title">
-          결제 수단
-        </h2>
-
-        <span className="cm-small cm-muted">
-          {cards.length}개 등록
-        </span>
-      </div>
-
-      {cards.length === 0 ? (
-        <div className="mpp-empty">
-          <svg
-            aria-hidden="true"
-            width="34"
-            height="34"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          >
-            <rect
-              x="3"
-              y="5"
-              width="18"
-              height="14"
-              rx="3"
-            />
-
-            <path d="M3 10h18M7 15h4" />
-          </svg>
-
-          <b>등록된 결제 수단이 없어요.</b>
-
-          <p className="cm-small cm-muted">
-            현재는 개발 전용 테스트 결제를
-            이용할 수 있어요.
-          </p>
-        </div>
-      ) : (
-        <div className="cm-stack cm-s8">
-          {cards.map((card) => (
-            <div
-              className="cm-kv-box mpp-card-item"
-              key={card.cardId}
-            >
-              <div className="cm-row">
-                <span
-                  className="mpp-card-icon"
-                  aria-hidden="true"
-                />
-
-                <div>
-                  <div className="cm-row">
-                    <b>
-                      {card.cardName} 끝자리 {card.last}
-                    </b>
-
-                    {card.isDefault && (
-                      <span className="cm-badge cm-b-ok">
-                        기본
-                      </span>
-                    )}
-                  </div>
-
-                  <span className="cm-tiny cm-muted">
-                    등록일 {formatDate(card.createdAt)}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <button
-        className="cm-btn cm-block"
-        style={{ borderStyle: "dashed" }}
-        type="button"
-        disabled
-      >
-        + 결제 수단 추가
-      </button>
-
-      <p className="cm-tiny cm-muted">
-        실제 결제 수단 등록 및 변경은 PG 결제
-        연동 후 이용할 수 있어요.
-      </p>
-    </section>
-  );
-}
-
-// ========================================
 // 7. 결제 내역 목록
 // ========================================
 
 function PaymentHistoryList({
   payments,
   onDetail,
+  onCheck,
+  onCancel,
+  checking,
+  enabled,
   onSelectPlan,
 }) {
   return (
@@ -532,7 +443,7 @@ function PaymentHistoryList({
 
                   <td>
                     <PaymentStatus
-                      status={payment.status}
+                      status={paymentStatusLabel(payment)}
                     />
                   </td>
 
@@ -546,6 +457,17 @@ function PaymentHistoryList({
                     >
                       상세 보기
                     </button>
+                    {payment.payType === "TOSS_TEST" && payment.status === "SUCCESS" &&
+                      payment.type !== "REFUND" && !payments.some(item => item.orderNo === "CANCEL-" + payment.orderNo) && (
+                      <button className="cm-btn" disabled={!enabled || checking} onClick={() => onCancel(payment.historyId)}>
+                        전액 취소
+                      </button>
+                    )}
+                    {payment.payType === "TOSS_TEST" && payment.status === "PENDING" && (
+                      <button className="cm-btn" disabled={!enabled || checking} onClick={() => onCheck(payment.historyId)}>
+                        {payment.type === "REFUND" ? "취소 결과 확인" : "승인 확인"}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -567,6 +489,45 @@ function PaymentHistoryList({
 // ========================================
 
 export default function MyPagePayment() {
+  const { state } = useLocation();
+  const [enabled, setEnabled] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [checkMessage, setCheckMessage] = useState("");
+  const cancel = async id => {
+    if (checking || !window.confirm("첫 크레딧 지급 기간 중 사용 이력이 없을 때만 전액 취소됩니다. 취소하면 즉시 무료 회원으로 돌아갑니다. 계속할까요?")) return;
+    setChecking(true);
+    try {
+      const order = await cancelOrder(id);
+      if (order.status === "CANCELED") {
+        window.dispatchEvent(new Event("membership-updated"));
+        setCheckMessage("테스트 결제를 취소하고 무료 이용권으로 돌아왔어요.");
+      }
+    } catch (error) {
+      const code = error.response?.status;
+      setCheckMessage(code === 409
+        ? "첫 지급 기간을 지났거나 크레딧 사용 이력이 있어 취소할 수 없어요."
+        : code === 400 ? "토스에서 취소를 거절했어요. 현재 이용권과 잔액은 유지돼요."
+          : "취소 결과를 확인하지 못했어요. 취소 요청 내역에서 결과를 다시 확인해 주세요.");
+    } finally {
+      await loadData();
+      setChecking(false);
+    }
+  };
+
+  const check = async id => {
+    if (checking) return;
+    setChecking(true);
+    try {
+      const order = await reconcile(id);
+      if (["SUCCESS", "CANCELED"].includes(order.status)) window.dispatchEvent(new Event("membership-updated"));
+      setCheckMessage(order.status === "PENDING" ? "결제 확인 중이에요. 추가 결제 없이 나중에 다시 확인해 주세요." : "");
+      await loadData();
+    } catch {
+      setCheckMessage("승인 여부를 확인하지 못했어요. 나중에 다시 확인해 주세요.");
+    } finally {
+      setChecking(false);
+    }
+  };
   const navigate = useNavigate();
 
   const [cards, setCards] = useState([]);
@@ -765,10 +726,16 @@ export default function MyPagePayment() {
         {/* 정상 조회 */}
         {!loading && !error && (
           <>
-            <PaymentCards cards={cards} />
+            {state?.registeredCard && <p role="status">테스트 카드를 등록했어요. 결제는 진행되지 않았어요.</p>}
+            <BillingCards cards={cards} reload={loadData} busy={checking} onReady={setEnabled} />
+            {checkMessage && <p role="status">{checkMessage}</p>}
 
             <PaymentHistoryList
               payments={payments}
+              onCheck={check}
+              onCancel={cancel}
+              checking={checking}
+              enabled={enabled}
               onDetail={openDetail}
               onSelectPlan={() =>
                 navigate("/membership")

@@ -148,3 +148,11 @@
 /* [내 학교 태그] 수정: 족보 카드 정보 줄의 "내 학교" - 강조색(주황) 테두리 → 진한 글자 + 회갈색 테두리 (흰 바탕)
    위 과목 태그(파랑 · 분홍 · 보라)와 색이 부딪쳐서 뜬금없어 보이던 것. 학교 이름 앞 작은 표시로만 */
 .jb-card .jb-meta .cm-badge.cm-b-mute{background:#fff!important;color:#3f3a34!important;border:1px solid #bfb6a8!important;font-weight:700;}
+
+/* [족보 포인트] 수정: 탭 줄 오른쪽 끝 보유 포인트 - 배경 없이 글자만 (탭과 같은 줄 높이 · 회색 글자 + 굵은 숫자) */
+.cm-ptabs .jb-point{margin-left:auto;align-self:center;display:inline-flex;align-items:baseline;gap:6px;padding:0 2px;border:0;background:none;color:var(--cm-muted);font:inherit;font-size:13.5px;cursor:pointer}
+.cm-ptabs .jb-point b{font-size:15px;color:var(--cm-ink);font-variant-numeric:tabular-nums}
+.cm-ptabs .jb-point:hover b{color:var(--cm-pt-d)}
+
+.jb-area .jb-point-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.jb-area .cm-ph-row:has(.jb-point-actions) { flex-wrap: wrap; gap: 12px; }

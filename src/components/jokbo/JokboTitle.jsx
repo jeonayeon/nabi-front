@@ -2,7 +2,7 @@
 //   예전: "2024년 · 2학년 1학기 · 중간고사 · 수학" 한 줄 (점이 많아 읽기 힘들고 과목이 맨 끝에 묻힘)
 //   지금: [수학] 2학년 1학기 중간고사  2024
 //         과목 태그(플래너와 같은 과목 색) → 핵심(학년 · 학기 · 시험) 굵게 → 연도는 흐리게
-
+import SubjectBadge from '../common/SubjectBadge';
 const EXAM_LABEL = { MIDTERM: '중간고사', FINAL: '기말고사' };
 
 // 과목 색 - 플래너(SUBJECT_INFO)와 같은 색: bg 진한 색, text 글자 색, soft 연한 바탕
@@ -24,7 +24,7 @@ export const toneStyle = (subject) => {
 
 // 과목 태그 하나
 export function SubjectTag({ subject }) {
-  return <span className="jb-subj" style={toneStyle(subject)}>{subject}</span>;
+  return <SubjectBadge subject={subject} />;
 }
 
 // 족보 제목 - as: 'h3'(카드) | 'h2'(팝업)

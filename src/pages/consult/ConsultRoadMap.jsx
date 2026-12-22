@@ -4,9 +4,7 @@ import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 
-import PremiumLock from '../../components/common/PremiumLock';
 import AiWaiting from '../../components/common/AiWaiting'; // [로드맵 로딩] 추가: AI 기다리는 동안 보여 주는 공통 로딩창
-import usePremium from '../../components/consult/usePremium'; // [프리미엄 잠금] 추가: 서버(/premium/check)에서 멤버십 확인
 import useConsultCredit from '../../components/consult/useConsultCredit'; // [입시 크레딧] 추가: 크레딧 금액 · 남은 크레딧
 import ConsultCreditNotice from '../../components/consult/ConsultCreditNotice'; // [입시 크레딧] 추가: 크레딧 안내 카드 (레벨테스트와 같은 모양)
 /**
@@ -63,7 +61,6 @@ const CARD_COLOR = ['#5B7BD5', '#4E9CBD', '#3FA585', '#D6A548', '#D9806E'];
 const VERDICT_CLASS = { '안정': 'cm-v-safe', '적정': 'cm-v-fit', '상향': 'cm-v-up', '소신': 'cm-v-up' };
 const verdictText = (v) => (v === '소신' ? '상향' : v);
 
-// [프리미엄 잠금] 수정: 더미 `const IS_PREMIUM = true;` 삭제 → 컴포넌트 안에서 usePremium() 으로 서버 값을 받아 씀
 
 
 /* ---------- 글자 만드는 함수 ---------- */
@@ -209,7 +206,7 @@ function PopupModal2({ typeName, picks, selected, onToggle, onMake, making, err,
           <button aria-label="닫기" className="cm-modal-x" type="button"
             onClick={onClose} disabled={making}>✕</button>
         </div>
-        
+
         <div className="cm-modal-body">
           <div className="cm-stack cm-s8">
             {picks.length === 0 && (
@@ -261,8 +258,7 @@ export default function ConsultRoadMap() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
   const [openSem, setOpenSem] = useState(null); // [로드맵 접기] 할 일을 펼친 학기 카드 (하나만)
   const [token, setToken] = useAtom(tokenAtom);
-  const premium = usePremium(); // [프리미엄 잠금] 추가: null(확인 중) | true(프리미엄) | false(잠금)
-  const { credit, reload: reloadCredit } = useConsultCredit(premium); // [입시 크레딧] 추가: 로드맵 금액, 남은 크레딧
+  const { credit, reload: reloadCredit } = useConsultCredit(Boolean(token)); // [입시 크레딧] 추가: 로드맵 금액, 남은 크레딧
   const [params] = useSearchParams();
 
   // 수시 / 정시 - 주소 ?type=jeongsi 면 정시
@@ -354,13 +350,12 @@ export default function ConsultRoadMap() {
   // 수시 · 정시 탭이 바뀌거나 처음 들어오면 → 지금 버전 + 버전 목록
   useEffect(() => {
     if(!token) return;
-    if(premium !== true) return; // [프리미엄 잠금] 추가: 프리미엄일 때만 불러옴 - 잠금(false) · 확인 중(null)이면 서버가 403으로 막아서 요청 안 보냄
     setLoading(true);  // 다른 탭 화면이 잠깐 보이지 않게 비우고 시작
     setData(null);
     setVersions([]);
     loadRoadmap();
     loadVersions();
-  }, [token, TYPE, premium]); // [프리미엄 잠금] premium 추가
+  }, [token, TYPE]);
 
 
   /* ======================= 화면에 쓸 값 계산 ======================= */
@@ -378,10 +373,14 @@ export default function ConsultRoadMap() {
   const actual = data?.actual ?? {}; // 수시 - {"1-1": 2.6 ...} 학기 순서대로
   const mocks = data?.mocks ?? [];   // 정시 - [{name, date, kind, pct}] 오래된 순
   const actualSems = Object.keys(actual);
-  // 지금 성적 - 수시는 마지막 학기 내신, 정시는 가장 최근 모의고사 백분위
+  // 지금 성적 - 정시는 가장 최근 모의고사 백분위
+  // [로드맵 내 점수] 수정: 수시는 마지막 학기 하나 → 지금까지 학기 전체 평균 (합격 예상선이 전 학기 누적 기준이라 맞춤)
+  //   학기 성적에 단위수가 없어서 학기 평균들의 단순 평균, 소수 둘째 자리까지
   const nowScore = JS
     ? (mocks.length ? Number(mocks[mocks.length - 1].pct) : null)
-    : (actualSems.length ? Number(actual[actualSems[actualSems.length - 1]]) : null);
+    : (actualSems.length
+      ? Math.round(actualSems.reduce((sum, k) => sum + Number(actual[k]), 0) / actualSems.length * 100) / 100
+      : null);
   // 숫자 글자 - 수시 등급 / 정시 백분위
   const sText = JS ? pText : gText;
 
@@ -406,8 +405,14 @@ export default function ConsultRoadMap() {
     // 수시 - 1학년 1학기 ~ 3학년 1학기 5칸, 성적 있는 학기만 점
     gNames = G_NAME;
     gXs = G_X;
+    // [로드맵 누적 그래프] 수정: 학기 점수 → 그 학기까지 누적 평균 (합격선 · 내 점수와 같은 기준)
+    let cSum = 0, cCnt = 0;
     actPts = G_SEMS
-      .map((s, i) => (actual[s] != null ? { i, v: Number(actual[s]) } : null))
+      .map((s, i) => {
+        if(actual[s] == null) return null;
+        cSum += Number(actual[s]); cCnt += 1;
+        return { i, v: Math.round(cSum / cCnt * 100) / 100 };
+      })
       .filter(Boolean);
     const last = actPts.length ? actPts[actPts.length - 1].i : null;
     // 지금 칸 - 마지막 실제 학기 (성적 없으면 지금 학기, 3-2면 마지막 칸)
@@ -423,8 +428,34 @@ export default function ConsultRoadMap() {
   // 앞으로 점 - 지금부터 마지막 칸까지 목표로 고르게 이어감
   // 이미 목표보다 좋으면 지금 점수 유지 (수시: 더 작은 쪽, 정시: 더 큰 쪽)
   const futPts = [];
-  if(goalV != null && nowIdx < lastIdx) {
-    const end = JS ? Math.max(goalV, lastAct.v) : Math.min(goalV, lastAct.v);
+  // [로드맵 누적 기준] 추가: 수시는 합격 예상선이 졸업 누적 평균이라, 남은 학기 목표도 누적으로 계산
+  //   남은 학기를 need 등급씩 받으면 누적 평균이 합격선이 되는 값 = (합격선 × 전체 학기 수 − 지금까지 합) ÷ 남은 학기 수
+  //   이미 합격선보다 좋으면 지금 평균 유지 / 1등급보다 좋아야 하면 불가능 → 1.0으로 그리고 문구로 알려 줌
+  const remain = !JS && nowIdx < lastIdx ? lastIdx - nowIdx : 0;
+  let needRaw = null;
+  if(!JS && goalV != null && remain > 0 && nowScore != null) {
+    const sum = actualSems.reduce((a, k) => a + Number(actual[k]), 0);
+    needRaw = (goalV * (actualSems.length + remain) - sum) / remain;
+  }
+  const needImpossible = needRaw != null && needRaw < 1;
+  // 누적 끝 평균 - 남은 학기 전부 1등급이어도 이만큼 (불가능할 때 문구용)
+  const bestCum = needImpossible
+    ? Math.round((actualSems.reduce((a, k) => a + Number(actual[k]), 0) + remain) / (actualSems.length + remain) * 100) / 100
+    : null;
+  // 학기마다 받아야 할 등급 (학기 카드 "내신 N등급"용) - 이미 넘었으면 지금 평균 유지
+  const semNeed = needRaw == null ? null
+    : (needUp ? Math.round(Math.max(1, needRaw) * 10) / 10 : nowScore);
+  if(!JS && needRaw != null) {
+    // [로드맵 누적 그래프] 수정: 그래프 점은 그 등급을 받았을 때의 누적 평균 → 끝 칸이 합격선(못 닿으면 최선 누적)
+    const base = actualSems.reduce((a, k) => a + Number(actual[k]), 0);
+    const per = needUp ? Math.max(1, needRaw) : nowScore;
+    for(let k = nowIdx + 1; k <= lastIdx; k++) {
+      const j = k - nowIdx;
+      const cum = (base + per * j) / (actualSems.length + j);
+      futPts.push({ i: k, v: k === lastIdx && needUp && !needImpossible ? goalV : Math.round(cum * 100) / 100 });
+    }
+  } else if(JS && goalV != null && nowIdx < lastIdx) {
+    const end = Math.max(goalV, lastAct.v);
     for(let k = nowIdx + 1; k <= lastIdx; k++) {
       const v = lastAct.v + (end - lastAct.v) * (k - nowIdx) / (lastIdx - nowIdx);
       // 중간은 소수 한 자리, 마지막 칸은 목표 숫자 그대로
@@ -462,7 +493,8 @@ export default function ConsultRoadMap() {
   const gGrid = [];
   for(let g = gLo; g <= gHi + 0.001; g += gStep) gGrid.push(Math.round(g * 10) / 10);
   const gridLabel = (g) => (JS ? `${g}` : `${g.toFixed(1)}등급`);
-  const goalLabel = (v) => (JS ? `목표 백분위 ${pText(v)}` : `목표 ${gText(v)}등급`);
+  // [로드맵 누적 기준] 수정: 수시 가로선은 누적 평균 기준이라 "합격선 (누적)"으로 이름 바꿈
+  const goalLabel = (v) => (JS ? `목표 백분위 ${pText(v)}` : `합격선 ${gText(v)}등급 (누적)`);
 
   // 선 - 실제는 실선, 앞으로는 마지막 실제 점에서 이어지는 점선
   const actPath = actPts.map((p, k) => `${k ? 'L' : 'M'}${gXs[p.i]},${gy(p.v)}`).join(' ');
@@ -526,7 +558,8 @@ export default function ConsultRoadMap() {
 
   // 수시 - 학기별 내신 목표 = 그래프의 앞으로 점과 같은 숫자
   const futGoal = {};
-  if(!JS) futPts.forEach((p) => { futGoal[G_SEMS[p.i]] = p.v; });
+  // [로드맵 누적 그래프] 수정: 그래프 점은 누적이라 카드에는 학기마다 받아야 할 등급(semNeed)을 씀
+  if(!JS && semNeed != null) futPts.forEach((p) => { futGoal[G_SEMS[p.i]] = semNeed; });
 
   // 카드 맨 위 굵은 줄의 앞부분 (목표 숫자)
   const goalText = (s) => {
@@ -562,7 +595,26 @@ export default function ConsultRoadMap() {
     const cur = box.querySelector('.rv-cur'); // 지금 학기 카드
     // 지금 카드를 왼쪽 끝 근처로 (앞에 지난 카드가 조금 보이게 16px 여유)
     box.scrollLeft = cur ? Math.max(cur.offsetLeft - 16, 0) : 0;
+    checkEdge(); // [로드맵 넘기기] 추가: 처음 위치에서 양쪽 버튼 켜고 끄기
   }, [data?.roadmap?.roadmapId, data?.nowSem]);
+
+  // [로드맵 넘기기] 추가: 카드 옆 < > 버튼 - 누르면 카드 한 장씩 넘김
+  //   끝에 닿으면 그쪽 버튼은 흐리게 (스크롤할 게 없으면 버튼 자체를 안 보여 줌)
+  const [edge, setEdge] = useState({ prev: false, next: false });
+  const checkEdge = () => {
+    const box = cardScroll.current;
+    if(!box) return;
+    setEdge({
+      prev: box.scrollLeft > 2,
+      next: box.scrollLeft + box.clientWidth < box.scrollWidth - 2,
+    });
+  };
+  const moveCards = (dir) => {
+    const box = cardScroll.current;
+    if(!box) return;
+    // 카드 한 장 너비 = 보이는 칸 ÷ 5 (한 화면에 5장)
+    box.scrollBy({ left: dir * (box.clientWidth / 5), behavior: 'smooth' });
+  };
 
   // 화면에 그릴 카드 - 지난 학기 + 저장된 학기별 할 일
   // 지난 학기 카드: 할 일 없이 성적만 (고3처럼 남은 학기가 1~2개면 길이 너무 비어 보여서 지나온 길도 같이 보여 줌)
@@ -578,17 +630,13 @@ export default function ConsultRoadMap() {
   }));
 
 
-  // [프리미엄 잠금] 추가: 멤버십 확인이 끝나기 전에는 아무것도 안 그림 (잠금 화면이 깜빡이지 않게)
   //   ※ 모든 훅(useState·useEffect 등) 뒤에 있어야 해서 여기(return 바로 위)에 둠
-  if (premium === null) return null;
 
-  // [프리미엄 잠금] 수정: locked={!IS_PREMIUM} → locked={!premium} (프리미엄이 아니면 잠금 카드가 뜸)
   return (
-    // [프리미엄 잠금] 추가: 잠금 카드 색을 족보처럼 맞추려고 바깥을 화면 틀(cm-root cs-area cm-screen)로 감쌈
     //   잠금 카드는 감싼 틀의 포인트 색(--cm-pt)을 따라감 → 족보와 같은 코랄색 + 같은 카드 모양
     //   (감싸지 않으면 틀 바깥이라 앱 기본 주황색에 카드 글씨 크기 · 체크 표시 색이 달라짐)
     <div className="cm-root cs-area cm-screen">
-    <PremiumLock locked={!premium} title="입시 컨설팅">
+    <>
         <div className="cm-root cs-area cm-screen">
           <div className="cm-container cm-mid cm-main">
             <div className="cm-page-head">
@@ -608,7 +656,7 @@ export default function ConsultRoadMap() {
                       {' '}이용 방법
                     </button>
                   </div>
-                  
+
                   <p className="cm-ph-desc">
                     {roadmap
                       // [로드맵 상담 하나] 수정: "고른 상담 N개로" → 상담 하나로 만든다는 안내
@@ -729,7 +777,17 @@ export default function ConsultRoadMap() {
                        묶음 너비 = 카드 수 ÷ 5 → 카드 한 장은 시안 크기 그대로
                        5장 이하면 100% 안에 들어가서 스크롤 없이 가운데, 6장이면 120%라 옆으로 넘김
                        (도로 · 핀도 묶음 안에 있어서 카드와 같이 움직임) */
-                    <div ref={cardScroll}
+                    <div className={`rv-nav-wrap${cards.length > 5 ? ' rv-nav-on' : ''}`}>
+                    {/* [로드맵 넘기기] 추가: 왼쪽 · 오른쪽 넘기기 버튼 (넘길 카드가 있을 때만) */}
+                    {(edge.prev || edge.next) && (
+                      <>
+                        <button type="button" className="rv-nav rv-nav-prev" aria-label="이전 학기"
+                          disabled={!edge.prev} onClick={() => moveCards(-1)}>‹</button>
+                        <button type="button" className="rv-nav rv-nav-next" aria-label="다음 학기"
+                          disabled={!edge.next} onClick={() => moveCards(1)}>›</button>
+                      </>
+                    )}
+                    <div ref={cardScroll} onScroll={checkEdge}
                       style={{
                         overflowX: "auto",
                         overflowY: "hidden",   // 세로 스크롤바 안 생기게 (가로만 넘김)
@@ -847,6 +905,7 @@ export default function ConsultRoadMap() {
                       </div>
                     </div>
                     </div>
+                    </div>
                   )}
                 </section>
 
@@ -896,9 +955,9 @@ export default function ConsultRoadMap() {
                           <span className={`cm-verdict ${VERDICT_CLASS[t.verdict] ?? ''}`}>{verdictText(t.verdict)}</span>
                         </button>
                       ))}
-                    </div>            
+                    </div>
 
-                    {/* 기준 학교로 지금 → 목표 */}  
+                    {/* 기준 학교로 지금 → 목표 */}
                     {baseT && (
                       <div style={{ borderTop: "1.5px dashed var(--cm-line)", paddingTop: "8px" }}>
                         <span className="cm-tiny cm-muted">{baseT.univ} {baseT.major} 기준 · 지금 → 목표</span>
@@ -919,7 +978,7 @@ export default function ConsultRoadMap() {
                                 <div className="cs-goaltile">
                                   <span>내 점수</span>
                                   <b>{JS ? pText(nowScore) : gText(nowScore)}</b>
-                                  <small>{JS ? (mocks.length ? mockLabel(mocks[mocks.length - 1]) : '최근 모의고사') : '지난 학기 내신'}</small>
+                                  <small>{JS ? (mocks.length ? mockLabel(mocks[mocks.length - 1]) : '최근 모의고사') : `전 학기 평균 · ${actualSems.length}개 학기`}</small>
                                 </div>
                                 <div className="cs-goaltile">
                                   <span>합격 예상선</span>
@@ -928,7 +987,12 @@ export default function ConsultRoadMap() {
                                 </div>
                               </div>
                               <p className={`cs-goalmsg ${needUp ? 'cs-up' : 'cs-keep'}`}>
-                                {needUp
+                                {/* [로드맵 누적 기준] 수정: 수시는 "남은 학기 몇 등급씩 받아야 누적이 합격선"으로 */}
+                                {needUp && !JS && needImpossible
+                                  ? `남은 학기 모두 1등급이어도 누적 ${gText(bestCum)}등급`
+                                  : needUp && !JS && needRaw != null
+                                  ? `남은 ${remain}학기 ${gText(Math.round(needRaw * 10) / 10)}등급씩 받으면 합격선`
+                                  : needUp
                                   ? `${sText(gap)}${JS ? '점' : '등급'} 더 올리기`
                                   : `${sText(Math.round(Math.abs(nowScore - baseGoal) * 100) / 100)}${JS ? '점' : '등급'} 여유 · 지금 수준 유지`}
                               </p>
@@ -947,12 +1011,12 @@ export default function ConsultRoadMap() {
                       </div>
                     )}
                   </section>
-                
+
                   {/* ---------- 오른쪽: 성적 그래프 ---------- */}
                   <section className="cm-card cm-strong cs-chart">
                     <div className="cm-card-head">
                       <div className="cm-row">
-                        <h2>{JS ? '모의고사 백분위 변화와 목표' : '내신 등급 변화와 목표'}</h2>
+                        <h2>{JS ? '모의고사 백분위 변화와 목표' : '누적 내신 평균과 목표'}</h2>
                         <span className="cs-legend">
                           <span>
                             <i style={{ borderTopColor: "var(--cm-pt-d)", borderTopWidth: "4px" }}></i>
@@ -976,7 +1040,7 @@ export default function ConsultRoadMap() {
                       <div className="cm-empty-box cm-small">
                         {JS ? '모의고사를 등록하면 백분위 그래프가 그려져요' : '내신을 등록하면 학기별 그래프가 그려져요'}</div>
                     ) : (
-                      <svg aria-label={JS ? '모의고사 백분위 변화와 목표' : '내신 등급 변화와 목표'} role="img" viewBox="0 0 650 300">
+                      <svg aria-label={JS ? '모의고사 백분위 변화와 목표' : '누적 내신 평균과 목표'} role="img" viewBox="0 0 650 300">
                         {/* 앞으로 영역 - 지금 칸부터 오른쪽 끝까지 (마지막 칸이면 안 그림) */}
                         {nowIdx < lastIdx && (
                           <>
@@ -1078,7 +1142,7 @@ export default function ConsultRoadMap() {
             estSec={40}
           />
         )}
-    </PremiumLock>
+    </>
     {/* [프리미엄 잠금] 추가: 아래 </div> = 위 화면 틀 닫기 */}
     </div>
   );

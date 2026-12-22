@@ -4,7 +4,6 @@ import { kaxios } from '../../../config';
 import Modal from '../../../components/common/Modal';
 import { useAtom } from 'jotai/react';
 import { naesinMake1Atom, tokenAtom } from '../../../atoms';
-import { usePlanCredit, CreditShortModal } from '../../../components/planner/planCredit';
 import { jokboName } from '../../../components/planner/suggestKind';
 import RoadmapGoal from '../../../components/planner/RoadmapGoal';
 
@@ -42,7 +41,6 @@ export default function NaesinPlanerMake() {
   // 진행 중인 플랜 확인: null 확인 중, true 진행 중(만들기 막음), false 만들 수 있음
   // 첫 화면(Entry)은 진행 중이면 주간 화면을 보여 주지만, 주소를 직접 쳐서 들어오는 경우를 여기서 막는다
   const [active, setActive] = useState(null)
-  const credit = usePlanCredit()   // 플랜을 저장할 크레딧이 없으면 시작하지 않는다 (확인 실패면 서버가 막는다)
   useEffect(() => {
     if (!token) return
     kaxios(token, setToken).get('/naesinPlaner/isActive', { params: { type: 'NAESIN' } })
@@ -278,7 +276,7 @@ export default function NaesinPlanerMake() {
     navigate("/naesinPlaner/make/study");
   }
 
-  if (active === null || (!active && credit === null)) return null
+  if (active === null) return null
   if (active) {
     return (
       <Modal>
@@ -296,12 +294,6 @@ export default function NaesinPlanerMake() {
     )
   }
 
-  if (credit && credit.remaining < credit.planSaveCost) {
-    return (
-      <CreditShortModal what="플랜을 저장하려면" cost={credit.planSaveCost} remaining={credit.remaining}
-        onClose={() => navigate('/naesinPlaner/week', { replace: true })} />
-    )
-  }
 
   return (
     <>

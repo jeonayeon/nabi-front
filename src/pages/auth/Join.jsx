@@ -86,9 +86,27 @@ export default function Join() {
 
   const setJoinForm = useSetAtom(joinFormAtom)
 
-  // 약관동의
-  const [agreeAll, setAgreeAll] = useState(false)
-  const [agreements, setAgreements] = useState(CARD_LIST.map(() => false))
+ // 약관동의
+  const [agreements, setAgreements] = useState(
+      CARD_LIST.map(() => false)
+  )
+
+  // 전체 약관 동의 여부
+  const agreeAll = agreements.every(Boolean)
+
+  // 전체 동의 및 해제
+  const toggleAll = (checked) => {
+      setAgreements(CARD_LIST.map(() => checked))
+  }
+
+  // 개별 약관 동의 및 해제
+  const toggleOne = (index, checked) => {
+      setAgreements(prev =>
+          prev.map((value, i) =>
+              i === index ? checked : value
+          )
+      )
+  }
 
 
   // 1. 회원가입 제출 함수
@@ -227,49 +245,48 @@ export default function Join() {
 
   // 7. 다음 단계로 이동 — 모든 검증을 통과해야 넘어감
   const goNext = (e) => {
-    e.preventDefault()
+      e.preventDefault()
 
-    // 빈 칸 체크
-    if (!name.trim()) { alert('이름을 입력해주세요.'); return }
-    if (!id.trim()) { alert('아이디를 입력해주세요.'); return }
+      const requiredOk = CARD_LIST.every(
+          (it, i) => !it.hasSpan || agreements[i]
+      )
 
-    // 아이디 중복확인 통과 여부
-    if (!isIdChecked) { alert('아이디 중복확인을 해주세요.'); return }
+      if (!requiredOk) {
+          alert('필수 약관에 동의해주세요.')
+          return
+      }
 
-    // 이메일 인증 통과 여부
-    if (!email.trim()) { alert('이메일을 입력해주세요.'); return }
-    if (!isEmailVerified) { alert('이메일 인증을 완료해주세요.'); return }
+      if (!name.trim() || !id.trim() || !email.trim()
+          || !password || !emailCode.trim()) {
+          alert('필수 정보를 모두 입력해주세요.')
+          return
+      }
 
-    // 비밀번호 규칙 체크
-    if (!PW_REGEX.test(password)) { alert('비밀번호는 8~20자, 영문·숫자·특수문자를 모두 포함해야 합니다.'); return }
+      if (idMsg?.type !== 'success') {
+          alert('아이디 중복 확인을 진행해주세요.')
+          return
+      }
 
-    // 비밀번호 일치 체크
-    if (password !== passwordCofirm) { alert('비밀번호가 일치하지 않습니다.'); return }
+      if (emailCheckMsg?.type !== 'success') {
+          alert('이메일 인증을 완료해주세요.')
+          return
+      }
 
-    // 필수 약관동의 해야지 넘어갈 수 있음
-    const requiredOk = CARD_LIST.every((it, i) => !it.hasSpan || agreements[i])
-    if (!requiredOk) {
-      alert('필수 약관에 동의해주세요.')
-      return
-    }
+      if (password !== passwordCofirm) {
+          alert('비밀번호가 일치하지 않습니다.')
+          return
+      }
 
-    setJoinForm({name, loginId: id, email, passwordHash: password, profile})
-    navigate('/join/school')
-  }
+      setJoinForm({
+          name,
+          loginId: id,
+          email: email.trim().toLowerCase(),
+          emailCode: emailCode.trim(),
+          passwordHash: password,
+          profile
+      })
 
-
-
-  // 7. 약관동의
-  const toggleAll = (checked) => {
-    setAgreeAll(checked)
-    setAgreements(CARD_LIST.map(() => checked))
-  }
-
-  const toggleOne = (index, checked) => {
-    const next = [...agreements]
-    next[index] = checked
-    setAgreements(next)
-    setAgreeAll(next.every(Boolean))  // 개별 체크 변경될 때마다 전체동의 상태도 같이 갱신
+      navigate('/join/school')
   }
 
 

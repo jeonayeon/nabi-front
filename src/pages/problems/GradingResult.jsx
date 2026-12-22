@@ -510,7 +510,7 @@ export default function GradingResult({ kind = 'naesin' }) {
                 <b>채점이 완료되었어요!</b>
 
                 <div className="cm-muted">
-                  {subjectName} · {learningTypeName}
+                  <SubjectBadge subject={subjectName} /> · {learningTypeName}
                 </div>
               </div>
 

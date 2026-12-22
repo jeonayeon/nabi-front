@@ -1,13 +1,11 @@
 import { getScoreData } from '../../api/scoreApi';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react'; // [통계 상세] useRef 추가: 늦게 온 학생부 키워드 버리기
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
 
 
-import PremiumLock from '../../components/common/PremiumLock';
 import AiWaiting from '../../components/common/AiWaiting'; // [통계 로딩] 추가: 짧은 한 줄 로딩 (족보 경향과 같은 모양)
-import usePremium from '../../components/consult/usePremium'; // [프리미엄 잠금] 추가: 서버(/premium/check)에서 멤버십 확인
 
 /**
  * 비슷한 성적대 통계
@@ -27,14 +25,16 @@ const ADM_TYPE_LIST = ['학생부교과', '학생부종합', '논술'];
 const TRACK_LIST = ['인문 계열', '사회 계열', '자연 계열', '공학 계열', '의약 계열', '교육 계열', '예체능 계열'];
 
 // 그래프 학기 - x 위치 (시안 좌표 그대로)
-const SEM_X = { '1-1': 90, '1-2': 285, '2-1': 480, '2-2': 675, '3-1': 870 };
+// [통계 상세] 수정: 그래프를 오른쪽 칸으로 옮겨서 폭을 좁힘 (viewBox 900 → 480)
+const SEM_X = { '1-1': 72, '1-2': 162, '2-1': 252, '2-2': 342, '3-1': 432 };
 const SEM_LABEL = { '1-1': '고1 1학기', '1-2': '고1 2학기', '2-1': '고2 1학기', '2-2': '고2 2학기', '3-1': '고3 1학기' };
 
 
 const LI_LIST = [
   { no: "1", title: "비교 기준 고르기", desc: "수시는 내신, 정시는 수능으로 비교해요." },
   { no: "2", title: "많이 합격한 곳 보기", desc: "비슷한 성적의 졸업생이 붙은 학교를 봐요." },
-  { no: "3", title: "내 위치 확인", desc: "목표 학교 합격자 범위 안에서 내 위치를 봐요." },
+  // [통계 상세] 수정: 목표 학교 막대 → 표에서 학교를 눌러 과목 · 선택과목 · 학생부 비교
+  { no: "3", title: "합격자와 나 비교", desc: "표에서 학교를 누르면 과목별 등급 · 학기별 흐름 · 선택과목을 합격자와 비교하고 AI 총평도 받아요." },
 ];
 
 /* 팝업: ✕ 처음 오셨나요? · 페이지 안내 비슷한 성적대 통계, 이렇게 써요 이 */
@@ -76,13 +76,11 @@ function GuideModal({ onClose }) {
   );
 }
 
-// [프리미엄 잠금] 수정: 더미 `const IS_PREMIUM = true;` 삭제 → 컴포넌트 안에서 usePremium() 으로 서버 값을 받아 씀
 
 export default function ConsultStats() {
   const [modal, setModal] = useState(null); // 열린 팝업 이름
 
   const [token, setToken] = useAtom(tokenAtom);
-  const premium = usePremium(); // [프리미엄 잠금] 추가: null(확인 중) | true(프리미엄) | false(잠금)
 
   // 비교 기준 - 처음엔 목표 값으로
   const [period, setPeriod] = useState("SUSI");
@@ -103,7 +101,6 @@ export default function ConsultStats() {
   // 1. 처음 한 번 - 목표 기준 + 내 성적 받기
   useEffect(() => {
     if(!token) return;
-    if(premium !== true) return; // [프리미엄 잠금] 추가: 프리미엄일 때만 불러옴 - 잠금(false) · 확인 중(null)이면 서버가 403으로 막아서 요청 안 보냄
     //   (여기서 ready가 안 켜지니 아래 통계 요청도 같이 안 나감)
     const api = kaxios(token, setToken);
     Promise.all([
@@ -124,7 +121,7 @@ export default function ConsultStats() {
       console.log('통계 기준 불러오기 오류', err);
       setStatsLoading(false); // [통계 로딩] 추가: 기준을 못 받으면 로딩 끄기
     });
-  }, [token, premium]); // [프리미엄 잠금] premium 추가
+  }, [token]);
 
   // 2. 기준 바뀌면 통계 다시 받기
   useEffect(() => {
@@ -160,74 +157,104 @@ export default function ConsultStats() {
   },[ready, period, admType, track, myGrade]);
 
 
-  // 학기별 그래프 - 고른 학과 ("대학|학과|전형")
-  const [trendKey, setTrendKey] = useState('');
+  // [통계 상세] 수정: 오른쪽 "목표 학교 · 내 위치" 막대 삭제 → 왼쪽 표에서 줄을 누르면
+  //   오른쪽에 그 학과 합격자와 나 비교(과목군 · 선택과목 · 학생부 + AI 해석), 아래 학기 그래프도 같은 학과로 바뀜
+  //   고른 학과 = "대학|학과|전형" (예전 학교 / 학과 select 두 개 대신 표 클릭)
+  const [selKey, setSelKey] = useState('');
+  const selKeyRef = useRef('');   // 학생부 키워드가 늦게 왔을 때 그사이 다른 학과를 골랐으면 버리려고
+  selKeyRef.current = selKey;
   const [trend, setTrend] = useState(null);
 
-  // 그래프로 볼 수 있는 학과 - 표 + 목표 학교 중 합격자가 5명 이상인 곳 (같은 건 한 번만)
-  // 5명 미만은 골라도 "표본이 적어요"만 나와서 목록에서 뺌
-  // [그래프 2단 선택] 수정: 목표 학교를 먼저 넣고 isGoal 표시 (목록 · 처음 고르는 값이 목표 학교부터)
-  const trendOptions = [];
-  [...(stats?.targets ?? []).map((r) => ({ ...r, isGoal: true })), ...(stats?.rows ?? [])].forEach((r) => {
-    if(!r.passTotal || r.passTotal < (stats?.minSample ?? 5)) return;
-    const key = `${r.univName}|${r.majorName}|${r.admType}`;
-    if(!trendOptions.some((o) => o.key === key)) trendOptions.push({ key, ...r });
+  // 표 줄 - 목표 학교(내 목표 배지)를 먼저, 그다음 많이 합격한 곳 (같은 건 한 번만)
+  //   목표 학교는 내 성적대가 아니라 그 학교 합격자 전체 기준 (예전 오른쪽 막대에 있던 것)
+  const keyOf = (r) => `${r.univName}|${r.majorName}|${r.admType ?? ''}`;
+  const tableRows = [];
+  [...(stats?.targets ?? []).map((r) => ({ ...r, isTarget: true })), ...(stats?.rows ?? [])].forEach((r) => {
+    const key = keyOf(r);
+    if(tableRows.some((o) => o.key === key)) return;
+    tableRows.push({ ...r, key, rate: r.rate ?? (r.apply ? Math.round(r.pass * 100 / r.apply) : 0) });
   });
-  const optionKeys = trendOptions.map((o) => o.key).join(',');
+  // 누를 수 있는 줄 = 합격자가 있는 줄 (합격 결과가 없는 목표 학교는 비교할 게 없음)
+  const pickable = tableRows.filter((r) => r.passTotal > 0);
+  const pickKeys = pickable.map((r) => r.key).join(',');
+  const selRow = tableRows.find((r) => r.key === selKey);
 
-  // [그래프 2단 선택] 추가: 학과 · 전형이 전부 한 select에 쌓여서 끝없이 길어지던 것 → 학교 먼저, 그다음 그 학교의 학과 · 전형
-  //   univGoal: 내 목표 학교 (위 묶음) / univOther: 표에만 나온 학교 (아래 묶음, 가나다순)
-  const univGoal = [...new Set(trendOptions.filter((o) => o.isGoal).map((o) => o.univName))];
-  const univOther = [...new Set(trendOptions.filter((o) => !univGoal.includes(o.univName)).map((o) => o.univName))]
-    .sort((a, b) => a.localeCompare(b, 'ko'));
-  const trendUniv = trendKey.split('|')[0] || '';                              // 지금 고른 학교 = 고른 학과의 학교
-  const majorOptions = trendOptions.filter((o) => o.univName === trendUniv);   // 그 학교의 학과 · 전형만
-  // 학교를 바꾸면 그 학교의 첫 학과 · 전형으로
-  const pickUniv = (u) => setTrendKey(trendOptions.find((o) => o.univName === u)?.key ?? '');
-
-  // 목록이 바뀌었는데 고른 학과가 목록에 없으면 첫 번째로 (목표 학교가 앞에 있어서 목표 학교부터 보임)
+  // 목록이 바뀌었는데 고른 줄이 목록에 없으면 첫 줄로 (목표 학교가 앞이라 목표 학교부터 보임)
   useEffect(() => {
-    if(!trendOptions.some((o) => o.key === trendKey)) setTrendKey(trendOptions[0]?.key ?? '');
-  }, [optionKeys]);
+    if(!pickable.some((r) => r.key === selKey)) setSelKey(pickable[0]?.key ?? '');
+  }, [pickKeys]);
 
-  // 학과 바뀌면 그래프 데이터 받기 (정시는 안 그림)
+  // 고른 학과 합격자와 나 비교 (과목군 · 선택과목 · 학생부)
+  const [detail, setDetail] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  // [통계 상세] 추가: 학생부 키워드 (수시만) - 서버가 회원별로 AI로 한 번 뽑아 DB에 저장해 둔 것을 셈
+  const [kw, setKw] = useState(null);
+  const [kwLoading, setKwLoading] = useState(false);
+  const [kwErr, setKwErr] = useState('');
+
   useEffect(() => {
-    if(!trendKey || period === 'JEONGSI') { setTrend(null); return; }
-    if(premium !== true) return; // [프리미엄 잠금] 추가: 프리미엄일 때만 불러옴 - 잠금(false) · 확인 중(null)이면 서버가 403으로 막아서 요청 안 보냄
-    const [univName, majorName, admType] = trendKey.split('|');
+    setKw(null);
+    setKwErr('');
+    setKwLoading(false);
+    if(!selKey) { setDetail(null); return; } // 프리미엄일 때만 (잠금이면 서버가 403)
+    const [univName, majorName, admType] = selKey.split('|');
+    let alive = true;
+    setDetailLoading(true);
+    kaxios(token, setToken).get('/consult/stats/detail', { params: { period, univName, majorName, admType } })
+      .then((res) => {
+        if(!alive) return;
+        setDetail(res.data);
+        // [통계 상세] 수정: 비교 자료가 오면 학생부 키워드도 받음 (수시 · 표본이 충분할 때만) · 상단 AI 총평은 뺌
+        if(res.data?.enough && period !== 'JEONGSI') loadKeywords(selKey);
+      })
+      .catch((err) => { if(alive) { console.log('학과 비교 오류', err); setDetail(null); } })
+      .finally(() => { if(alive) setDetailLoading(false); });
+    return () => { alive = false; };
+  }, [selKey, period]);
+
+  // [통계 상세] 추가: 오른쪽 칸 탭 (학기별 그래프 · 선택과목 · 학생부) - 정시는 선택과목만
+  const [viewTab, setViewTab] = useState('SUBJECT');
+  // [통계 상세] 수정: 과목별(국영수) 탭을 맨 앞에 추가
+  const TAB_LIST = period === 'JEONGSI'
+    ? [['SUBJECT', '과목별'], ['ELECTIVE', '선택과목']]
+    : [['SUBJECT', '과목별'], ['TREND', '학기별 그래프'], ['ELECTIVE', '선택과목']]; // [통계 상세] 수정: 학생부(개수) 탭은 뺌
+  if(period !== 'JEONGSI') TAB_LIST.push(['KEYWORD', '학생부']); // [통계 상세] 추가: 수시만 (합격자 학생부 공통 내용)
+  const curTab = TAB_LIST.some(([c]) => c === viewTab) ? viewTab : TAB_LIST[0][0];
+
+  // [통계 상세] 추가: 학생부 키워드 받기
+  //   처음 보는 합격자가 있으면 서버가 그 사람 것만 AI로 뽑아 저장하느라 조금 걸림
+  const loadKeywords = (key) => {
+    const [univName, majorName, admType] = key.split('|');
+    setKwLoading(true);
+    setKwErr('');
+    kaxios(token, setToken).get('/consult/stats/keywords', { params: { univName, majorName, admType } })
+      .then((res) => { if(selKeyRef.current === key) setKw(res.data); })
+      .catch((err) => {
+        console.log('학생부 키워드 오류', err);
+        if(selKeyRef.current === key) setKwErr(typeof err.response?.data === 'string' ? err.response.data : '학생부 키워드를 불러오지 못했어요');
+      })
+      .finally(() => { if(selKeyRef.current === key) setKwLoading(false); });
+  };
+
+
+  // 학과 바뀌면 학기별 그래프 데이터 받기 (정시는 안 그림)
+  useEffect(() => {
+    if(!selKey || period === 'JEONGSI') { setTrend(null); return; }
+    const [univName, majorName, admType] = selKey.split('|');
     kaxios(token, setToken).get('/consult/stats/trend', { params: { univName, majorName, admType } })
       .then((res) => setTrend(res.data))
       .catch((err) => { console.log('학기별 내신 오류', err); setTrend(null); });
-  }, [trendKey, period, premium]); // [프리미엄 잠금] premium 추가
+  }, [selKey, period]);
 
 
+  // [통계 상세] 수정: 과목군 등급 막대는 화면에서 뺌 (값은 AI 해석에만 씀)
 
-  // 막대 그래프 계산, 목표 학교 막대
-  // 눈금 범위를 합격자 범위와 내 성적이 다 들어가게 정함 (1등급 단위, 1~5등급 안)
-
-  // 목표 학교 막대 - 눈금 범위를 합격자 범위와 내 성적이 다 들어가게 정함 (1등급 단위, 1~5등급 안)
-  const targets = stats?.targets ?? [];
-  const vals = [myGrade, ...targets.flatMap((t) => (t.passTotal > 0 ? [t.p25, t.p75] : []))]
-    .filter((v) => v != null);
-  const scaleLo = vals.length ? Math.max(1, Math.floor(Math.min(...vals))) : 1;
-  const scaleHi = vals.length ? Math.max(scaleLo + 1, Math.min(5, Math.ceil(Math.max(...vals)))) : 5;
-  // 등급 → 막대 왼쪽에서 몇 % 위치인지
-  const pos = (v) => ((v - scaleLo) / (scaleHi - scaleLo)) * 100;
-  // 눈금 5개 (양 끝 + 사이 3개)
-  // 눈금 - 범위가 2등급 이하면 0.5 간격, 넓으면 1 간격 (반올림 없이 딱 떨어지게)
-  const step = scaleHi - scaleLo <= 2 ? 0.5 : 1;
-  const ticks = [];
-  for(let v = scaleLo; v <= scaleHi + 0.001; v += step) ticks.push(v);
-
-  // 내 성적이 합격자 중간 범위의 어디쯤인지 한 줄로 (등급은 숫자가 작을수록 좋음)
-  const posText = (t) => {
-    if(t.passTotal === 0) return '아직 합격 결과가 없어요';
-    if(t.admType === '학생부종합') return '학생부종합은 내신만으로 판정하지 않아요 · 참고 범위';
-    if(myGrade == null) return `합격자 중간 범위 ${t.p25.toFixed(2)} ~ ${t.p75.toFixed(2)}`;
-    if(myGrade < t.p25) return `내 ${myGrade.toFixed(2)}등급 · 합격자 중간 범위보다 ${(t.p25 - myGrade).toFixed(2)} 높아요`;
-    if(myGrade > t.p75) return `내 ${myGrade.toFixed(2)}등급 · 합격자 중간 범위보다 ${(myGrade - t.p75).toFixed(2)} 낮아요`;
-    return `내 ${myGrade.toFixed(2)}등급 · 합격자 중간 범위 안`;
-  };
+  // [통계 상세] 추가: 과목별 막대 - 국영수만 · 합격자 중간값 vs 나 (막대가 길수록 좋은 등급)
+  const SUBJ_NAMES = ['국어', '영어', '수학'];
+  const subjRows = SUBJ_NAMES.map((n) => (detail?.groups ?? []).find((g) => g.name === n) ?? { name: n, cnt: 0 });
+  const subjMax = period === 'JEONGSI' ? 9 : 5;                       // 정시 모의고사 9등급 · 수시 내신 5등급제
+  const subjH = (v) => v == null ? 0 : Math.max(((subjMax - v) / (subjMax - 1)) * 150, 4); // 1등급 = 150px
+  const SUBJ_X = [90, 240, 390];                                       // 과목 묶음 가운데
 
   // 그래프 - 합격자 있는 학기만
   const pts = (trend?.points ?? []).filter((p) => p.cnt > 0);
@@ -280,17 +307,13 @@ export default function ConsultStats() {
   }
 
 
-  // [프리미엄 잠금] 추가: 멤버십 확인이 끝나기 전에는 아무것도 안 그림 (잠금 화면이 깜빡이지 않게)
   //   ※ 모든 훅(useState·useEffect 등) 뒤에 있어야 해서 여기(return 바로 위)에 둠
-  if (premium === null) return null;
 
-  // [프리미엄 잠금] 수정: locked={!IS_PREMIUM} → locked={!premium} (프리미엄이 아니면 잠금 카드가 뜸)
   return (
-    // [프리미엄 잠금] 추가: 잠금 카드 색을 족보처럼 맞추려고 바깥을 화면 틀(cm-root cs-area cm-screen)로 감쌈
     //   잠금 카드는 감싼 틀의 포인트 색(--cm-pt)을 따라감 → 족보와 같은 코랄색 + 같은 카드 모양
     //   (감싸지 않으면 틀 바깥이라 앱 기본 주황색에 카드 글씨 크기 · 체크 표시 색이 달라짐)
     <div className="cm-root cs-area cm-screen">
-    <PremiumLock locked={!premium} title="입시 컨설팅">
+    <>
         <div className="cm-root cs-area cm-screen">
           <div className="cm-container cm-mid cm-main">
             <div className="cm-page-head">
@@ -332,7 +355,7 @@ export default function ConsultStats() {
                       <select className="cm-input" value={period}
                         onChange={(e) => setPeriod(e.target.value)}>
                         {PERIOD_LIST.map((p) =>
-                          <option key={p.value} value={p.value}>{p.label}</option>)}  
+                          <option key={p.value} value={p.value}>{p.label}</option>)}
                       </select>
                   </div>
 
@@ -344,9 +367,9 @@ export default function ConsultStats() {
                         onChange={(e) => setAdmType(e.target.value)}>
                         <option value="">{period === 'JEONGSI' ? '수능 (정시)' : '전체'}</option>
                         {period !== 'JEONGSI' && ADM_TYPE_LIST.map((a) =>
-                          <option key={a} value={a}>{a}</option>)}  
+                          <option key={a} value={a}>{a}</option>)}
                       </select>
-                  </div>                                    
+                  </div>
 
                   <div className='cm-field'>
                     <label>계열</label>
@@ -354,9 +377,9 @@ export default function ConsultStats() {
                         onChange={(e) => setTrack(e.target.value)}>
                           <option value="">전체</option>
                         {TRACK_LIST.map((t) =>
-                          <option key={t} value={t}>{t}</option>)}  
+                          <option key={t} value={t}>{t}</option>)}
                       </select>
-                  </div>   
+                  </div>
                 </div>
 
                 <p className="cm-tiny cm-muted" style={{ marginTop: "8px" }}>
@@ -369,7 +392,8 @@ export default function ConsultStats() {
 
               <p className="cm-hint-box">5등급제 기준으로 비교해요 · 수시는 내신 평균, 정시는 수능 평균 등급으로 나와 비슷한 졸업생을 찾아요.</p>
               {/* [통계 로딩] 추가: 처음 들어와서 아직 통계가 없을 때 - 통계 3칸 자리에 짧은 한 줄 (0.3초 안에 오면 안 보임) */}
-              {statsLoading && !stats && !statsErr && (
+              {/* [통계 상세] 수정: 조건을 바꿔 다시 받을 때도 로딩 한 줄 보이게 (흐려지기만 하던 것) */}
+              {statsLoading && !statsErr && (
                 <AiWaiting variant="inline" title="성적대 통계를 불러오고 있어요" estSec={3} delayMs={300} />
               )}
               {/* 통계 3칸 - 표본이 모자라면 안내 한 줄로 대신 */}
@@ -398,17 +422,18 @@ export default function ConsultStats() {
                 </div>
               ))}
 
-              <div className={`cm-cols cs-stat-body${statsLoading && stats ? ' cs-refetch' : ''}`} style={{ gridTemplateColumns: "minmax(0px, 1.2fr) minmax(0px, 1fr)", alignItems: "stretch" }}>
+              {/* [통계 상세] 수정: 왼쪽 표(누를 수 있음) + 오른쪽 고른 학과 비교 · 예전 오른쪽 "목표 학교 · 내 위치" 막대는 삭제
+                    (목표 학교는 표 맨 위에 "내 목표"로 합침) */}
+              <div className={`cm-cols cs-stat-body${statsLoading && stats ? ' cs-refetch' : ''}`} style={{ gridTemplateColumns: "minmax(0px, 1fr) minmax(0px, 1.5fr)", alignItems: "stretch" }}>
                 <section className="cm-card cm-strong cm-flat" style={{ display: "flex", flexDirection: "column" }}>
                   <h2 className="cm-sec-title" style={{ padding: "18px 20px 0px" }}>비슷한 성적대 졸업생이 많이 합격한 곳</h2>
-                  
-                  {/* 표본이 모자라거나 결과가 없으면 rows가 빈 배열 */}
-                  {!stats?.rows?.length ? (
+                  <p className="cm-tiny cm-muted" style={{ padding: "6px 20px 14px" }}>줄을 누르면 오른쪽에 그 학과 그래프가 떠요 · <span className="cs-star">★</span> 내 목표</p>
+
+                  {!tableRows.length ? (
                     // 바깥 div가 남는 공간을 다 차지 → 안쪽 점선 상자도 그 높이를 다 채움
                     <div style={{ flex: 1, display: "flex", padding: "16px 20px 0" }}>
                       <div className="cm-empty-box"
                         style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        {/* [통계 로딩] 수정: 받는 중엔 "없어요" 대신 받는 중이라고 */}
                         {statsLoading && !stats ? '불러오는 중이에요' : '아직 보여 드릴 학교가 없어요'}
                       </div>
                     </div>
@@ -416,28 +441,29 @@ export default function ConsultStats() {
                     <table>
                       <thead>
                         <tr>
+                          {/* [통계 상세] 수정: 5칸 → 3칸 (전형은 이름 아래, 지원은 합격 칸에 합침) */}
                           <th>대학 · 학과</th>
-                          <th>전형</th>
-                          <th className="cm-num">지원</th>
-                          <th className="cm-num">합격</th>
+                          <th className="cm-num">합격 / 지원</th>
                           <th>합격자 {period === 'JEONGSI' ? '수능' : '내신'}</th>
                         </tr>
                       </thead>
 
                       <tbody>
-                        {stats.rows.map((r) => (
-                          // 대학 학과 전형이 한 줄, 셋이 합쳐서 key
-                          <tr key={`${r.univName}|${r.majorName}|${r.admType}`}>
+                        {tableRows.map((r) => (
+                          // 합격자가 있는 줄만 누를 수 있음 - 고른 줄은 색으로 표시
+                          <tr key={r.key}
+                            className={`${r.passTotal > 0 ? 'cs-row-pick' : ''}${r.key === selKey ? ' cs-row-on' : ''}`}
+                            aria-selected={r.key === selKey}
+                            onClick={() => { if(r.passTotal > 0) setSelKey(r.key); }}>
                             <td>
+                              {/* [통계 상세] 수정: 내 목표는 배지 대신 별표만 */}
+                              {r.isTarget && <span className="cs-star" title="내 목표">★ </span>}
                               <b>{r.univName} {r.majorName}</b>
-                              {/* 이름이랑 붙지 않게 왼쪽 여백 */}
-                              {r.isTarget && <span className="cm-badge cm-b-hl" style={{ marginLeft: "6px" }}>내 목표</span>}
+                              {r.admType && <div className="cm-tiny cm-muted">{r.admType}</div>}
                             </td>
-                            <td className="cm-small">{r.admType}</td>
-                            <td className="cm-num">{r.apply}명</td>
                             <td className="cm-num">
-                              <b>{r.pass}명</b>
-                              <span className="cm-tiny cm-muted">({r.rate}%)</span>
+                              <b>{r.pass}</b><span className="cm-muted">/{r.apply}명</span>
+                              {r.apply > 0 && <div className="cm-tiny cm-muted">{r.rate}%</div>}
                             </td>
                             {/* 합격자 중간 50% 범위 - 합격자 없으면 - */}
                             <td className="cm-small">
@@ -448,182 +474,213 @@ export default function ConsultStats() {
                     </table>
                   )}
                   <p className="cm-tiny cm-muted" style={{ padding: "10px 20px 16px", marginTop: "auto" }}>
-                    합격자 {period === 'JEONGSI' ? '수능' : '내신'}은 그 학과 합격자 가운데 중간 50% 범위 · 합격자 수가 많은 순</p>
+                    합격자 {period === 'JEONGSI' ? '수능' : '내신'}은 중간 50% 범위 · 내 목표 다음 합격자 수가 많은 순</p>
                 </section>
 
 
                 <section className="cm-card cm-strong cm-stack cm-s12">
-                  <h2 className="cm-sec-title" style={{ margin: "0px" }}>
-                    내 목표 학교 · 합격자와 내 위치</h2>
-                  {targets.length === 0? (
-                    <p className='cm-small cm-muted'>
-                      마이페이지 › 목표에서 학교를 정하면 여기에 보여요</p>
+                  <h2 className="cm-sec-title" style={{ margin: "0px" }}>합격자와 나 비교</h2>
+                  {!selKey ? (
+                    <p className="cm-small cm-muted">왼쪽 표에서 학교를 누르면 여기에 합격자와 비교한 그래프가 떠요</p>
+                  ) : detailLoading ? (
+                    <AiWaiting variant="inline" title="합격자와 비교하고 있어요" estSec={3} delayMs={300} />
+                  ) : !detail ? (
+                    <p className="cm-hint-box">비교 자료를 불러오지 못했어요</p>
                   ) : (
-                    <>
-                      {/* 눈금도 막대랑 같은 pos()로 위치를 찍어서 점 · 막대와 정확히 맞춤 */}
-                      <div className="cs-scale-row"
-                        style={{ borderBottom: "1.5px dashed var(--cm-line)", paddingBottom: "8px", marginBottom: "4px" }}>
-                        {ticks.map((v, i) => (
-                          <span key={i}>{v.toFixed(1)}</span>
-                        ))}
+                    <div className={`cm-stack cm-s12 cs-stat-body${detailLoading ? ' cs-refetch' : ''}`}>
+                      <div className="cm-between">
+                        <b className="cm-small">{detail.univName} {detail.majorName}{detail.admType ? ` · ${detail.admType}` : ''}</b>
+                        <span className="cm-tiny cm-muted">합격자 {detail.total}명</span>
                       </div>
 
-                      {targets.map((it, i) => (
-                        <div key={i} className="cm-stack" style={{ gap: "6px" }}>
-                          <div className="cm-between">
-                            <b className="cm-small">
-                              {it.univName} {it.majorName} {it.admType ? `${it.admType}` : ''}</b>
-                            <span className="cm-tiny cm-muted">
-                              합격 {it.pass} / 지원 {it.apply}</span>
-                          </div>
-                          <div className="cs-range">
-                            {/* 합격자 중간 50% 범위 막대 */}
-                            {it.passTotal > 0 && (
-                              <span className="cs-fill"
-                                style={{ left: `${pos(it.p25)}%`, width: `${Math.max(pos(it.p75) - pos(it.p25), 2)}%`}}>
-                              </span>
-                            )}
-                            {/* 내 위치 점 */}
-                            {myGrade != null && (
-                              <span className="cs-me"
-                                style={{ left: `${pos(myGrade)}%` }}>
-                                <b>나 {myGrade.toFixed(2)}</b>
-                              </span>
-                            )}
-                          </div>
-                          <span className="cm-tiny cm-muted">
-                            {posText(it)}</span>
+                      {!detail.enough ? (
+                        <div className="cm-empty-box">
+                          아직 표본이 적어요 · 이 학과 합격자가 {detail.total}명이라 {detail.minSample}명 이상 모이면 비교해 드려요
                         </div>
-                      ))}    
-                      <div className="cs-legend">
-                        <span>
-                          <span className="cs-sw" style={{ background: "var(--cm-pt-fill)" }}></span>
-                          합격자 중간 50% 범위
-                        </span>
-                        <span>
-                          <span className="cs-sw" style={{ background: "var(--cm-pt-d)", borderRadius: "50%" }}></span>
-                          내 위치
-                        </span>
-                      </div>
-                    </>
+                      ) : (
+                        <>
+                          {/* [통계 상세] 수정: 그래프 · 선택과목 · 학생부를 한꺼번에 쌓지 않고 탭으로 하나씩 */}
+                          <div className="cm-seg" role="tablist" style={{ alignSelf: "flex-start" }}>
+                            {TAB_LIST.map(([code, label]) => (
+                              <button key={code} aria-selected={curTab === code} role="tab" type="button"
+                                className={curTab === code ? 'cm-on' : ''}
+                                onClick={() => setViewTab(code)}>{label}</button>
+                            ))}
+                          </div>
+
+                          {curTab === 'SUBJECT' && (
+                            <div className="cs-chart cm-stack" style={{ gap: "8px" }}>
+                              <svg aria-label="과목별 합격자와 내 등급" role="img" viewBox="0 0 480 220">
+                                {/* 바닥선 */}
+                                <line stroke="#ECEAE2" x1="20" x2="460" y1="180" y2="180"></line>
+                                {subjRows.map((g, i) => (
+                                  <g key={g.name}>
+                                    {/* 합격자 중간값 막대 */}
+                                    {g.cnt > 0 && (
+                                      <>
+                                        <rect x={SUBJ_X[i] - 46} y={180 - subjH(g.p50)} width="42" height={subjH(g.p50)} rx="6"
+                                          style={{ fill: "var(--cm-pt-fill)" }} />
+                                        <text fontSize="12" textAnchor="middle" x={SUBJ_X[i] - 25} y={174 - subjH(g.p50)}
+                                          style={{ fill: "var(--cm-muted)" }}>{g.p50.toFixed(2)}</text>
+                                      </>
+                                    )}
+                                    {/* 내 막대 */}
+                                    {g.me != null && (
+                                      <>
+                                        <rect x={SUBJ_X[i] + 4} y={180 - subjH(g.me)} width="42" height={subjH(g.me)} rx="6"
+                                          style={{ fill: "var(--cm-pt-d)" }} />
+                                        <text fontSize="12" fontWeight="700" textAnchor="middle" x={SUBJ_X[i] + 25} y={174 - subjH(g.me)}
+                                          style={{ fill: "var(--cm-pt-d)" }}>{g.me.toFixed(2)}</text>
+                                      </>
+                                    )}
+                                    <text fontSize="13" fontWeight="700" textAnchor="middle" x={SUBJ_X[i]} y="204" fill="#5A564F">{g.name}</text>
+                                  </g>
+                                ))}
+                              </svg>
+                              <div className="cs-legend">
+                                <span>
+                                  <span className="cs-sw" style={{ background: "var(--cm-pt-fill)" }}></span>
+                                  합격자 중간
+                                </span>
+                                <span>
+                                  <span className="cs-sw" style={{ background: "var(--cm-pt-d)" }}></span>
+                                  나
+                                </span>
+                                <span>· 막대가 길수록 좋은 등급 · {period === 'JEONGSI' ? '모의고사' : '내신'} 기준</span>
+                              </div>
+                            </div>
+                          )}
+
+                          {curTab === 'TREND' && (
+                            <div className="cs-chart cm-stack" style={{ gap: "8px" }}>
+                              {trend && !trend.enough && (
+                                <div className="cm-empty-box">
+                                  아직 표본이 적어요 · 이 학과 합격자가 {trend.total}명이라 {trend.minSample}명 이상 모이면 보여 드려요
+                                </div>
+                              )}
+
+                              {trend?.enough && (
+                                <>
+                                  <svg aria-label="합격자 학기별 내신 변화" role="img" viewBox="0 0 480 230">
+                                    {/* 가로 눈금선 */}
+                                    {cTicks.map((v, i) => (
+                                      <g key={i}>
+                                        <line stroke="#ECEAE2" strokeDasharray="2 4" x1="60" x2="470" y1={cy(v)} y2={cy(v)}></line>
+                                        <text fill="#9A958B" fontSize="11" x="8" y={cy(v) + 4}>{v.toFixed(2)}등급</text>
+                                      </g>
+                                    ))}
+                                    {/* 합격자 25~75% 띠 + 중간값 점선 - 내 성적 선(2.5)보다 가늘게 해서 기준선처럼 보이게 */}
+                                    <path d={bandPath} strokeWidth="1" style={{ fill: "var(--cm-pt-l)", stroke: "var(--cm-pt-fill)" }} />
+                                    <path d={midPath} fill="none" strokeDasharray="5 4" strokeLinecap="round" strokeWidth="1.5" style={{ stroke: "var(--cm-pt)" }} />
+                                    {/* 오른쪽 끝 이름표 - 겹치지 않게 띄운 y(labY) 사용 */}
+                                    {labY && (
+                                      <>
+                                        <text fontSize="11.5" style={{ fill: "var(--cm-pt-d)" }} x={SEM_X[lastPt.sem] + 8} y={labY.top + 4}>상위</text>
+                                        <text fontSize="11.5" fontWeight="700" style={{ fill: "var(--cm-pt-d)" }} x={SEM_X[lastPt.sem] + 8} y={labY.mid + 4}>중간</text>
+                                        <text fontSize="11.5" style={{ fill: "var(--cm-pt-d)" }} x={SEM_X[lastPt.sem] + 8} y={labY.bot + 4}>하위</text>
+                                      </>
+                                    )}
+                                    {/* 내 학기별 성적 - 선 + 점, 마지막 학기에 이름표 */}
+                                    {mePts.length > 1 && (
+                                      <polyline fill="none" strokeWidth="2.5" style={{ stroke: "var(--cm-pt-d)" }}
+                                        points={mePts.map((p) => `${SEM_X[p.sem]},${cy(p.v)}`).join(' ')} />
+                                    )}
+                                    {mePts.map((p) => (
+                                      <circle key={p.sem} cx={SEM_X[p.sem]} cy={cy(p.v)} fill="#fff" r="6" strokeWidth="3" style={{ stroke: "var(--cm-pt-d)" }} />
+                                    ))}
+                                    {myLast && (
+                                      <g>
+                                        <rect height="24" rx="12" style={{ fill: "var(--cm-pt-d)" }} width="72" x={SEM_X[myLast.sem] - 36} y={meTagY} />
+                                        <text fill="#fff" fontSize="13" fontWeight="700" textAnchor="middle" x={SEM_X[myLast.sem]} y={meTagY + 17}>나 {myLast.v.toFixed(2)}</text>
+                                      </g>
+                                    )}
+                                    {/* 아래 학기 이름 */}
+                                    {Object.keys(SEM_X).map((k) => (
+                                      <text key={k} fill="#8A857B" fontSize="11.5" textAnchor="middle" x={SEM_X[k]} y="222">{SEM_LABEL[k]}</text>
+                                    ))}
+                                  </svg>
+                                  <div className="cs-legend">
+                                    <span>
+                                      <span className="cs-sw" style={{ background: "var(--cm-pt-l)", border: "1px solid var(--cm-pt-fill)" }}></span>
+                                      합격자 중간 50% 범위
+                                    </span>
+                                    <span>
+                                      <i className="cs-dash" style={{ borderTopColor: "var(--cm-pt)" }}></i>
+                                      합격자 중간
+                                    </span>
+                                    <span>
+                                      <span className="cs-sw" style={{ background: "var(--cm-pt-d)", borderRadius: "50%" }}></span>
+                                      내 성적
+                                    </span>
+                                    <span>· 위가 좋은 등급</span>
+                                  </div>
+                                  {trendText && <p className="cm-small" style={{ marginTop: "6px" }}>{trendText}</p>}
+                                </>
+                              )}
+                              {!trend && <p className="cm-tiny cm-muted">학기별 성적을 불러오고 있어요</p>}
+                            </div>
+                          )}
+
+                          {/* [통계 상세] 수정: 학생부 탭 - 키워드 막대 대신 합격자 학생부에 공통으로 들어 있는 내용만 (내 키워드는 뺌)
+                                내용은 AI가 학생마다 뽑아 둔 것 중 합격자 20% 이상에게 나온 것 · 많이 나온 순 */}
+                          {curTab === 'KEYWORD' && (
+                            <div className="cm-stack" style={{ gap: "8px" }}>
+                              {kwLoading && <p className="cm-tiny cm-muted">합격자 학생부를 정리하고 있어요</p>}
+                              {kwErr && !kwLoading && (
+                                <>
+                                  <p className="cm-hint-box">{kwErr}</p>
+                                  <button className="cm-btn" type="button" style={{ alignSelf: "flex-start" }} onClick={() => loadKeywords(selKey)}>다시 받기</button>
+                                </>
+                              )}
+                              {kw && (!kw.keywords?.length ? (
+                                <p className="cm-tiny cm-muted">합격자 20% 이상에게 공통으로 들어 있는 내용이 아직 없어요</p>
+                              ) : (
+                                <>
+                                  <span className="cm-tiny cm-muted">이 학과 합격자 학생부에 공통으로 들어 있는 내용이에요</span>
+                                  <ul className="cs-common-list">
+                                    {kw.keywords.map((k) => (
+                                      <li key={k.keyword}>
+                                        <span>{k.examples?.[0] ?? k.keyword}</span>
+                                        <span className="cm-tiny cm-muted cm-num">합격자 {k.rate}%</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </>
+                              ))}
+                              {kw && <p className="cm-tiny cm-muted">학생부를 올린 합격자 {kw.keywordTotal}명의 학생부를 AI가 정리했어요</p>}
+                            </div>
+                          )}
+
+                          {curTab === 'ELECTIVE' && (
+                            <div className="cm-stack" style={{ gap: "8px" }}>
+                              <span className="cm-tiny cm-muted">합격자 20% 이상이 {period === 'JEONGSI' ? '고른' : '들은'} 과목 · 나도 들었는지</span>
+                              {!detail.electives?.length ? (
+                                <p className="cm-tiny cm-muted">합격자 20% 이상이 들은 선택과목이 아직 없어요</p>
+                              ) : detail.electives.map((e) => (
+                                <div key={e.subject} className="cs-el-row">
+                                  <span className="cm-small cs-el-name">{e.subject}</span>
+                                  <span className="cs-bar"><i style={{ width: `${e.rate}%` }}></i></span>
+                                  <span className="cm-tiny cm-num">{e.rate}%</span>
+                                  <span className={`cm-badge ${e.mine ? 'cm-b-hl' : 'cm-b-mute'}`}>{e.mine ? '나도 들음' : '안 들음'}</span>
+                                </div>
+                              ))}
+
+                            </div>
+                          )}
+
+                        </>
+                      )}
+                    </div>
                   )}
                 </section>
               </div>
-
-              {/* 학기별 내신 변화 - 수시 + 볼 수 있는 학과가 있을 때만 */}
-              {period === 'SUSI' && (
-                <section className="cm-card cm-strong cs-chart">
-                  {/* [그래프 2단 선택] 수정: select 하나(학교+학과+전형 전부) → 학교 / 학과 · 전형 두 개
-                        학교 목록은 학교 수만큼만, 학과 목록은 고른 학교 것만이라 둘 다 짧게 유지됨
-                      [겹침 수정] 다시 수정: 제목 아래 왼쪽으로 내렸던 것 → 원래대로 제목 오른쪽 끝
-                        (겹침 원인은 위치가 아니라 select 화살표가 글자 위에 겹친 것 - common.css에서 오른쪽 여백으로 고침) */}
-                  <div className="cm-card-head" style={{ flexWrap: "wrap", gap: "8px" }}>
-                    <h2>합격한 졸업생의 학기별 내신 변화</h2>
-                    {trendOptions.length > 0 && (
-                      <div className="cm-row" style={{ gap: "6px", flexWrap: "wrap", marginLeft: "auto" }}>
-                        <select className="cm-input cm-sm" aria-label="학교" style={{ width: "auto", maxWidth: "200px" }}
-                          value={trendUniv} onChange={(e) => pickUniv(e.target.value)}>
-                          {univGoal.length > 0 && (
-                            <optgroup label="★ 내 목표 학교">
-                              {univGoal.map((u) => <option key={u} value={u}>{u}</option>)}
-                            </optgroup>
-                          )}
-                          {univOther.length > 0 && (
-                            <optgroup label={univGoal.length ? '표에 나온 학교' : '학교'}>
-                              {univOther.map((u) => <option key={u} value={u}>{u}</option>)}
-                            </optgroup>
-                          )}
-                        </select>
-                        <select className="cm-input cm-sm" aria-label="학과 · 전형" style={{ width: "auto", maxWidth: "260px" }}
-                          value={trendKey} onChange={(e) => setTrendKey(e.target.value)}>
-                          {majorOptions.map((o) => (
-                            <option key={o.key} value={o.key}>{o.majorName} · {o.admType}</option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* 볼 수 있는 학과가 아직 없음 */}
-                  {trendOptions.length === 0 && (
-                    <div className="cm-empty-box">
-                      아직 합격 결과가 쌓인 학과가 없어요 · 표나 목표 학교에 합격자가 생기면 여기서 학기별 내신 흐름을 볼 수 있어요
-                    </div>
-                  )}
-
-                  {trend && !trend.enough && (
-                    <div className="cm-empty-box">
-                      아직 표본이 적어요 · 이 학과 합격자가 {trend.total}명이라 {trend.minSample}명 이상 모이면 보여 드려요
-                    </div>
-                  )}      
-
-                  {trend?.enough && (
-                    <>
-                      <svg aria-label="합격자 학기별 내신 변화" role="img" viewBox="0 0 900 230">
-                        {/* 가로 눈금선 */}
-                        {cTicks.map((v, i) => (
-                          <g key={i}>
-                            <line stroke="#ECEAE2" strokeDasharray="2 4" x1="60" x2="880" y1={cy(v)} y2={cy(v)}></line>
-                            <text fill="#9A958B" fontSize="11" x="8" y={cy(v) + 4}>{v.toFixed(2)}등급</text>
-                          </g>
-                        ))}
-                        {/* 합격자 25~75% 띠 + 중간값 점선 - 내 성적 선(2.5)보다 가늘게 해서 기준선처럼 보이게 */}
-                        <path d={bandPath} strokeWidth="1" style={{ fill: "var(--cm-pt-l)", stroke: "var(--cm-pt-fill)" }} />
-                        <path d={midPath} fill="none" strokeDasharray="5 4" strokeLinecap="round" strokeWidth="1.5" style={{ stroke: "var(--cm-pt)" }} />
-                        {/* 오른쪽 끝 이름표 - 겹치지 않게 띄운 y(labY) 사용 */}
-                        {labY && (
-                          <>
-                            <text fontSize="11.5" style={{ fill: "var(--cm-pt-d)" }} x={SEM_X[lastPt.sem] + 8} y={labY.top + 4}>상위</text>
-                            <text fontSize="11.5" fontWeight="700" style={{ fill: "var(--cm-pt-d)" }} x={SEM_X[lastPt.sem] + 8} y={labY.mid + 4}>중간</text>
-                            <text fontSize="11.5" style={{ fill: "var(--cm-pt-d)" }} x={SEM_X[lastPt.sem] + 8} y={labY.bot + 4}>하위</text>
-                          </>
-                        )}
-                        {/* 내 학기별 성적 - 선 + 점, 마지막 학기에 이름표 */}
-                        {mePts.length > 1 && (
-                          <polyline fill="none" strokeWidth="2.5" style={{ stroke: "var(--cm-pt-d)" }}
-                            points={mePts.map((p) => `${SEM_X[p.sem]},${cy(p.v)}`).join(' ')} />
-                        )}
-                        {mePts.map((p) => (
-                          <circle key={p.sem} cx={SEM_X[p.sem]} cy={cy(p.v)} fill="#fff" r="6" strokeWidth="3" style={{ stroke: "var(--cm-pt-d)" }} />
-                        ))}
-                        {myLast && (
-                          <g>
-                            <rect height="24" rx="12" style={{ fill: "var(--cm-pt-d)" }} width="72" x={SEM_X[myLast.sem] - 36} y={meTagY} />
-                            <text fill="#fff" fontSize="13" fontWeight="700" textAnchor="middle" x={SEM_X[myLast.sem]} y={meTagY + 17}>나 {myLast.v.toFixed(2)}</text>
-                          </g>
-                        )}
-                        {/* 아래 학기 이름 */}
-                        {Object.keys(SEM_X).map((k) => (
-                          <text key={k} fill="#8A857B" fontSize="11.5" textAnchor="middle" x={SEM_X[k]} y="222">{SEM_LABEL[k]}</text>
-                        ))}
-                      </svg>
-                      <div className="cs-legend">
-                        <span>
-                          <span className="cs-sw" style={{ background: "var(--cm-pt-l)", border: "1px solid var(--cm-pt-fill)" }}></span>
-                          합격자 중간 50% 범위
-                        </span>
-                        <span>
-                          <i className="cs-dash" style={{ borderTopColor: "var(--cm-pt)" }}></i>
-                          합격자 중간
-                        </span>
-                        <span>
-                          <span className="cs-sw" style={{ background: "var(--cm-pt-d)", borderRadius: "50%" }}></span>
-                          내 성적
-                        </span>
-                        <span>· 위로 갈수록 좋은 등급</span>
-                      </div>
-                      {trendText && <p className="cm-small" style={{ marginTop: "6px" }}>{trendText}</p>}
-                    </>
-                  )}
-                </section>
-              )}
 
               <p className="cm-tiny cm-muted">합격 결과 입력에서 모은 졸업생 익명 데이터예요 · 표본이 {stats?.minSample ?? 30}명보다 적으면 보여 주지 않아요 · 이용자 데이터라 실제 전체 입결과 다를 수 있어요</p>
             </div>
           </div>
         </div>
         {modal === 'GuideModal' && <GuideModal onClose={() => setModal(null)} />}
-    </PremiumLock>
+    </>
     {/* [프리미엄 잠금] 추가: 아래 </div> = 위 화면 틀 닫기 */}
     </div>
   );

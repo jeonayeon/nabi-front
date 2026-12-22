@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-
+import SubjectBadge from '../../components/common/SubjectBadge';
 import {
     useNavigate,
     useSearchParams
@@ -721,14 +721,14 @@ export default function LevelTestCompare() {
 
             {/* 페이지 경로 */}
 
-            <div
-                className="cm-back-link"
+            <button type="button"
+                className="lt-nav-link lt-back"
                 onClick={() =>
                     navigate('/level-test/history')
                 }
             >
-                ← 이전 내역
-            </div>
+                이전 내역
+            </button>
 
 
             {/* 페이지 헤더 */}
@@ -887,7 +887,12 @@ export default function LevelTestCompare() {
 
                                         {" · "}
 
-                                        {item.subjectNames?.join("·")}
+                                        {item.subjectNames?.map((name, index) => (
+                                            <SubjectBadge
+                                                key={`${name}-${index}`}
+                                                subject={name}
+                                            />
+                                        ))}
 
                                         {" · "}
 
@@ -1112,7 +1117,7 @@ export default function LevelTestCompare() {
 
                             <span className="cm-muted">
 
-                                {selectedComparison?.subjectName}
+                                <SubjectBadge subject={selectedComparison?.subjectName} />
 
                             </span>
 
