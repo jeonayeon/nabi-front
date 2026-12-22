@@ -1040,25 +1040,9 @@ body{display:flex;flex-direction:column;min-height:100vh;}
 
 /* 회원 헤더 · 성적과 크레딧 값이 바뀌어도 같은 폭을 유지한다. */
 #cm-app-header.hd-member { gap: 14px; height: 60px; }
-.hd-member .hd-grades {
-  display: grid;
-  grid-template-columns: repeat(2, 88px);
-  align-items: center;
-  height: 42px;
-  text-align: center;
-  font-size: 11px;
-  line-height: 17px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.hd-grades span + span { border-left: 1px solid var(--line); }
-.hd-grades b { display: block; font-size: 14px; line-height: 20px; color: var(--ink); }
-.hd-grades b.hd-muted { font-size: 12px; color: var(--muted); font-weight: 500; }
-.hd-grades:hover b:not(.hd-muted) { color: #C66450; }
 .hd-member .hd-credits { width: 98px; justify-content: space-between; }
 .hd-profile { position: relative; width: 28px; height: 28px; }
 .hd-profile img { display: block; }
-.hd-cap { position: absolute; width: 29px; top: -13px; left: 1px; transform: rotate(-10deg); }
 .hd-member .cm-mypage > span { max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
 .hd-member .cm-bell > .cm-dropdown { right: -40px !important; left: auto !important; transform: none !important; }
 .hd-menu-button { display: none; }
@@ -1096,4 +1080,74 @@ body{display:flex;flex-direction:column;min-height:100vh;}
 :where(.cm-root) select.cm-input.cm-sm:where(.cm-screen *, .cm-lock-card *),
 :where(.cm-root) select.cm-input.cm-xs:where(.cm-screen *, .cm-lock-card *) {
   padding-right: 30px;
+}
+
+/* ── 나비 헤더 로고 ── */
+.hd-brand-logo {
+  display: block;
+  width: auto;
+  height: 38px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* ── 크레딧 C 아이콘 ── */
+.hd-credit-icon {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* ── 프리미엄 배지: 크레딧과 알림 사이 ── */
+.hd-premium-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #FCEEEA;
+  color: #AD503C;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hd-user-name {
+  max-width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+/* ── 모바일 헤더 ── */
+@media (max-width: 600px) {
+  .hd-brand-logo {
+    height: 32px;
+  }
+
+  #cm-app-header.hd-member {
+    height: auto;
+    min-height: 60px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .hd-member #cm-head-right-user {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .hd-member .hd-credits {
+    position: static;
+  }
+
+  .hd-premium-badge {
+    font-size: 10px;
+    padding: 4px 7px;
+  }
 }

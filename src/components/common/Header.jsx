@@ -1,10 +1,8 @@
-import { formatGrade, getScoreResults, latestMockGrade } from '../../api/scoreApi';
-import { getTodayDate } from '../../api/todayApi';
 import { baseUrl, kaxios } from '../../config';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
-import { fcmMessageAtom, scoreRevisionAtom, tokenAtom } from '../../atoms';
+import { fcmMessageAtom, tokenAtom } from '../../atoms';
 import { memberAtom } from '../../atoms';
 import NotiIcon from './NotiIcon';   // 알림 아이콘 공통 컴포넌트 (MyPageNotiList와 공유)
 import useHeaderMembership from './useHeaderMembership';
@@ -43,51 +41,6 @@ const CATEGORY_GROUP = {
 
 // NotiIcon은 ../components/common/NotiIcon.jsx 로 분리됨 (MyPageNotiList와 공유)
 
-function HeaderGrades({ token }) {
-  const revision = useAtomValue(scoreRevisionAtom);
-  const { pathname } = useLocation();
-  const [scores, setScores] = useState(null);
-  const today = getTodayDate();
-
-  useEffect(() => {
-    let active = true;
-    // 여러 과목을 연속 저장할 때 마지막 변경 후 한 번만 갱신해요.
-    const timer = setTimeout(() => {
-      getScoreResults(token)
-        .then(data => {
-          if (active) setScores({ ...data, token, revision });
-        })
-        .catch(() => {
-          if (active) setScores({ token, revision });
-        });
-    }, revision ? 250 : 0);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [token, revision, pathname, today]);
-
-  const current = scores?.token === token && scores.revision === revision ? scores : null;
-  const grade = (label, result, mock = false) => {
-    const data = result?.value?.data;
-    const failed = result?.status !== 'fulfilled' || (mock && data != null && !Array.isArray(data));
-    const value = failed ? '-' : formatGrade(mock ? latestMockGrade(data ?? [], today) : data);
-    const text = !current ? '조회 중' : failed ? '조회 실패' : value === '-' ? '미등록' : value;
-    return (
-      <span>
-        {label}
-        <b className={value === '-' ? 'hd-muted' : ''}>{text}</b>
-      </span>
-    );
-  };
-  return (
-    <Link className="hd-grades" to="/mypage/grade" title="성적 관리">
-      {grade('내신 평균', current?.school)}
-      {grade('모의고사 평균', current?.mock, true)}
-    </Link>
-  );
-}
-
 function HeaderCredits({ membership }) {
   const { loading, error, credits } = membership;
   const text = loading ? '조회 중' : error || !Number.isFinite(credits)
@@ -95,11 +48,7 @@ function HeaderCredits({ membership }) {
   return (
     <Link className="hd-pchip hd-credits" to="/mypage/membership"
       aria-label={`보유 AI 크레딧 ${text}, 이용권 관리`} title="AI 크레딧 및 이용권 관리">
-      <span className="hd-p">
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M13 2 4 14h7l-1 8 10-12h-7z" />
-        </svg>
-      </span>
+      <span className="hd-p hd-credit-icon">C</span>
       <span aria-live="polite">{text}</span>
     </Link>
   );
@@ -257,17 +206,14 @@ export default function Header({ guest = false }) {
         <header id="cm-app-header">
 
             {/* 1. 로고 */}
-            <div className="cm-hd-logo" style={{ cursor: "pointer" }} onClick={() => navigate('/')}>
-              <svg aria-hidden="true" className="cm-hd-logo-mark" height="30" viewBox="0 0 48 48" width="30">
-                <path d="M24 14c-4.5-4-11-5.5-18.5-4.8v26c7.5-.7 14 .8 18.5 4.8z" fill="#C66450" />
-                <path d="M24 14c4.5-4 11-5.5 18.5-4.8v26c-7.5-.7-14 .8-18.5 4.8z" fill="#E5806C" />
-                <path d="M10 15.5c3.6-.2 6.8.4 9.6 1.8M10 21c3.6-.2 6.8.4 9.6 1.8M10 26.5c3.6-.2 6.8.4 9.6 1.8" opacity=".6" stroke="#fff" strokeLinecap="round" strokeWidth="1.8" />
-                <path d="M38 15.5c-3.6-.2-6.8.4-9.6 1.8M38 21c-3.6-.2-6.8.4-9.6 1.8" opacity=".7" stroke="#fff" strokeLinecap="round" strokeWidth="1.8" />
-                <path d="M24 14l-2.6-6M24 14l2.6-6" stroke="#C66450" strokeLinecap="round" strokeWidth="2.2" />
-                <circle cx="21" cy="6.8" fill="#C66450" r="2" />
-                <circle cx="27" cy="6.8" fill="#E5806C" r="2" />
-              </svg>
-              나비
+            <div className="cm-hd-logo"
+              style={{ cursor: "pointer" }}
+              onClick={() => navigate('/')}>
+              <img
+                src={`${import.meta.env.BASE_URL}nabi-logo.webp`}
+                alt="나비"
+                className="hd-brand-logo"
+              />
             </div>
 
             {/* 2. 필터 */}
@@ -298,19 +244,14 @@ export default function Header({ guest = false }) {
         <div ref={menuRef} style={{ display: "flex", alignItems: "center" }}>
 
           {/* 1. 로고 */}
-          <div style={{ display: "flex", alignItems: "center" }}>
-            <div className="cm-hd-logo" style={{ cursor: "pointer" }} onClick={() => navigate('/')}>
-              <svg aria-hidden="true" className="cm-hd-logo-mark" height="30" viewBox="0 0 48 48" width="30">
-                <path d="M24 14c-4.5-4-11-5.5-18.5-4.8v26c7.5-.7 14 .8 18.5 4.8z" fill="#C66450" />
-                <path d="M24 14c4.5-4 11-5.5 18.5-4.8v26c-7.5-.7-14 .8-18.5 4.8z" fill="#E5806C" />
-                <path d="M10 15.5c3.6-.2 6.8.4 9.6 1.8M10 21c3.6-.2 6.8.4 9.6 1.8M10 26.5c3.6-.2 6.8.4 9.6 1.8" opacity=".6" stroke="#fff" strokeLinecap="round" strokeWidth="1.8" />
-                <path d="M38 15.5c-3.6-.2-6.8.4-9.6 1.8M38 21c-3.6-.2-6.8.4-9.6 1.8" opacity=".7" stroke="#fff" strokeLinecap="round" strokeWidth="1.8" />
-                <path d="M24 14l-2.6-6M24 14l2.6-6" stroke="#C66450" strokeLinecap="round" strokeWidth="2.2" />
-                <circle cx="21" cy="6.8" fill="#C66450" r="2" />
-                <circle cx="27" cy="6.8" fill="#E5806C" r="2" />
-              </svg>
-              나비
-            </div>
+          <div className="cm-hd-logo"
+            style={{ cursor: "pointer" }}
+            onClick={() => navigate('/')}>
+            <img
+              src={`${import.meta.env.BASE_URL}nabi-logo.webp`}
+              alt="나비"
+              className="hd-brand-logo"
+            />
           </div>
 
 
@@ -420,9 +361,13 @@ export default function Header({ guest = false }) {
         <div className="cm-headright" id="cm-head-right-user">
 
 
-        {!isAdmin && <HeaderGrades token={accessToken} />}
-
         {!isAdmin && <HeaderCredits membership={membership} />}
+
+        {!isAdmin && membership.premium && (
+          <span className="hd-premium-badge">
+            프리미엄
+          </span>
+        )}
 
         {/* 4. 알림 */}
         <div aria-label="알림" className="cm-bell" onClick={fcmNoticeClick} ref={notifRef}>
@@ -505,22 +450,34 @@ export default function Header({ guest = false }) {
         {/* 6. 프로필 사진/이름 */}
         {/* 관리자 계정이면 어느 페이지에 있든 대시보드로, 일반 유저는 마이페이지 프로필로 이동 */}
         {/* isAdmin(URL 기반)과 달리 role로 체크해야 관리자가 /today 같은 일반 화면에 있을 때도 올바르게 동작 */}
-        <div className="cm-mypage" style={{ cursor: "pointer" }} onClick={() => navigate(member?.role === 'ADMIN' ? '/admin/dashboard' : '/mypage/profile')}>
+        <div
+          className="cm-mypage"
+          style={{ cursor: "pointer" }}
+          onClick={() => navigate(
+            member?.role === 'ADMIN'
+              ? '/admin/dashboard'
+              : '/mypage/profile'
+          )}
+        >
           <div className="hd-profile">
-            {membership.premium && (
-              <svg className="hd-cap" role="img" aria-label="프리미엄" viewBox="0 0 36 24">
-                <path fill="#C66450" d="M8 10v7q10 7 20 0v-7Z" />
-                <path fill="#E5806C" stroke="white" strokeWidth="1.4" d="M1 8 18 1l17 7-17 7Z" />
-                <path d="m18 8 13 2v8" stroke="#863F30" strokeWidth="1.5" fill="none" />
-                <path d="m31 16-2 6h4Z" fill="#C66450" />
-              </svg>
-            )}
-            <img alt="" src={member?.profileImg ? `${baseUrl}/image/pupload?filename=${member?.profileImg}`
-                                      : "/person.svg"}
-              className="cm-avatar" id="cm-head-avatar"
-              width="35px" style={{ borderRadius: "50%", objectFit: "cover" }} />
+            <img
+              alt=""
+              src={member?.profileImg
+                ? `${baseUrl}/image/pupload?filename=${member?.profileImg}`
+                : "/person.svg"}
+              className="cm-avatar"
+              id="cm-head-avatar"
+              width="35px"
+              style={{
+                borderRadius: "50%",
+                objectFit: "cover"
+              }}
+            />
           </div>
-          <span title={member?.name}>{member?.name}</span>
+
+          <span className="hd-user-name" title={member?.name}>
+            {member?.name}
+          </span>
         </div>
 
       </div>
