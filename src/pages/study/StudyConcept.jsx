@@ -457,6 +457,7 @@ export default function StudyConcept() {
   const [token, setToken] = useAtom(tokenAtom);
   const [data, setData] = useState(null);   // { title, studyDate, area, reason, concept, ... }
   const [loadError, setLoadError] = useState(false);
+  const [failed, setFailed] = useState(false);   // 만들지 못해 크레딧을 돌려준 세트
   const [shortText, setShortText] = useState('');   // 크레딧이 모자라서 만들지 못했을 때
   // 카드가 오기 전에도 내신·정시 색을 쓰려고 먼저 정해 둔다: 할 일 상세가 넘겨 준 값, 없으면(새로고침 등) 서버에 묻는다
   const passedPlanType = useLocation().state?.planType ?? null;
@@ -513,14 +514,20 @@ export default function StudyConcept() {
     return () => { alive = false; };
   }, [token, studyId]);
 
-  // 들어오면 바로 시작: 처음이면 크레딧을 쓰고 AI가 개념 카드를 만든다(10초쯤). 예제 문제는 개념을 읽는 동안 서버가 뒤에서 만든다
+  // 들어오면 바로 시작: 처음이면 크레딧을 쓰고 AI가 개념 카드와 예제 5문제를 모두 만든 뒤에 카드를 준다(50초쯤)
   // 크레딧 안내는 할 일 상세의 [학습하기] 아래에서 한다. 두 번째부터는 저장된 카드를 바로 준다
   const openCard = () => {
+    setFailed(false);
     kaxios(token, setToken)
       .post('/plan/study/concept', null, { params: { studyId } })
       .then((res) => setData(res.data))
       .catch((err) => {
         console.log(err);
+        // 만들지 못해 크레딧을 돌려준 세트: 안내하고 다시 만들게 한다
+        if (err.response?.data?.error === 'SET_FAILED') {
+          setFailed(true);
+          return;
+        }
         setShortText(creditShortText(err) ?? '');
         setLoadError(true);
       });
@@ -531,6 +538,20 @@ export default function StudyConcept() {
   const theme = isJeongsi ? 'cm-theme-jeongsi st-jeongsi' : 'cm-theme-naesin';   // st-jeongsi: /study는 레이아웃이 늘 초록이라 정시는 파랑으로 덮는다 (study.css)
   const detailUrl = `/${isJeongsi ? 'jeongsiPlaner' : 'naesinPlaner'}/study/detail/${studyId}`;
 
+  if (failed) {
+    return (
+      <div className={theme}>
+        <div className="cm-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
+          <div style={{ fontWeight: 650, marginBottom: '6px' }}>학습을 만들지 못했어요</div>
+          <div className="cm-muted" style={{ marginBottom: '14px' }}>쓴 크레딧은 모두 돌려드렸어요. 다시 만들면 크레딧을 다시 써요.</div>
+          <span style={{ display: 'inline-flex', gap: '8px' }}>
+            <button className="cm-btn cm-btn-outline" onClick={() => navigate(detailUrl)}>← 할 일 상세로</button>
+            <button className="cm-btn cm-primary" onClick={openCard}>다시 만들기</button>
+          </span>
+        </div>
+      </div>
+    );
+  }
   if (loadError) {
     return (
       <div className={theme}>
@@ -542,12 +563,12 @@ export default function StudyConcept() {
     );
   }
   if (!data) {
-    // 이미 만든 카드는 DB에서 읽기만 해서 AI 로딩창을 띄우지 않는다. 카드를 새로 만들 때만 띄운다
-    if (!setState || setState.made) return null;
+    // 이미 만든 세트는 DB에서 읽기만 해서 AI 로딩창을 띄우지 않는다. 카드나 문제를 만들 때만 띄운다
+    if (!setState || (setState.made && setState.problemsMade)) return null;
     return (
       <div className={isJeongsi ? 'st-jeongsi' : ''}>
-      <AiWaiting variant="card" jeongsi={isJeongsi} delayMs={600} title="개념 카드를 만들고 있어요" desc="처음 열 때만 AI가 만들고, 다음부터는 바로 열려요"
-        steps={['시험 범위와 단원 살피기', '핵심 개념 정리하기', '예시와 함정 고르기']} estSec={12} />
+      <AiWaiting variant="card" jeongsi={isJeongsi} delayMs={600} title="개념 카드와 예제 문제를 만들고 있어요" desc="처음 열 때만 AI가 만들고, 다음부터는 바로 열려요"
+        steps={['시험 범위와 단원 살피기', '개념 카드 만들기', '예제 문제 5개 만들기', '정답을 다시 풀어 확인하기']} estSec={50} />
       </div>
     );
   }
