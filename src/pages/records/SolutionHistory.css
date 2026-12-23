@@ -1,0 +1,7 @@
+.history-source { --history-fill:var(--pt-l,#fceeea); --history-ink:var(--pt-d,#c66450); --history-line:var(--pt,#e5806c); }
+.history-source-NAESIN { --history-fill:#e8f3ed; --history-ink:#408867; --history-line:#5ba582; }
+.history-source-JEONGSI { --history-fill:#e8f1fa; --history-ink:#4380b8; --history-line:#5e9ad3; }
+.history-source-LEVEL_TEST { --history-fill:#efe8f8; --history-ink:#7953a4; --history-line:#d9c8ed; }
+#cm-view .cm-chip.history-source.cm-on, .cm-badge.history-source {
+  background:var(--history-fill)!important; color:var(--history-ink)!important; border-color:var(--history-line)!important;
+}

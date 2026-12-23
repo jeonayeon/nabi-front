@@ -1,3 +1,4 @@
+import { ProblemSteps } from './ProblemHead';
 import { showCreditShort } from '../../config';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
@@ -36,11 +37,7 @@ const AI_WAIT_SECONDS = {
 };
 
 /* ---------- 상단 단계 표시 ---------- */
-const TAB_LIST = [
-  { on: false, tab: "① 업로드" },
-  { on: true, tab: "② 인식 확인" },
-  { on: false, tab: "③ 결과" },
-];
+
 /* ---------- 이용 방법 안내 ---------- */
 const STEPS_LIST = [
   {
@@ -344,7 +341,7 @@ useEffect(() => {
       question => question.recognitionRetryInProgress === true
     );
   // 인식 결과 최종 확인 완료 여부
-  const isConfirmed =
+  const isConfirmed = isGraded ||
   confirmResult?.success === true
   || (
     actualQuestions.length > 0
@@ -386,7 +383,7 @@ useEffect(() => {
 
   // 확인 필요 문항 목록
   const reviewQuestions = actualQuestions.filter(
-    question => question.needsReview === true && question.reviewedAt == null
+    question => question.needsReview === true || !String(question.studentAnswer ?? '').trim()
   );
   const reviewCount = reviewQuestions.length;
   const choices = parseJson(selectedQuestion?.choices, []);
@@ -962,7 +959,7 @@ useEffect(() => {
   // ========================================
   // 8. 최종 확인 및 채점 버튼
   // ========================================
-  const handleGrading = async () => {
+  const handleGrading = async (justConfirmed = false) => {
 
     // 채점 완료 문항은 추가 차감 없이 결과 페이지 이동
     if (isGraded) {
@@ -983,7 +980,7 @@ useEffect(() => {
       return;
     }
     // 최초 클릭은 기존 최종 확인 팝업 유지
-    if (!isConfirmed) {
+    if (!isConfirmed && justConfirmed !== true) {
       setModal('RecognitionConfirmModal');
       return;
     }
@@ -1091,12 +1088,13 @@ useEffect(() => {
   // ========================================
   // 9. 인식 결과 최종 확인
   // ========================================
+  const confirmingRef = useRef(false);
   const handleConfirmRecognition = async (
     confirmedQuestionIds,
     acknowledgedQuestionIds
   ) => {
     if (
-      confirming
+      confirmingRef.current || confirming
       || isConfirmed
       || isEditing
       || savingQuestion
@@ -1106,6 +1104,8 @@ useEffect(() => {
         '현재 상태에서는 최종 확인할 수 없어요.'
       );
     }
+    confirmingRef.current = true;
+    const scope = gradingScope.current;
     setConfirming(true);
     setSaveMessage('');
     try {
@@ -1126,6 +1126,7 @@ useEffect(() => {
           '최종 확인 결과가 올바르지 않습니다.'
         );
       }
+      if (!scope?.active) return;
       // 3. 최종 확인 결과 저장
       setConfirmResult(result);
       // 4. 문항별 확인 시간 반영
@@ -1145,6 +1146,7 @@ useEffect(() => {
         result.message
         || '인식 결과 확인이 완료되었어요.'
       );
+      await handleGrading(true);
     } catch (err) {
       // 응답 오류 발생 시 실제 DB 상태 재조회
       try {
@@ -1158,6 +1160,7 @@ useEffect(() => {
       // 팝업에서 오류 메시지를 표시하도록 전달
       throw err;
     } finally {
+      confirmingRef.current = false;
       setConfirming(false);
     }
   };
@@ -1171,16 +1174,7 @@ useEffect(() => {
         onGuide={() => setModal('GuideModal')}
       />
       {/* 상단 단계 표시 */}
-      <div className="cm-tabbar">
-        {TAB_LIST.map((it, i) => (
-          <div
-            key={i}
-            className={`cm-tab${it.on ? ' cm-on' : ''}`}
-          >
-            {it.tab}
-          </div>
-        ))}
-      </div>
+      <ProblemSteps step={1} kind={kind} subject={recognitionResult?.subjectCode} />
       {/* AI 문제 인식 로딩 */}
       {loading && (
         <AiWaiting
@@ -1384,93 +1378,13 @@ useEffect(() => {
                   </span>
                   모든 문항을 인식했어요.
                   {' '}
-                  {isTextInput
-                    ? '직접 입력한 원본과 인식 결과가 일치하는지 확인해 주세요.'
-                    : '원본 파일과 인식 결과가 일치하는지 확인해 주세요.'
-                  }
+                  문제와 답안의 인식 내용을 확인해 주세요.
                 </>
               )}
             </div>
           )}
-          {/* 인식 결과 카드 */}
-          <div className="cm-card">
-            {/* 문제 목록 */}
-            <div style={{ marginBottom: "20px" }}>
-              {/* 문제 목록 제목 */}
-              <div className="cm-flex-between"
-                style={{ marginBottom: "12px" }}>
-                <b>문제 목록</b>
-                <span className="cm-muted">
-                  전체 {questionCount}문제 · 확인 필요 {reviewCount}문제
-                </span>
-              </div>
-              {/* 상태 범례 */}
-              <div style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: "16px",
-                fontSize: "12px",
-                marginBottom: "12px"
-              }}>
-                <span style={{ color: "#E58168" }}>
-                  ■ 선택 문항
-                </span>
-                <span style={{ color: "#D64545" }}>
-                  □ 확인 필요
-                </span>
-                <span className="cm-muted">
-                  □ 인식 완료
-                </span>
-              </div>
-              {/* 문항 번호 목록 */}
-              <div style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(10, minmax(0, 1fr))",
-                gap: "8px",
-                maxHeight: "230px",
-                overflowY: "auto",
-                padding: "4px"
-              }}>
-                {actualQuestions.map((question, index) => {
-                  const isSelected = selectedIndex === index;
-                  const needsReview = question.needsReview === true && question.reviewedAt == null;
-                  return (
-                    <button
-                      type="button"
-                      key={question.questionId}
-                      onClick={() => handleSelectQuestion(index)}
-                      aria-pressed={isSelected}
-                      title={
-                        needsReview
-                          ? "확인 필요"
-                          : "인식 완료"
-                      }
-                      style={{
-                        minHeight: "42px",
-                        borderRadius: "8px",
-                        border: needsReview
-                          ? "2px solid #D64545"
-                          : isSelected
-                            ? "1px solid #E58168"
-                            : "1px solid var(--line)",
-                        background: isSelected
-                          ? "#E58168"
-                          : "var(--info-bg)",
-                        color: isSelected
-                          ? "#FFFFFF"
-                          : needsReview
-                            ? "#D64545"
-                            : "var(--ink)",
-                        fontSize: "14px",
-                        fontWeight: 700,
-                        cursor: "pointer"
-                      }}
-                    >
-                      {question.questionNo}
-                    </button>
-                  );
-                })}
-              </div>
+          <div className="problem-columns" data-problem-flow={kind}>
+          <section className="cm-card"><div>
               {/* 현재 선택 문항 상태 */}
               <div
                 className="cm-flex-between"
@@ -1529,139 +1443,8 @@ useEffect(() => {
                 </div>
               )}
             </div>
-            <div className="cm-row">
-              {/* 원본 파일 영역 */}
-              <div
-                className="cm-col"
-                style={{
-                  flex: "1 1 380px",
-                  background: "var(--info-bg)",
-                  borderRadius: "12px",
-                  minHeight: "280px",
-                  minWidth: 0,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "stretch",
-                  justifyContent: "flex-start",
-                  color: "var(--muted)",
-                  overflow: "hidden",
-                  padding: "16px"
-                }}
-              >
-                {/* 파일 로딩 중 */}
-                {fileLoading && (
-                  <span>원본 파일을 불러오고 있어요.</span>
-                )}
-                {/* 파일 조회 실패 */}
-                {!fileLoading && fileError && (
-                  <span>{fileError}</span>
-                )}
-                {/* 원본 문항 이미지 표시 */}
-                {!fileLoading
-                  && !fileError
-                  && fileUrl
-                  && fileType.startsWith('image/')
-                  && (
-                    <QuestionImage
-                      src={fileUrl}
-                      imageRegion={selectedQuestion.imageRegion}
-                      questionNo={selectedQuestion.questionNo}
-                    />
-                  )
-                }
-                {/* PDF 표시 */}
-                {!fileLoading
-                  && !fileError
-                  && fileUrl
-                  && fileType === 'application/pdf'
-                  && (
-                    <iframe
-                      title="원본 PDF"
-                      src={fileUrl}
-                      style={{
-                        width: "100%",
-                        height: "550px",
-                        border: "none",
-                        borderRadius: "8px"
-                      }}
-                    />
-                  )
-                }
-                {/* 직접 입력 원본 표시 */}
-                {isTextInput && (
-                  <div
-                    style={{
-                      width: "100%",
-                      minWidth: 0,
-                      color: "var(--ink)"
-                    }}
-                  >
-
-                    {/* 원본 영역 제목 */}
-                    <b>직접 입력 원본</b>
-
-                    <div
-                      className="cm-muted"
-                      style={{
-                        fontSize: "12px",
-                        marginTop: "6px",
-                        marginBottom: "12px"
-                      }}
-                    >
-                      처음 입력한 문제와 학생 답안이에요.
-                    </div>
-
-                    {/* 원본 텍스트 */}
-                    <div
-                      style={{
-                        background: "var(--card, #FFFFFF)",
-                        border: "1px solid var(--line)",
-                        borderRadius: "8px",
-                        padding: "14px",
-                        minHeight: "220px",
-                        maxHeight: "550px",
-                        overflowY: "auto",
-                        whiteSpace: "pre-wrap",
-                        overflowWrap: "anywhere",
-                        fontSize: "14px",
-                        lineHeight: 1.8
-                      }}
-                    >
-                      {originalText != null && originalText !== ''
-                        ? originalText
-                        : (
-                          <span className="cm-muted">
-                            저장된 직접 입력 원본이 없어요.
-                            오른쪽의 인식 결과를 확인해 주세요.
-                          </span>
-                        )
-                      }
-                    </div>
-
-                    {/* 원본 보존 안내 */}
-                    <div
-                      className="cm-muted"
-                      style={{
-                        fontSize: "12px",
-                        marginTop: "10px"
-                      }}
-                    >
-                      인식 내용을 수정해도 최초 입력 원본은 변경되지 않아요.
-                    </div>
-
-                  </div>
-                )}
-
-                {/* 원본 파일 정보가 없는 경우 */}
-                {!isTextInput
-                  && !fileLoading
-                  && !fileError
-                  && selectedFileId == null
-                  && (
-                    <span>원본 파일 정보가 없어요.</span>
-                  )
-                }
-              </div>
+            <div style={{ width: "100%", marginTop: "16px" }}>
+              
               {/* 문제 및 답안 영역 */}
               <div
                 className="cm-col"
@@ -1938,6 +1721,83 @@ useEffect(() => {
               )}
               </div>
             </div>
+          </section>
+          <aside><div className="cm-card">
+              {/* 문제 목록 제목 */}
+              <div className="cm-flex-between"
+                style={{ marginBottom: "12px" }}>
+                <b>문제 목록</b>
+                <span className="cm-muted">
+                  전체 {questionCount} · 정상 {questionCount - reviewCount} · 확인 필요 {reviewCount} · 답안 없음 {actualQuestions.filter(q => !String(q.studentAnswer ?? "").trim()).length}
+                </span>
+              </div>
+              {/* 상태 범례 */}
+              <div style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "16px",
+                fontSize: "12px",
+                marginBottom: "12px"
+              }}>
+                <span style={{ color: "#E58168" }}>
+                  ■ 선택 문항
+                </span>
+                <span style={{ color: "#D64545" }}>
+                  □ 확인 필요
+                </span>
+                <span className="cm-muted">
+                  □ 인식 완료
+                </span>
+              </div>
+              {/* 문항 번호 목록 */}
+              <div className="problem-numbers" style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+                gap: "8px",
+                maxHeight: "230px",
+                overflowY: "auto",
+                padding: "4px"
+              }}>
+                {actualQuestions.map((question, index) => {
+                  const isSelected = selectedIndex === index;
+                  const needsReview = question.needsReview === true && question.reviewedAt == null;
+                  return (
+                    <button
+                      type="button"
+                      key={question.questionId}
+                      onClick={() => handleSelectQuestion(index)}
+                      aria-pressed={isSelected}
+                      title={
+                        needsReview
+                          ? "확인 필요"
+                          : "인식 완료"
+                      }
+                      style={{
+                        minHeight: "42px",
+                        borderRadius: "8px",
+                        border: needsReview
+                          ? "2px solid #D64545"
+                          : isSelected
+                            ? "1px solid #E58168"
+                            : "1px solid var(--line)",
+                        background: isSelected
+                          ? "#E58168"
+                          : "var(--info-bg)",
+                        color: isSelected
+                          ? "#FFFFFF"
+                          : needsReview
+                            ? "#D64545"
+                            : "var(--ink)",
+                        fontSize: "14px",
+                        fontWeight: 700,
+                        cursor: "pointer"
+                      }}
+                    >
+                      {question.questionNo}
+                    </button>
+                  );
+                })}
+              </div>
           </div>
           {/* 채점 상태 및 오류 안내 */}
           {!grading && (gradingMessage || gradingError) && (
@@ -2080,7 +1940,7 @@ useEffect(() => {
             </button>
             <button
               className="cm-btn cm-primary"
-              onClick={handleGrading}
+              onClick={() => handleGrading()}
               disabled={
                 gradingCheckStatus === 'CHECKING'
                 || gradingCheckStatus === 'ERROR'
@@ -2109,10 +1969,11 @@ useEffect(() => {
                   ? requiredGradingCredits !== null
                     ? `${requiredGradingCredits}C 사용하고 채점하기`
                     : `채점하기 (${questionCount}문제)`
-                  : `인식 결과 확인하기 (${questionCount}문제)`
+                  : `채점하기 (${questionCount}문제)`
               }
             </button>
           </div>
+          </aside></div>
         </>
       )}
       {/* 인식 문항이 없는 경우 */}
@@ -2178,6 +2039,8 @@ useEffect(() => {
           <RecognitionConfirmModal
             questions={questions}
             inputType={inputType}
+            requiredCredits={requiredGradingCredits}
+            balance={creditPolicy?.remainingCredits}
             onConfirm={handleConfirmRecognition}
             onClose={() => {
               if (!confirming) {

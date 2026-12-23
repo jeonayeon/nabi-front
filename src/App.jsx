@@ -28,7 +28,6 @@ import GeneralLearningHome from './pages/problems/GeneralLearningHome';
 import ProblemUpload from './pages/problems/ProblemUpload';
 import RecognitionReview from './pages/problems/RecognitionReview';
 import GradingResult from './pages/problems/GradingResult';
-import QuestionDetail from './pages/problems/QuestionDetail';
 import SolutionHistory from './pages/records/SolutionHistory';
 import WrongNote from './pages/records/WrongNote';
 import WeaknessAnalysis from './pages/records/WeaknessAnalysis';
@@ -200,12 +199,12 @@ export default function App() {
         <Route path="/problems/jeongsi/results/:attemptId" element={<GradingResult kind="jeongsi" />} />
         <Route path="/problems/naesin/results/:attemptId" element={<GradingResult kind="naesin" />} />
         <Route path="/problems/general/results/:attemptId" element={<GradingResult kind="general" />} />
-        <Route path="/problems/jeongsi/results/:attemptId/questions/:questionId" element={<QuestionDetail kind="jeongsi" />} />
-        <Route path="/problems/naesin/results/:attemptId/questions/:questionId" element={<QuestionDetail kind="naesin" />} />
-        <Route path="/problems/general/results/:attemptId/questions/:questionId" element={<QuestionDetail kind="general" />} />
-        <Route path="/problems/jeongsi/retry/:attemptId" element={<QuestionDetail kind="jeongsi" />} />
-        <Route path="/problems/naesin/retry/:attemptId" element={<QuestionDetail kind="naesin" />} />
-        <Route path="/problems/general/retry/:attemptId" element={<QuestionDetail kind="general" />} />
+        <Route path="/problems/jeongsi/results/:attemptId/questions/:questionId" element={<GradingResult kind="jeongsi" />} />
+        <Route path="/problems/naesin/results/:attemptId/questions/:questionId" element={<GradingResult kind="naesin" />} />
+        <Route path="/problems/general/results/:attemptId/questions/:questionId" element={<GradingResult kind="general" />} />
+        <Route path="/problems/jeongsi/retry/:attemptId" element={<GradingResult kind="jeongsi" />} />
+        <Route path="/problems/naesin/retry/:attemptId" element={<GradingResult kind="naesin" />} />
+        <Route path="/problems/general/retry/:attemptId" element={<GradingResult kind="general" />} />
         <Route path="/records/history" element={<SolutionHistory />} />
         <Route path="/records/wrong-notes" element={<WrongNote />} />
         <Route element={<MemberRoute />}>

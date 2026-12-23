@@ -13,6 +13,7 @@ export default function RecognitionConfirmModal({
   questions = [],
 
   inputType = null,
+  requiredCredits, balance,
 
   onConfirm,
 
@@ -623,6 +624,9 @@ export default function RecognitionConfirmModal({
           )}
 
 
+          <p>예상 차감 {requiredCredits == null ? '확인 중' : requiredCredits.toLocaleString() + 'C'} · 보유 {balance == null ? '확인 중' : balance.toLocaleString() + 'C'}</p>
+          {Number.isFinite(balance) && Number.isFinite(requiredCredits) && balance >= requiredCredits &&
+            <p>예상 잔여 크레딧 {(balance - requiredCredits).toLocaleString()}C</p>}
           {/* 최종 확인 정책 안내 */}
           <div
             className="cm-card"
@@ -722,7 +726,7 @@ export default function RecognitionConfirmModal({
 
                 ? '확인 처리 중...'
 
-                : '최종 확인하기'
+                : '확인 및 채점하기'
 
               }
 

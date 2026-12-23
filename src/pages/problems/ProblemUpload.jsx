@@ -1,3 +1,4 @@
+import { ProblemSteps } from './ProblemHead';
 import { showCreditShort } from '../../config';
 import { useState, useId, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -22,11 +23,7 @@ import {
  */
 
 /* ---------- 더미 데이터 ---------- */
-const TAB_LIST = [
-  { on: true, tab: "① 업로드" },
-  { on: false, tab: "② 인식 확인" },
-  { on: false, tab: "③ 결과" },
-];
+
 
 const CHIP_LIST = [
   { code: "KOREAN", chip: "국어" },
@@ -879,20 +876,7 @@ export default function ProblemUpload({ kind = 'naesin' }) {
       />
 
       {/* 진행 단계 */}
-      <div className="cm-tabbar">
-
-        {TAB_LIST.map((it, i) => (
-
-          <div
-            key={i}
-            className={`cm-tab${it.on ? ' cm-on' : ''}`}
-          >
-            {it.tab}
-          </div>
-
-        ))}
-
-      </div>
+      <ProblemSteps step={0} kind={kind} subject={subjectCode} />
 
       {/* 미완료 인식 작업 이어하기 */}
       {(outstandingLoading || outstandingError || outstandingJob) && (

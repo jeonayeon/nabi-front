@@ -1,3 +1,5 @@
+import './problemFlow.css';
+import SubjectBadge from '../../components/common/SubjectBadge';
 import { useNavigate } from 'react-router-dom';
 
 /**
@@ -49,4 +51,13 @@ export default function ProblemHead({ kind = 'naesin', onGuide }) {
       </div>
     </div>
   );
+}
+
+export function ProblemSteps({ step, kind, subject }) {
+  return <div className="problem-step-card"><div className="problem-step-meta"><b>{KIND_INFO[kind].title}</b>{subject && <SubjectBadge subject={subject} />}</div><ol className="problem-steps" data-kind={kind} aria-label="문제풀이 진행 단계">
+    {['문제 업로드', '인식 결과 확인', '채점 결과'].map((label, i) =>
+      <li key={label} aria-current={step === i ? 'step' : undefined} data-done={step > i}>
+        <span>{step > i ? '✓' : i + 1}</span>{label}
+      </li>)}
+  </ol></div>;
 }

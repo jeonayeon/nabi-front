@@ -1,5 +1,7 @@
+import QuestionDetail from './QuestionDetail';
+import { ProblemSteps } from './ProblemHead';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
 import AiWaiting from '../../components/common/AiWaiting';
@@ -19,11 +21,7 @@ const AI_GRADING_SECONDS = 60;
 // ========================================
 // 1. 공통 화면 설정
 // ========================================
-const TAB_LIST = [
-  { on: false, tab: '① 업로드' },
-  { on: false, tab: '② 인식 확인' },
-  { on: true, tab: '③ 결과' },
-];
+
 
 const SUBJECT_NAMES = {
   KOR: '국어',
@@ -281,6 +279,10 @@ export default function GradingResult({ kind = 'naesin' }) {
   // ========================================
   const questions = gradingResult?.questions ?? [];
 
+  const [selection, setSelection] = useState(null);
+  const questionId = selection?.path === location.pathname ? selection.id : params.questionId ?? questions[0]?.questionId;
+  const currentIndex = questions.findIndex(q => String(q.questionId) === String(questionId));
+
   const wrongQuestions = questions.filter(
     (question) =>
       question.status === 'SUCCESS'
@@ -341,12 +343,7 @@ export default function GradingResult({ kind = 'naesin' }) {
   const handleQuestionDetail = (question) => {
     if (!detailEnabled || !question?.questionId) return;
 
-    navigate(
-      problemUrl(
-        kind,
-        `/results/${submissionId}/questions/${question.questionId}`
-      )
-    );
+    setSelection({ path: location.pathname, id: question.questionId });
   };
 
   // ========================================
@@ -369,15 +366,26 @@ export default function GradingResult({ kind = 'naesin' }) {
   ).length;
 
   // 재풀이 팝업 열기
+  const [retryList, setRetryList] = useState([]);
+  const openRetry = id => {
+    setRetryList(retryableQuestions);
+    setSelectedWrongNoteId(id);
+    setModal('RetryModal');
+  };
+  const retryEntry = useRef(null);
+  useEffect(() => {
+    if (!location.pathname.includes('/retry/') || !gradingResult) return;
+    if (retryEntry.current === location.key) return;
+    retryEntry.current = location.key;
+    if (retryableQuestions.length) openRetry(retryableQuestions[0].wrongNoteId);
+
+  }, [location.pathname, gradingResult]);
+
   const handleRetryWrongQuestions = () => {
 
     if (!canRetry) return;
 
-    setSelectedWrongNoteId(
-      retryableQuestions[0].wrongNoteId
-    );
-
-    setModal('RetryModal');
+    openRetry(retryableQuestions[0].wrongNoteId);
   };
 
   // 재풀이 팝업 닫기
@@ -408,16 +416,7 @@ export default function GradingResult({ kind = 'naesin' }) {
       />
 
       {/* 상단 단계 표시 */}
-      <div className="cm-tabbar">
-        {TAB_LIST.map((item, index) => (
-          <div
-            key={index}
-            className={`cm-tab${item.on ? ' cm-on' : ''}`}
-          >
-            {item.tab}
-          </div>
-        ))}
-      </div>
+      <ProblemSteps step={2} kind={kind} subject={gradingResult?.subjectCode} />
 
       {/* AI 채점 결과 조회 로딩 */}
       {loading && (
@@ -491,116 +490,11 @@ export default function GradingResult({ kind = 'naesin' }) {
       {/* 실제 채점 결과 */}
       {!loading && !error && gradingResult && (
         <>
-          {/* 채점 완료 안내 */}
-          <div
-            className="cm-card"
-            style={{
-              background: 'var(--accent-soft)',
-              border: 'none',
-            }}
-          >
-            <div
-              className="cm-flex-between"
-              style={{
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '12px'
-              }}
-            >
-              <div>
-                <b>채점이 완료되었어요!</b>
-
-                <div className="cm-muted">
-                  <SubjectBadge subject={subjectName} /> · {learningTypeName}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                className="cm-btn cm-btn-outline"
-                onClick={handleBack}
-                style={{
-                  background: '#FFFFFF',
-                  fontWeight: 600
-                }}
-              >
-                ← 인식 확인으로 돌아가기
-              </button>
-            </div>
-          </div>
-
-          {/* 채점 결과 통계 */}
-          <div
-            className="cm-row"
-            style={{
-              margin: '16px 0',
-              flexWrap: 'wrap',
-            }}
-          >
-            <div
-              className="cm-col cm-stat-hl"
-              style={{ flex: 1.3, minWidth: '180px' }}
-            >
-              <div className="cm-muted">최초 채점 정답률</div>
-              <div className="cm-number">{accuracy}</div>
-
-              <div className="cm-muted">
-                {gradedCount}문제 중 {correctCount}문제 정답
-              </div>
-
-              {ungradableCount > 0 && (
-                <div
-                  className="cm-muted"
-                  style={{ fontSize: '12px', marginTop: '4px' }}
-                >
-                  전체 {questionCount}문제 · 채점 불가 {ungradableCount}문제 제외
-                </div>
-              )}
-            </div>
-
-            <div
-              className="cm-col cm-stat-box"
-              style={{ minWidth: '180px' }}
-            >
-              <div className="cm-muted">
-                최초 채점 오답
-              </div>
-
-              <div
-                className="cm-number"
-                style={{ color: 'var(--bad)' }}
-              >
-                {incorrectCount}문제
-              </div>
-
-              <div className="cm-muted">
-                {incorrectCount > 0
-                  ? '정답과 해설을 바로 확인하고 다시 풀 수 있어요.'
-                  : '틀린 문제가 없어요!'}
-              </div>
-
-              {incorrectCount > 0 && (
-                <div
-                  style={{
-                    marginTop: '10px',
-                    fontSize: '13px'
-                  }}
-                >
-
-                  <span style={{ color: 'var(--good)' }}>
-                    해결 {resolvedCount}문제
-                  </span>
-
-                  {' · '}
-
-                  <span className="cm-muted">
-                    재풀이 가능 {retryableQuestions.length}문제
-                  </span>
-
-                </div>
-              )}
-            </div>
-          </div>
+          <div className="problem-columns" data-problem-flow={kind}>
+          <QuestionDetail key={questionId} kind={kind} gradingResult={gradingResult} questionId={questionId}
+            onRetry={openRetry} />
+          <aside>
+          
 
           {/* 채점 불가 문항 안내 */}
           {ungradableCount > 0 && (
@@ -648,14 +542,14 @@ export default function GradingResult({ kind = 'naesin' }) {
                 && ` · 채점 불가 ${ungradableCount}문제`}
             </div>
 
-            <div
+            <div className="problem-numbers"
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(10, minmax(0, 1fr))',
+                gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
                 gap: '8px',
-                marginBottom: '14px',
+                marginBottom: '0',
                 overflowX: 'auto',
-                paddingBottom: '4px',
+                paddingBottom: '0',
               }}
             >
               {questions.map((question) => {
@@ -667,6 +561,7 @@ export default function GradingResult({ kind = 'naesin' }) {
                     key={question.questionId}
                     className="cm-card"
                     onClick={() => handleQuestionDetail(question)}
+                    aria-pressed={String(question.questionId) === String(questionId)}
                     disabled={!detailEnabled}
                     title={
                       detailEnabled
@@ -715,51 +610,11 @@ export default function GradingResult({ kind = 'naesin' }) {
               })}
             </div>
 
-            {/* 오답 문항 학습 단원 */}
-            <div className="cm-muted">틀린 단원</div>
-
-            <div style={{ marginTop: '6px' }}>
-              {wrongQuestions.length > 0 ? (
-                wrongQuestions.map((question) => (
-                  <div
-                    key={question.questionId}
-                    className="cm-flex-between"
-                    style={{
-                      padding: '7px 0',
-                      flexWrap: 'wrap',
-                      gap: '8px',
-                    }}
-                  >
-                    <span>{question.questionNo}번 문제</span>
-
-                    <span className="cm-badge">
-                      {question.unitName || '단원 미분류'}
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <div
-                  className="cm-muted"
-                  style={{ padding: '10px 0' }}
-                >
-                  {gradedCount > 0
-                    ? '틀린 문제가 없어요.'
-                    : '정상적으로 채점된 문항이 없어요.'}
-                </div>
-              )}
-            </div>
+            
           </div>
 
           {/* 하단 버튼 */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
-              flexWrap: 'wrap',
-              gap: '10px',
-              marginTop: '14px',
-            }}
-          >
+          <div className="problem-result-actions">  
             <button
               className="cm-btn cm-btn-outline"
               onClick={handleBack}
@@ -800,6 +655,7 @@ export default function GradingResult({ kind = 'naesin' }) {
                     : '재풀이 가능 문항 없음'}
 
                 </button>
+
               </>
             )}
           </div>
@@ -818,6 +674,7 @@ export default function GradingResult({ kind = 'naesin' }) {
                 : '연결된 오답노트가 없어요.'}
             </p>
           )}
+          </aside></div>
         </>
       )}
 
@@ -834,6 +691,7 @@ export default function GradingResult({ kind = 'naesin' }) {
 
             key={`retry-${selectedWrongNoteId}`}
 
+            kind={kind} retryList={retryList} onSelect={setSelectedWrongNoteId}
             wrongNoteId={selectedWrongNoteId}
 
             onClose={handleCloseRetryModal}
