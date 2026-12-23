@@ -77,7 +77,7 @@ export function SuggestCreditNote({ studyId }) {
   if (!state || !credit || !state.canMake) return null;
   const box = { marginTop: '8px', textAlign: 'right' };
   if (!state.needCredit) {
-    if (!state.made) return null;   // 만드는 중
+    if (!state.made || !state.problemsMade) return null;   // 만드는 중
     return <div style={box}><span style={{ fontSize: '12.5px', color: 'var(--muted)' }}>이미 만든 학습이라 크레딧을 쓰지 않아요</span></div>;
   }
   return (
