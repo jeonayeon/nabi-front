@@ -416,7 +416,13 @@ export default function GradingResult({ kind = 'naesin' }) {
       />
 
       {/* 상단 단계 표시 */}
-      <ProblemSteps step={2} kind={kind} subject={gradingResult?.subjectCode} />
+      {!(!loading && !error && gradingResult) && (
+        <ProblemSteps
+          step={2}
+          kind={kind}
+          subject={gradingResult?.subjectCode}
+        />
+      )}        
 
       {/* AI 채점 결과 조회 로딩 */}
       {loading && (
@@ -493,10 +499,16 @@ export default function GradingResult({ kind = 'naesin' }) {
           <div className="problem-columns" data-problem-flow={kind}>
           <QuestionDetail key={questionId} kind={kind} gradingResult={gradingResult} questionId={questionId}
             onRetry={openRetry} />
-          <aside>
-          
+          <aside className="recognition-sidebar">
 
-          {/* 채점 불가 문항 안내 */}
+            {/* 문제풀이 진행 단계 */}
+            <ProblemSteps
+              step={2}
+              kind={kind}
+              subject={gradingResult?.subjectCode}
+            />
+
+            {/* 채점 불가 문항 안내 */}
           {ungradableCount > 0 && (
             <div
               className="cm-card"
@@ -524,7 +536,7 @@ export default function GradingResult({ kind = 'naesin' }) {
           )}
 
           {/* 문항별 결과 */}
-          <div className="cm-card">
+          <div className="cm-card recognition-question-list">
             <div className="cm-section-title">
               문제별 결과
             </div>

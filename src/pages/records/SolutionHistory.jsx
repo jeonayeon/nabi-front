@@ -1312,8 +1312,18 @@ export default function SolutionHistory() {
             </span>
           </b>
         </div>
-        <div className="cm-card">
-          <table>
+        <div className="cm-card solution-history-table-card">
+        <table className="solution-history-table">
+
+            <colgroup>
+            <col style={{ width: "110px" }} />
+            <col style={{ width: "76px" }} />
+            <col />
+            <col style={{ width: "165px" }} />
+            <col style={{ width: "60px" }} />
+            <col style={{ width: "80px" }} />
+            </colgroup>
+
             <tbody>
               <tr>
                 <th>출처</th>
@@ -1394,7 +1404,7 @@ export default function SolutionHistory() {
                       }}
                   >
                         {/* 출처 */}
-                        <td>
+                        <td className="solution-history-source">
                             <span
                                 className={getLearningTypeBadgeClass(
                                     item.learningType
@@ -1410,13 +1420,13 @@ export default function SolutionHistory() {
                             <SubjectBadge subject={item.subjectName || item.subjectCode} />
                         </td>
                         {/* 문제 내용 */}
-                        <td
-                            style={{
-                                whiteSpace: "pre-wrap",
-                                overflowWrap: "anywhere"
-                            }}
-                        >
-                            <MathText text={item.questionText || "-"} />
+                        <td className="solution-history-question">
+                            <div className="solution-history-math">
+                                <MathText
+                                    text={item.questionText || "-"}
+                                    compact={true}
+                                />
+                            </div>
                         </td>
 
                         {/* 과목 및 단원 */}

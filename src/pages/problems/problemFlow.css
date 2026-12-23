@@ -44,3 +44,52 @@
   white-space: nowrap;
   box-sizing: border-box;
 }
+/* 인식 결과 확인 - 우측 진행 단계 카드 */
+.recognition-sidebar {
+  min-width: 0;
+  width: 100%;
+}
+
+/* 진행 단계 카드 너비 및 간격 */
+.recognition-sidebar .problem-step-card {
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+/* 진행 단계 내부 가로 정렬 */
+.recognition-sidebar .problem-steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+/* 단계별 글자 크기 */
+.recognition-sidebar .problem-steps li {
+  font-size: 14px;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+/* 단계 사이 연결선 */
+.recognition-sidebar .problem-steps li + li::before {
+  width: 30px;
+}
+
+/* 단계 번호 아이콘 */
+.recognition-sidebar .problem-steps li span {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+}
+
+/* 문제 목록 카드 너비 */
+.recognition-sidebar .recognition-question-list {
+  width: 100%;
+  margin-top: 0;
+  box-sizing: border-box;
+}

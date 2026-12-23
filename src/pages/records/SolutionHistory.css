@@ -5,3 +5,106 @@
 #cm-view .cm-chip.history-source.cm-on, .cm-badge.history-source {
   background:var(--history-fill)!important; color:var(--history-ink)!important; border-color:var(--history-line)!important;
 }
+
+/* ========================================
+   풀이 기록 목록 테이블
+======================================== */
+
+/* 테이블 영역 */
+.solution-history-table-card {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+/* 테이블 컬럼 너비 고정 */
+.solution-history-table {
+  width: 100%;
+  min-width: 760px;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+/* 테이블 헤더 및 행 간격 */
+.solution-history-table th,
+.solution-history-table td {
+  padding: 12px 8px;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+
+.solution-history-table td {
+  height: 44px;
+}
+
+/* 헤더 줄바꿈 방지 */
+.solution-history-table th {
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+/* 출처 배지 줄바꿈 방지 */
+.solution-history-table .solution-history-source {
+  white-space: nowrap;
+}
+
+.solution-history-table .solution-history-source .cm-badge {
+  display: inline-flex;
+  white-space: nowrap;
+  word-break: keep-all;
+  flex-shrink: 0;
+  font-size: 12px;
+  padding: 3px 9px;
+}
+
+/* 과목, 결과, 시간 줄바꿈 방지 */
+.solution-history-table td:nth-child(2),
+.solution-history-table td:nth-child(5),
+.solution-history-table td:nth-child(6) {
+  white-space: nowrap;
+}
+
+/* 정오답 결과 가운데 정렬 */
+.solution-history-table th:nth-child(5),
+.solution-history-table td:nth-child(5) {
+  text-align: center;
+}
+
+/* 단원명 줄바꿈 */
+.solution-history-table td:nth-child(4) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 문제 내용 */
+.solution-history-question {
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 긴 수식의 잘림 방지 */
+.solution-history-math {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  line-height: 1.8;
+}
+
+/* 수학 공식 크기 축소 */
+.solution-history-math .katex {
+  font-size: 1em;
+}
+
+/* 블록 수식의 상하 여백 및 정렬 */
+.solution-history-math .katex-display {
+  margin: 4px 0;
+  text-align: left;
+}
+
+/* 블록 수식 내부 좌측 정렬 */
+.solution-history-math .katex-display > .katex {
+  text-align: left;
+  white-space: nowrap;
+}

@@ -1174,7 +1174,15 @@ useEffect(() => {
         onGuide={() => setModal('GuideModal')}
       />
       {/* 상단 단계 표시 */}
-      <ProblemSteps step={1} kind={kind} subject={recognitionResult?.subjectCode} />
+      {!(!loading && !error
+        && status !== 'PAYMENT_PENDING'
+        && selectedQuestion) && (
+        <ProblemSteps
+          step={1}
+          kind={kind}
+          subject={recognitionResult?.subjectCode}
+        />
+      )}
       {/* AI 문제 인식 로딩 */}
       {loading && (
         <AiWaiting
@@ -1318,69 +1326,25 @@ useEffect(() => {
       ======================================== */}
       {!loading && !error && status !== 'PAYMENT_PENDING' && selectedQuestion && (
         <>
-          {/* 확인 필요 안내 */}
-          {/* 최종 확인 완료 안내 */}
-          {isConfirmed && (
-          <div
-            className="cm-card"
-            style={{
-              background: '#EDF7F0',
-              border: '1px solid #C6E4CF',
-              marginBottom: '16px',
-              padding: '16px'
-            }}
-          >
-            <b style={{ color: '#287A45' }}>
-              ✓ 인식 결과 확인 완료
-            </b>
-            <div style={{
-              marginTop: '8px',
-              fontSize: '14px',
-              lineHeight: 1.6
-            }}>
-              모든 문항의 최종 확인이 완료되었어요.
-              <br />
-              {isTextInput
-                ? '확인 완료된 문항은 수정할 수 없어요.'
-                : '확인 완료된 문항은 수정하거나 AI 재검사를 요청할 수 없어요.'
-              }
-            </div>
-          </div>
-          )}
-          {/* 확인 필요 안내 */}
-          {!isConfirmed && (
+          {/* 확인 필요 문항이 있을 때만 안내 */}
+          {!isConfirmed && reviewCount > 0 && (
             <div
               className="cm-card"
               style={{
-                background: reviewCount > 0
-                  ? "var(--accent-soft)"
-                  : "var(--info-bg)",
+                background: "var(--accent-soft)",
                 border: "none",
                 marginBottom: "16px"
               }}
             >
-              {reviewCount > 0 ? (
-                <>
-                  <span className="cm-badge cm-badge-dark">
-                    확인 필요 {reviewCount}개
-                  </span>
-                  {' '}
-                  문제 {
-                    reviewQuestions
-                      .map(question => question.questionNo)
-                      .join(', ')
-                  } · 인식 결과를 확인해 주세요.
-                </>
-              ) : (
-                <>
-                  <span className="cm-badge">
-                    인식 완료 {questionCount}문제
-                  </span>
-                  모든 문항을 인식했어요.
-                  {' '}
-                  문제와 답안의 인식 내용을 확인해 주세요.
-                </>
-              )}
+              <span className="cm-badge cm-badge-dark">
+                확인 필요 {reviewCount}개
+              </span>
+              {' '}
+              문제 {
+                reviewQuestions
+                  .map(question => question.questionNo)
+                  .join(', ')
+              } · 인식 결과를 확인해 주세요.
             </div>
           )}
           <div className="problem-columns" data-problem-flow={kind}>
@@ -1722,7 +1686,15 @@ useEffect(() => {
               </div>
             </div>
           </section>
-          <aside><div className="cm-card">
+          <aside className="recognition-sidebar">
+
+            {/* 문제풀이 진행 단계 */}
+            <ProblemSteps
+              step={1}
+              kind={kind}
+            />
+
+            <div className="cm-card recognition-question-list">
               {/* 문제 목록 제목 */}
               <div className="cm-flex-between"
                 style={{ marginBottom: "12px" }}>
