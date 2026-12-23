@@ -60,7 +60,8 @@ export default function AdminJokboDetail() {
       return res.data
     }).then(data=> {
       setToast({ type: 'success', message: '반려 처리 완료' });
-      submit()
+      // 처리 후 목록으로 이동 — submit() 재호출 시 이미지 blob 재로딩으로 검은 원 깜빡임 방지
+      navigate('/admin/jokbo/list')
     }).catch(err=> {
       console.log(err)
     })
@@ -73,7 +74,8 @@ export default function AdminJokboDetail() {
       return res.data
     }).then(data=> {
       setToast({ type: 'success', message: '승인 완료' });
-      submit()
+      // 처리 후 목록으로 이동 — submit() 재호출 시 이미지 blob 재로딩으로 검은 원 깜빡임 방지
+      navigate('/admin/jokbo/list')
     }).catch(err=> {
       console.log(err)
     })
