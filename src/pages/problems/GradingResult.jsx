@@ -634,6 +634,20 @@ export default function GradingResult({ kind = 'naesin' }) {
               인식 결과 보기
             </button>
 
+            {/* 전체 문항 정답 시 오늘의 학습 이동 */}
+            {questionCount > 0
+              && correctCount === questionCount
+              && incorrectCount === 0
+              && ungradableCount === 0 && (
+                <button
+                  type="button"
+                  className="cm-btn cm-primary"
+                  onClick={() => navigate('/today')}
+                >
+                  오늘의 학습으로 →
+                </button>
+            )}
+
             {incorrectCount > 0 && (
               <>
                 <button

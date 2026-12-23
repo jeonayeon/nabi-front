@@ -14,15 +14,6 @@ import {
   getRecognitionStatus
 } from '../../api/recognitionApi';
 
-/**
- * 사진·PDF 업로드 / 직접 입력 (PRB-02 · SCH-02 · GEN-02)
- * URL: /problems/jeongsi/upload/:studyDayId, /problems/naesin/upload/:studyDayId, /problems/general/upload
- * 정의서: 용택_문제풀이 탭
- * kind('naesin' | 'jeongsi' | 'general')는 App.jsx 라우트에서 넘겨줘요. 머리는 ProblemHead.jsx 공통.
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
- */
-
-/* ---------- 더미 데이터 ---------- */
 
 
 const CHIP_LIST = [
