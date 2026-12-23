@@ -226,7 +226,7 @@ export default function AdminAiUsage() {
     { label: "AI 호출 성공률", value: stats.totalCalls ? `${((stats.totalCalls - stats.failCount) / stats.totalCalls * 100).toFixed(1)}%` : "0%" },
     { label: "AI 오류 건수", value: `${stats.failCount.toLocaleString()}건` },
     { label: "사용 토큰", value: `${(stats.inputTokens + stats.outputTokens).toLocaleString()}` },
-    { label: "예상 AI 사용 비용", value: `₩${Math.round(stats.totalCost).toLocaleString()}` },
+    { label: "예상 AI 사용 비용", value: `${Math.round(stats.totalCost).toLocaleString()}원` },
   ];
 
 
@@ -332,13 +332,13 @@ export default function AdminAiUsage() {
                   {g.label}
                   <span style={S.codeSub}>기능 {g.featureCount}개</span>
                 </td>
-                <td>{g.calls.toLocaleString()}</td>
-                <td>{g.fails.toLocaleString()}</td>
+                <td>{g.calls.toLocaleString()}회</td>
+                <td>{g.fails.toLocaleString()}회</td>
                 <td>{g.calls ? `${(((g.calls - g.fails) / g.calls) * 100).toFixed(1)}%` : "0%"}</td>
                 <td>{g.inputTokens.toLocaleString()}</td>
                 <td>{g.outputTokens.toLocaleString()}</td>
-                <td>₩{Math.round(g.cost).toLocaleString()}</td>
-                <td>₩{g.calls ? (g.cost / g.calls).toFixed(1) : "0"}</td>
+                <td>{Math.round(g.cost).toLocaleString()}원</td>
+                <td>{g.calls ? (g.cost / g.calls).toFixed(1) : "0"}원</td>
               </tr>
             ))}
           </tbody>

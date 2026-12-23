@@ -88,6 +88,7 @@ function getErrorMessage(error) {
 // ========================================
 
 export default function WrongNoteRetryModal({
+  kind, retryList, onSelect,
 
   wrongNoteId,
 
@@ -555,7 +556,7 @@ export default function WrongNoteRetryModal({
           aria-modal="true"
           aria-label="오답 문항 다시 풀기"
           style={{
-            width: '760px',
+            width: retryList ? '1040px' : '760px',
             maxWidth: 'calc(100vw - 32px)',
             maxHeight: '85vh',
             overflowY: 'auto'
@@ -617,6 +618,7 @@ export default function WrongNoteRetryModal({
 
             <>
 
+              <div className={retryList ? 'problem-columns' : undefined} data-problem-retry={kind}><div>
               <h3>
                 {detail.title || '문제 다시 풀기'}
               </h3>
@@ -1162,6 +1164,18 @@ export default function WrongNoteRetryModal({
 
               )}
 
+              </div><aside>
+              {retryList && <>
+                <h3>재풀이 문항</h3>
+                <div className="problem-numbers">{retryList.map(q =>
+                  <button type="button" className="cm-btn" key={q.wrongNoteId} disabled={submitting}
+                    aria-pressed={q.wrongNoteId === wrongNoteId} onClick={() => onSelect(q.wrongNoteId)}>{q.questionNo}</button>)}</div>
+                <div className="cm-flex-between">{[-1, 1].map(direction => {
+                  const target = retryList[retryList.findIndex(q => q.wrongNoteId === wrongNoteId) + direction];
+                  return <button className="cm-btn cm-sm" key={direction} disabled={!target || submitting}
+                    onClick={() => onSelect(target.wrongNoteId)}>{direction < 0 ? '이전 문항' : '다음 문항'}</button>;
+                })}</div>
+              </>}
               {/* 하단 버튼 */}
 
               <div
@@ -1217,6 +1231,7 @@ export default function WrongNoteRetryModal({
 
               </div>
 
+              </aside></div>
             </>
 
           )}

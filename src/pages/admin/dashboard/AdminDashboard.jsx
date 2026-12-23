@@ -341,7 +341,7 @@ export default function AdminDashboard() {
         </div>
         <div style={S.statCard}>
           <div style={S.statLabel}>AI 총 사용 비용</div>
-          <div style={S.statValue}>₩{aiCost.toLocaleString()}</div>
+          <div style={S.statValue}>{aiCost.toLocaleString()}원</div>
         </div>
       </div>
 

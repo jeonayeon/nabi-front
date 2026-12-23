@@ -1,3 +1,4 @@
+import './SolutionHistory.css';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../components/common/Modal';
@@ -29,10 +30,11 @@ const CHIP_LIST = [
     { value: "NAESIN", chip: "내신" },
     { value: "JEONGSI", chip: "수능" },
     { value: "GENERAL", chip: "일반" },
+    { value: "LEVEL_TEST", chip: "레벨테스트" },
 ];
 const STEPS_LIST = [
   { no: "1", title: "날짜·검색으로 찾기", desc: "날짜를 넘기거나 문제 제목·단원으로 검색해요." },
-  { no: "2", title: "출처·과목으로 거르기", desc: "내신·수능·일반 출처와 과목으로 목록을 좁혀요." },
+  { no: "2", title: "출처·과목으로 거르기", desc: "내신·수능·일반·레벨테스트 출처와 과목으로 목록을 좁혀요." },
   { no: "3", title: "문제 다시 보기", desc: "문제를 누르면 풀이와 해설을 다시 볼 수 있어요." },
 ];
 
@@ -119,6 +121,7 @@ function getLearningTypeLabel(learningType) {
         case "JEONGSI":
             return "수능";
 
+        case "LEVEL_TEST": return "레벨테스트";
         case "GENERAL":
             return "일반";
 
@@ -130,9 +133,7 @@ function getLearningTypeLabel(learningType) {
 // 6. 출처 뱃지 스타일
 // ========================================
 function getLearningTypeBadgeClass(learningType) {
-    return learningType === "NAESIN"
-        ? "cm-badge cm-badge-good"
-        : "cm-badge cm-badge-soft";
+    return `cm-badge history-source history-source-${learningType}`;
 }
 
 /* 팝업: ✕ 처음 오셨나요? · 페이지 안내 풀이 내역, 이렇게 써요 이 화면에서 */
@@ -1264,7 +1265,7 @@ export default function SolutionHistory() {
                   <button
                       type="button"
                       key={it.value}
-                      className={`cm-chip${
+                      className={`cm-chip history-source history-source-${it.value}${
                           learningType === it.value
                               ? ' cm-on'
                               : ''
@@ -1311,8 +1312,18 @@ export default function SolutionHistory() {
             </span>
           </b>
         </div>
-        <div className="cm-card">
-          <table>
+        <div className="cm-card solution-history-table-card">
+        <table className="solution-history-table">
+
+            <colgroup>
+            <col style={{ width: "110px" }} />
+            <col style={{ width: "76px" }} />
+            <col />
+            <col style={{ width: "165px" }} />
+            <col style={{ width: "60px" }} />
+            <col style={{ width: "80px" }} />
+            </colgroup>
+
             <tbody>
               <tr>
                 <th>출처</th>
@@ -1376,7 +1387,7 @@ export default function SolutionHistory() {
                 // 4. 실제 풀이내역 출력
                 records.map((item) => (
                   <tr
-                      key={item.resultId}
+                      key={`${item.origin}-${item.resultId}`}
                       style={{ cursor: "pointer" }}
                       onClick={() => handleOpenDetail(item)}
                       tabIndex={0}
@@ -1393,7 +1404,7 @@ export default function SolutionHistory() {
                       }}
                   >
                         {/* 출처 */}
-                        <td>
+                        <td className="solution-history-source">
                             <span
                                 className={getLearningTypeBadgeClass(
                                     item.learningType
@@ -1409,13 +1420,13 @@ export default function SolutionHistory() {
                             <SubjectBadge subject={item.subjectName || item.subjectCode} />
                         </td>
                         {/* 문제 내용 */}
-                        <td
-                            style={{
-                                whiteSpace: "pre-wrap",
-                                overflowWrap: "anywhere"
-                            }}
-                        >
-                            <MathText text={item.questionText || "-"} />
+                        <td className="solution-history-question">
+                            <div className="solution-history-math">
+                                <MathText
+                                    text={item.questionText || "-"}
+                                    compact={true}
+                                />
+                            </div>
                         </td>
 
                         {/* 과목 및 단원 */}
@@ -1525,7 +1536,19 @@ export default function SolutionHistory() {
       {modal === "SolutionDetailModal" &&
           selectedRecord && (
 
-          <SolutionDetailModal
+          selectedRecord.origin === 'PLAN' || selectedRecord.origin === 'LEVEL_TEST' ? (
+            <Modal><div className="cm-dialog-bg cm-show"><div className="cm-dialog" role="dialog" aria-label="문항 상세">
+              <h3>{selectedRecord.questionNo}번 문제</h3>
+              <p>{selectedRecord.unitName} · {selectedRecord.isCorrect ? '정답' : '오답'}</p>
+              <MathText text={selectedRecord.questionText} />
+              <div className="cm-flex-between">
+                <button className="cm-btn" onClick={handleCloseDetail}>닫기</button>
+                <button className="cm-btn cm-primary" onClick={() => navigate(selectedRecord.origin === 'LEVEL_TEST'
+                  ? `/level-test/results/${selectedRecord.attemptId}`
+                  : `/${selectedRecord.learningType === 'NAESIN' ? 'naesin' : 'jeongsi'}Planer/study/detail/${selectedRecord.studyId}`)}>학습 결과 보기</button>
+              </div>
+            </div></div></Modal>
+          ) : <SolutionDetailModal
               key={selectedRecord.resultId}
               record={selectedRecord}
               onClose={handleCloseDetail}

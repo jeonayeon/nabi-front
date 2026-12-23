@@ -1,7 +1,7 @@
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 
-export default function MathText({ text }) {
+export default function MathText({ text, compact = false }) {
 
   if (text == null) {
     return null;
@@ -14,7 +14,7 @@ export default function MathText({ text }) {
 
   return (
     <span style={{
-      whiteSpace: 'pre-wrap',
+      whiteSpace: compact ? 'normal' : 'pre-wrap',
       overflowWrap: 'anywhere'
     }}>
 
@@ -49,7 +49,7 @@ export default function MathText({ text }) {
             formula,
             {
               throwOnError: false,
-              displayMode: isDisplay,
+              displayMode: isDisplay && !compact,
               trust: false,
               maxExpand: 1000,
               maxSize: 20

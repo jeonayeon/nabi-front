@@ -1,3 +1,4 @@
+import { ProblemSteps } from './ProblemHead';
 import { showCreditShort } from '../../config';
 import { useState, useId, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -13,20 +14,7 @@ import {
   getRecognitionStatus
 } from '../../api/recognitionApi';
 
-/**
- * 사진·PDF 업로드 / 직접 입력 (PRB-02 · SCH-02 · GEN-02)
- * URL: /problems/jeongsi/upload/:studyDayId, /problems/naesin/upload/:studyDayId, /problems/general/upload
- * 정의서: 용택_문제풀이 탭
- * kind('naesin' | 'jeongsi' | 'general')는 App.jsx 라우트에서 넘겨줘요. 머리는 ProblemHead.jsx 공통.
- * 화면만 있는 틀이에요. 아래 *_LIST 상수는 더미 데이터라 API 붙일 때 바꾸면 돼요.
- */
 
-/* ---------- 더미 데이터 ---------- */
-const TAB_LIST = [
-  { on: true, tab: "① 업로드" },
-  { on: false, tab: "② 인식 확인" },
-  { on: false, tab: "③ 결과" },
-];
 
 const CHIP_LIST = [
   { code: "KOREAN", chip: "국어" },
@@ -879,20 +867,7 @@ export default function ProblemUpload({ kind = 'naesin' }) {
       />
 
       {/* 진행 단계 */}
-      <div className="cm-tabbar">
-
-        {TAB_LIST.map((it, i) => (
-
-          <div
-            key={i}
-            className={`cm-tab${it.on ? ' cm-on' : ''}`}
-          >
-            {it.tab}
-          </div>
-
-        ))}
-
-      </div>
+      <ProblemSteps step={0} kind={kind} subject={subjectCode} />
 
       {/* 미완료 인식 작업 이어하기 */}
       {(outstandingLoading || outstandingError || outstandingJob) && (
