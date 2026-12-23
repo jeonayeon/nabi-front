@@ -157,20 +157,12 @@ export default function AdminSettingLimits() {
 
   useEffect(() => { submit() }, [])
 
-  // limit_period 유무로 두 종류를 나눈다 (서버 분기 기준과 동일)
-  const usageLimits  = limitList.filter(it => it.limitPeriod != null)
+  // AI 크레딧 차감 정책만 표시 (사용 한도 섹션 제거됨)
   const creditCosts  = limitList.filter(it => it.limitPeriod == null)
 
   const statusBadge = (on) => on === false
     ? <span className="cm-badge cm-badge-bad">중지</span>
     : <span className="cm-badge cm-badge-good">사용중</span>
-
-  const limitCell = (enabled, limit, unit) => {
-    const text = limitText(enabled, limit, unit)
-    return text === null
-      ? <span className="cm-badge cm-badge-bad">미제공</span>
-      : text
-  }
 
   return (
     <>
@@ -199,46 +191,7 @@ export default function AdminSettingLimits() {
       </div>
 
 
-      {/* 1. 사용 한도 정책 */}
-      <div className="cm-card">
-        <div className="cm-flex-between" style={{ marginBottom: "14px" }}>
-          <div className="cm-section-title" style={{ margin: 0 }}>사용 한도</div>
-          <span className="cm-badge">{usageLimits.length}건</span>
-        </div>
-        <table>
-          <tbody>
-            <tr>
-              <th>기능명</th>
-              <th style={{ width: "110px" }}>기준</th>
-              <th style={{ width: "130px" }}>무료</th>
-              <th style={{ width: "130px" }}>프리미엄</th>
-              <th style={{ width: "90px" }}>상태</th>
-              <th style={{ width: "80px" }}>관리</th>
-            </tr>
-            {usageLimits.length === 0 && (
-              <tr><td className="cm-muted" colSpan="6" style={{ textAlign: "center", padding: "24px 0" }}>등록된 정책이 없습니다.</td></tr>
-            )}
-            {usageLimits.map(it => (
-              <tr key={it.featureCode}>
-                <td>
-                  {it.name}
-                  <span style={{ display: "block", fontSize: "10.5px", color: "#bbb", marginTop: "2px" }}>{it.featureCode}</span>
-                </td>
-                <td>{periodLabel(it.limitPeriod)}</td>
-                <td>{limitCell(it.freeEnabled, it.freeLimit, it.unit)}</td>
-                <td>{limitCell(it.premiumEnabled, it.premiumLimit, it.unit)}</td>
-                <td>{statusBadge(it.isEnabled)}</td>
-                <td>
-                  <button className="cm-btn cm-sm cm-btn-outline" onClick={() => setEditItem(it)}>수정</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-
-      {/* 2. AI 크레딧 차감 정책 */}
+      {/* AI 크레딧 차감 정책 */}
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: "14px" }}>
           <div className="cm-section-title" style={{ margin: 0 }}>AI 크레딧 차감</div>
