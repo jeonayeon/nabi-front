@@ -205,6 +205,9 @@ export default function App() {
         <Route path="/problems/jeongsi/retry/:attemptId" element={<GradingResult kind="jeongsi" />} />
         <Route path="/problems/naesin/retry/:attemptId" element={<GradingResult kind="naesin" />} />
         <Route path="/problems/general/retry/:attemptId" element={<GradingResult kind="general" />} />
+        <Route path="/problems/general/done/:attemptId" element={<GradingResult kind="general" />} />
+        <Route path="/problems/jeongsi/done/:attemptId" element={<GradingResult kind="jeongsi" />} />
+        <Route path="/problems/naesin/done/:attemptId" element={<GradingResult kind="naesin" />} />
         <Route path="/records/history" element={<SolutionHistory />} />
         <Route path="/records/wrong-notes" element={<WrongNote />} />
         <Route element={<MemberRoute />}>

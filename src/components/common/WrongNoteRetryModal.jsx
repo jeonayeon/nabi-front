@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { Fragment, useState, useEffect, useRef } from 'react';
 
 import Modal from './Modal';
 import MathText from './MathText';
@@ -88,7 +88,7 @@ function getErrorMessage(error) {
 // ========================================
 
 export default function WrongNoteRetryModal({
-  kind, retryList, onSelect,
+  kind, retryList, onSelect, page = false, onSubmitted, onFinish, finishing,
 
   wrongNoteId,
 
@@ -128,6 +128,11 @@ export default function WrongNoteRetryModal({
   const [needsRefresh, setNeedsRefresh] = useState(false);
 
   // 중복 제출 요청 방지
+  const Wrapper = page ? Fragment : Modal;
+  const dirty = useRef(false);
+  const leave = action => {
+    if (!submitLockRef.current && !finishing && (!page || !dirty.current || window.confirm('작성 중인 답안을 저장하지 않고 이동할까요?'))) action();
+  };
   const submitLockRef = useRef(false);
 
   // ========================================
@@ -485,6 +490,8 @@ export default function WrongNoteRetryModal({
       }));
 
       // 부모 화면 갱신
+      dirty.current = false;
+      if (onSubmitted) { onSubmitted(); return; }
       onUpdated?.();
 
       // 다음 재풀이를 위한 입력 초기화
@@ -546,28 +553,28 @@ export default function WrongNoteRetryModal({
 
   return (
 
-    <Modal>
+    <Wrapper>
 
-      <div className="cm-dialog-bg cm-show cm-modal-view">
+      <div data-problem-flow={kind} onChangeCapture={() => { dirty.current = true; }} className={page ? "problem-retry-page" : "cm-dialog-bg cm-show cm-modal-view"}>
 
         <div
-          className="cm-dialog cm-modal-view-body"
-          role="dialog"
-          aria-modal="true"
+          className={page ? "cm-card" : "cm-dialog cm-modal-view-body"}
+          role={page ? "region" : "dialog"}
+          aria-modal={page ? undefined : true}
           aria-label="오답 문항 다시 풀기"
           style={{
             width: retryList ? '1040px' : '760px',
             maxWidth: 'calc(100vw - 32px)',
-            maxHeight: '85vh',
+            maxHeight: page ? undefined : '85vh',
             overflowY: 'auto'
           }}
         >
 
           <button
             type="button"
-            className="cm-modal-close"
+            hidden={page} className="cm-modal-close"
             disabled={submitting}
-            onClick={handleClose}
+            onClick={() => leave(page ? onClose : handleClose)}
             aria-label="팝업 닫기"
           >
             ✕
@@ -619,46 +626,13 @@ export default function WrongNoteRetryModal({
             <>
 
               <div className={retryList ? 'problem-columns' : undefined} data-problem-retry={kind}><div>
-              <h3>
-                {detail.title || '문제 다시 풀기'}
-              </h3>
-
-              <p className="cm-sub">
-
-                오답노트 ·
-
-                {' '}
-
-                {SUBJECT_NAMES[detail.subjectCode]
-                  || '과목 미분류'}
-
-                {' · '}
-
-                {SOURCE_NAMES[detail.learningType]
-                  || '기타'}
-
-              </p>
-
-              {/* 재풀이 상태 */}
-
-              <div className="cm-flex-between">
-
-                <span
-                  className={
-                    resolved
-                      ? 'cm-badge cm-badge-good'
-                      : 'cm-badge'
-                  }
-                >
-
-                  {resolved ? '해결' : '미해결'}
-
-                </span>
-
-                <b>
-                  재풀이 {retryCount}회
-                </b>
-
+              <div className={page ? 'problem-retry-heading' : undefined}>
+                <h3>{detail.title || '문제 다시 풀기'}</h3>
+                {!page && <p className="cm-sub">오답노트 · {SUBJECT_NAMES[detail.subjectCode] || '과목 미분류'} · {SOURCE_NAMES[detail.learningType] || '기타'}</p>}
+                <div className="cm-flex-between">
+                  {!page && <span className={resolved ? 'cm-badge cm-badge-good' : 'cm-badge'}>{resolved ? '해결' : '미해결'}</span>}
+                  <b>재풀이 {retryCount}회</b>
+                </div>
               </div>
 
               {/* 공통 지문 */}
@@ -838,6 +812,7 @@ export default function WrongNoteRetryModal({
 
                             onClick={() => {
 
+                              dirty.current = true;
                               setStudentAnswer(
                                 String(choice.no)
                               );
@@ -1167,70 +1142,23 @@ export default function WrongNoteRetryModal({
               </div><aside>
               {retryList && <>
                 <h3>재풀이 문항</h3>
-                <div className="problem-numbers">{retryList.map(q =>
-                  <button type="button" className="cm-btn" key={q.wrongNoteId} disabled={submitting}
-                    aria-pressed={q.wrongNoteId === wrongNoteId} onClick={() => onSelect(q.wrongNoteId)}>{q.questionNo}</button>)}</div>
-                <div className="cm-flex-between">{[-1, 1].map(direction => {
-                  const target = retryList[retryList.findIndex(q => q.wrongNoteId === wrongNoteId) + direction];
-                  return <button className="cm-btn cm-sm" key={direction} disabled={!target || submitting}
-                    onClick={() => onSelect(target.wrongNoteId)}>{direction < 0 ? '이전 문항' : '다음 문항'}</button>;
-                })}</div>
+                <div className="problem-status-grid">{retryList.map(q =>
+                  <button type="button" className="cm-card" key={q.wrongNoteId} disabled={submitting}
+                    aria-pressed={q.wrongNoteId === wrongNoteId} onClick={() => leave(() => onSelect(q.wrongNoteId))}>
+                    <b>{q.questionNo}</b><small>× 미해결</small>
+                  </button>)}</div>
               </>}
-              {/* 하단 버튼 */}
-
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  gap: '8px',
-                  marginTop: '20px'
-                }}
-              >
-
-                <button
-
-                  type="button"
-
-                  className="cm-btn cm-btn-outline"
-
-                  onClick={handleClose}
-
-                  disabled={submitting}
-
-                >
-
-                  닫기
-
-                </button>
-
-                {canRetry && (
-
-                  <button
-
-                    type="button"
-
-                    className="cm-btn cm-primary"
-
-                    onClick={handleSubmit}
-
-                    disabled={!canSubmit}
-
-                    style={{
-                      opacity: canSubmit ? 1 : 0.5
-                    }}
-
-                  >
-
-                    {submitting
-                      ? '채점 중...'
-                      : '제출하고 채점하기'}
-
-                  </button>
-
-                )}
-
+              <div className={page ? 'problem-retry-actions' : undefined}
+                style={page ? undefined : { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 }}>
+                {page && canRetry && <button type="button" className="cm-btn cm-primary" onClick={handleSubmit}
+                  disabled={!canSubmit}>{submitting ? '채점 중...' : '다시 제출하고 채점하기'}</button>}
+                <button type="button" className="cm-btn cm-btn-outline" disabled={submitting}
+                  onClick={() => leave(page ? onClose : handleClose)}>{page ? '결과로 돌아가기' : '닫기'}</button>
+                {page && <button className="cm-btn cm-btn-outline" disabled={finishing || submitting}
+                  onClick={() => leave(onFinish)}>오늘 학습 마치기</button>}
+                {!page && canRetry && <button type="button" className="cm-btn cm-primary" onClick={handleSubmit}
+                  disabled={!canSubmit}>{submitting ? '채점 중...' : '제출하고 채점하기'}</button>}
               </div>
-
               </aside></div>
             </>
 
@@ -1240,7 +1168,7 @@ export default function WrongNoteRetryModal({
 
       </div>
 
-    </Modal>
+    </Wrapper>
 
   );
 

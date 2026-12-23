@@ -61,7 +61,7 @@ export default function AiWaiting({ title, desc, steps = [], estSec = 15, progre
   }
 
   const body = (
-    <div className={`aiw-card${variant === 'card' ? ' cm-card' : ''}`} role="status" aria-live="polite">
+    <div className={`aiw-card${['page', 'card'].includes(variant) ? ' cm-card' : ''}`} role="status" aria-live="polite">
       <div className="aiw-orb"><span>✦</span></div>
       <div className="aiw-title">{title}</div>
       {desc && <div className="aiw-desc">{desc}</div>}
@@ -80,6 +80,7 @@ export default function AiWaiting({ title, desc, steps = [], estSec = 15, progre
     </div>
   );
 
+  if (variant === 'page') return <div className={`${theme} aiw-page`}>{body}</div>;
   if (variant === 'card') return <div className={theme}>{body}</div>;
   return <div className={`${theme} aiw-overlay`}>{body}</div>;
 }

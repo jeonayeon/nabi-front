@@ -567,7 +567,7 @@ export default function StudyConcept() {
     if (!setState || (setState.made && setState.problemsMade)) return null;
     return (
       <div className={isJeongsi ? 'st-jeongsi' : ''}>
-      <AiWaiting variant="card" jeongsi={isJeongsi} delayMs={600} title="개념 카드와 예제 문제를 만들고 있어요" desc="처음 열 때만 AI가 만들고, 다음부터는 바로 열려요"
+      <AiWaiting variant="page" jeongsi={isJeongsi} delayMs={600} title="개념 카드와 예제 문제를 만들고 있어요" desc="처음 열 때만 AI가 만들고, 다음부터는 바로 열려요"
         steps={['시험 범위와 단원 살피기', '개념 카드 만들기', '예제 문제 5개 만들기', '정답을 다시 풀어 확인하기']} estSec={50} />
       </div>
     );

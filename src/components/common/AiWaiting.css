@@ -56,3 +56,6 @@
 @media (prefers-reduced-motion:reduce){
   .aiw-orb::before,.aiw-orb span,.aiw-fill::after,.aiw-dots i,.aiw-steps li.aiw-cur .aiw-mark{animation:none;}
 }
+
+.aiw-page { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 8; }
+.aiw-page .aiw-card { width: min(460px, calc(100vw - 32px)); max-height: 85dvh; overflow: auto; margin: 0; box-sizing: border-box; pointer-events: auto; }

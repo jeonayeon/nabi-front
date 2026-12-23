@@ -190,7 +190,7 @@ export default function WeekCheck({ type }) {
     return (
       <div className={info.theme}>
         {back}
-        <AiWaiting variant="card" jeongsi={type === 'JEONGSI'} delayMs={400} estSec={12}
+        <AiWaiting variant="page" jeongsi={type === 'JEONGSI'} delayMs={400} estSec={12}
           title="지난주 결과를 보고 있어요" desc="지난주 체크와 진도로 이번 주 조정 제안을 만들어요"
           steps={['지난주 체크 모으기', '진도 변화 계산', '조정 제안 만들기']} />
       </div>

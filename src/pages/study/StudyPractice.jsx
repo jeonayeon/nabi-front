@@ -447,7 +447,7 @@ export default function StudyPractice() {
     if (!setState || setState.problemsMade) return null;
     return (
       <div className={isJeongsi ? 'st-jeongsi' : ''}>
-      <AiWaiting variant="card" jeongsi={isJeongsi} delayMs={600} title="예제 문제를 만들고 있어요" desc="조금만 기다려 주세요"
+      <AiWaiting variant="page" jeongsi={isJeongsi} delayMs={600} title="예제 문제를 만들고 있어요" desc="조금만 기다려 주세요"
         steps={['개념 카드의 문제 설계 읽기', '문제 5개 만들기', '정답을 다시 풀어 확인하기']} estSec={35} />
       </div>
     );

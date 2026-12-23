@@ -424,7 +424,7 @@ export default function QuestionDetail({ gradingResult, questionId, onRetry }) {
               {/* 학생 답안 및 정답 공개 상태 */}
               <div className="cm-row" style={{ flexWrap: 'wrap' }}>
                 <div className="cm-col" style={{ minWidth: 0 }}>
-                  <b>내 답</b>
+                  <b>최초 답안</b>
 
                   <div
                     className="cm-card"
@@ -434,6 +434,8 @@ export default function QuestionDetail({ gradingResult, questionId, onRetry }) {
                     }}
                   >
                     {renderStudentAnswer()}
+                    {retryCount > 0 && <div><b>최근 재풀이 답안 · {retryCount}회</b><br />
+                      <MathText text={selectedQuestion.latestRetryAnswer ?? '기록 없음'} /></div>}
                   </div>
                 </div>
 

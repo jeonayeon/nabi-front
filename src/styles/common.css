@@ -1152,3 +1152,8 @@ body{display:flex;flex-direction:column;min-height:100vh;}
   }
 }
 
+/* 하위 서비스 클릭 후 드롭다운 닫기 */
+.hd-member #hd-member-nav
+.cm-navitem.cm-dropdown-closed > .cm-dropdown {
+  display: none !important;
+}

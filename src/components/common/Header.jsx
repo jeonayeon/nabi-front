@@ -59,8 +59,17 @@ export default function Header({ guest = false }) {
 
   const { pathname, search } = useLocation();
 
-  const navCls = (key) => 'cm-navitem' + (NAV_MATCH[key].some((p) => pathname.startsWith(p)) ? ' cm-on' : '');
-  const navigate = useNavigate();
+  const [closedDropdown, setClosedDropdown] = useState(null);
+
+  const navCls = (key) =>
+    'cm-navitem' +
+    (NAV_MATCH[key].some((p) => pathname.startsWith(p))
+      ? ' cm-on'
+      : '') +
+    (closedDropdown === `cm-nav-${key}`
+      ? ' cm-dropdown-closed'
+      : '');
+    const navigate = useNavigate();
 
   // 로그인 여부를 헤더에서 직접 확인해서 해당하는 케이스로 보낸다
   const accessToken = useAtomValue(tokenAtom)
@@ -203,41 +212,42 @@ export default function Header({ guest = false }) {
 
     <>
       {!isLogin && (
-        <header id="cm-app-header">
+      <header id="cm-app-header">
 
-            {/* 1. 로고 */}
-            <div className="cm-hd-logo"
-              style={{ cursor: "pointer" }}
-              onClick={() => navigate('/')}>
-              <img
-                src={`${import.meta.env.BASE_URL}nabi-logo.webp`}
-                alt="나비"
-                className="hd-brand-logo"
-              />
-            </div>
+        {/* 1. 로고 */}
+        <div
+          className="cm-hd-logo"
+          style={{ cursor: "pointer" }}
+          onClick={() => navigate('/')}
+        >
+          <img
+            src={`${import.meta.env.BASE_URL}nabi-logo.webp`}
+            alt="나비"
+            className="hd-brand-logo"
+          />
+        </div>
 
-            {/* 2. 필터 */}
-            <nav className="cm-lpnav">{/* 랜딩에서만 보이는 메뉴(CSS가 숨김) */}
-              <a>주요 기능</a>
-              <a>고민 해결</a>
-              <a>이용 방법</a>
-              <a>후기</a>
-            </nav>
+        {/* 2. 로그인/회원가입 */}
+        <div className="cm-headright">
+          <div className="cm-headright" id="cm-head-right-guest">
+            <button
+              className="cm-btn cm-sm hd-login"
+              onClick={() => navigate('/login')}
+            >
+              로그인
+            </button>
 
-            <div className="cm-headright" >
-              {/* 3. 로그인/회원가입 */}
-              <div className="cm-headright" id="cm-head-right-guest">
-                <button className="cm-btn cm-sm hd-login" onClick={() => navigate('/login')}>로그인</button>
-                <button className="cm-btn cm-sm hd-start" onClick={() => navigate('/join')}>무료로 시작하기</button>
-              </div>
-            </div>
+            <button
+              className="cm-btn cm-sm hd-start"
+              onClick={() => navigate('/join')}
+            >
+              무료로 시작하기
+            </button>
+          </div>
+        </div>
 
-        </header>
-      )}
-
-
-
-
+      </header>
+    )}
 
       {isLogin && (
       <header id="cm-app-header" className={isAdmin ? '' : 'hd-member'}>
@@ -259,21 +269,47 @@ export default function Header({ guest = false }) {
           {!isAdmin && (
           <button className="hd-menu-button" type="button" aria-label="메뉴"
             aria-controls="hd-member-nav" aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(open => !open)}>
+            onClick={() => {
+              setClosedDropdown(null);
+              setMenuOpen(open => !open);
+            }}
+          >
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
               <path d="M3 6h18M3 12h18M3 18h18" />
             </svg>
           </button>
           )}
           {!isAdmin && (
-          <nav className="cm-mainnav" id="hd-member-nav" onClick={event => {
-            if (event.target.closest('.cm-dropdown a, a[href]')) setMenuOpen(false);
-          }}>
+          <nav
+            className="cm-mainnav"
+            id="hd-member-nav"
+            onClick={(event) => {
+              const link = event.target.closest('a[href]');
+
+              if (!link) return;
+
+              setMenuOpen(false);
+
+              // 하위 메뉴를 클릭한 경우
+              if (link.closest('.cm-dropdown')) {
+                const navItem = link.closest('.cm-navitem');
+
+                setClosedDropdown(navItem?.id ?? null);
+
+                // 클릭한 링크의 포커스 해제
+                link.blur();
+              }
+            }}
+          >
             <div className={navCls('today')} id="cm-nav-today">
               <Link to="/today">오늘의 학습</Link>
             </div>
 
-            <div className={navCls('solve')} id="cm-nav-solve">
+            <div 
+              className={navCls('solve')} 
+              id="cm-nav-solve"
+              onMouseEnter={() => setClosedDropdown(null)}
+            >
               <a className="cm-nav-top">
                 문제풀이{' '}
                 <span className="cm-caret">▾</span>
@@ -297,7 +333,11 @@ export default function Header({ guest = false }) {
               <Link to="/jeongsiPlaner/week">정시플랜</Link>
             </div>
 
-            <div className={navCls('record')} id="cm-nav-record">
+            <div 
+              className={navCls('record')} 
+              id="cm-nav-record"
+              onMouseEnter={() => setClosedDropdown(null)}
+            >
               <a className="cm-nav-top">
                 학습 기록{' '}
                 <span className="cm-caret">▾</span>
@@ -315,7 +355,11 @@ export default function Header({ guest = false }) {
               </div>
             </div>
 
-            <div className={navCls('jokbo')} id="cm-nav-jokbo">
+            <div 
+              className={navCls('jokbo')} 
+              id="cm-nav-jokbo"
+              onMouseEnter={() => setClosedDropdown(null)}
+            >
               <a className="cm-nav-top">
                 족보{' '}
                 <span className="cm-caret">▾</span>
@@ -333,7 +377,11 @@ export default function Header({ guest = false }) {
               </div>
             </div>
 
-            <div className={navCls('consult')} id="cm-nav-consult">
+            <div 
+              className={navCls('consult')} 
+              id="cm-nav-consult"
+              onMouseEnter={() => setClosedDropdown(null)}
+            >
               <a className="cm-nav-top">
                 입시 컨설팅{' '}
                 <span className="cm-caret">▾</span>

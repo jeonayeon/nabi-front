@@ -1,3 +1,4 @@
+import { updateTodayTaskChecked } from '../../api/todayApi';
 import QuestionDetail from './QuestionDetail';
 import { ProblemSteps } from './ProblemHead';
 
@@ -70,15 +71,18 @@ function getQuestionStatus(question) {
       return {
         borderColor: 'var(--line)',
         color: 'var(--good)',
-        text: '✓ 정답',
+        text: '○ 최초 정답',
       };
     }
 
+    if (question.isCorrect === false && question.resolved) {
+      return { borderColor: '#DEC3A2', color: '#946D36', text: '△ 재풀이 정답' };
+    }
     if (question.isCorrect === false) {
       return {
         borderColor: 'var(--bad)',
         color: 'var(--bad)',
-        text: '✗ 오답',
+        text: '× 미해결',
       };
     }
   }
@@ -183,6 +187,8 @@ export default function GradingResult({ kind = 'naesin' }) {
   // 실제 URL에 전달되는 값은 submissionId
   const submissionId = params.submissionId ?? params.attemptId;
 
+  const retryPage = location.pathname.includes('/retry/');
+  const donePage = location.pathname.includes('/done/');
   // 인식 확인 페이지에서 전달받은 최초 채점 시작 시간
   const gradingStartedAt = location.state?.gradingStartedAt;
 
@@ -272,7 +278,7 @@ export default function GradingResult({ kind = 'naesin' }) {
       cancelled = true;
       controller.abort();
     };
-  }, [submissionId, reloadCount]);
+  }, [submissionId, reloadCount, retryPage]);
 
   // ========================================
   // 5-3. 채점 결과 화면 데이터
@@ -365,36 +371,58 @@ export default function GradingResult({ kind = 'naesin' }) {
     question => question.resolved === true
   ).length;
 
-  // 재풀이 팝업 열기
-  const [retryList, setRetryList] = useState([]);
   const openRetry = id => {
-    setRetryList(retryableQuestions);
     setSelectedWrongNoteId(id);
-    setModal('RetryModal');
+    navigate(problemUrl(kind, `/retry/${submissionId}`), { state: { wrongNoteId: id } });
   };
-  const retryEntry = useRef(null);
-  useEffect(() => {
-    if (!location.pathname.includes('/retry/') || !gradingResult) return;
-    if (retryEntry.current === location.key) return;
-    retryEntry.current = location.key;
-    if (retryableQuestions.length) openRetry(retryableQuestions[0].wrongNoteId);
-
-  }, [location.pathname, gradingResult]);
-
-  const handleRetryWrongQuestions = () => {
-
-    if (!canRetry) return;
-
-    openRetry(retryableQuestions[0].wrongNoteId);
+  const backToResult = () => navigate(problemUrl(kind, `/results/${submissionId}`), { replace: true });
+  const target = retryableQuestions.find(q => q.wrongNoteId === (selectedWrongNoteId ?? location.state?.wrongNoteId))
+    ?? retryableQuestions[0];
+  const finishLock = useRef(false);
+  const [finishing, setFinishing] = useState(false);
+  const [finishError, setFinishError] = useState('');
+  const finish = async () => {
+    if (finishLock.current) return;
+    finishLock.current = true;
+    setFinishing(true);
+    setFinishError('');
+    try {
+      const plan = gradingResult.learningType?.toLowerCase();
+      if (gradingResult.studyId && ['naesin', 'jeongsi'].includes(plan)) {
+        await updateTodayTaskChecked(plan, gradingResult.studyId, true);
+      }
+      navigate(problemUrl(kind, `/done/${submissionId}`));
+    } catch {
+      setFinishError('학습 완료를 저장하지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      finishLock.current = false;
+      setFinishing(false);
+    }
   };
-
-  // 재풀이 팝업 닫기
-  const handleCloseRetryModal = () => {
-
-    setModal(null);
-    setSelectedWrongNoteId(null);
-
-  };
+  if (gradingResult && !loading && donePage) return (
+    <section className="cm-card problem-done" data-problem-flow={kind}>
+      <strong aria-hidden="true">✓</strong><h2>오늘 학습을 마쳤어요</h2>
+      <dl className="problem-done-stats">
+        {[
+          ['전체 문항', questionCount], ['최초 정답', correctCount, 'correct'], ['최초 오답', incorrectCount, 'wrong'],
+          ['재풀이 해결', resolvedCount, 'correct'], ['미해결', incorrectCount - resolvedCount, 'wrong'], ['채점 불가', ungradableCount, 'ungradable'],
+        ].map(([label, value, tone]) => <div key={label}><dt>{label}</dt><dd data-tone={tone}>{value}<small>문항</small></dd></div>)}
+      </dl>
+      <p><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4M7 2v4m8-4v4M7 10h6m-6 4h3m3 4 6-6 3 3-6 6-4 1z" />
+      </svg>오답노트에 연결된 문항은 총 {wrongQuestions.filter(q => q.wrongNoteId != null).length}개예요.</p>
+      <div className="problem-done-links"><button className="cm-btn cm-btn-outline" onClick={() => navigate('/records/history')}>풀이 내역 보기</button>
+      <button className="cm-btn cm-primary" onClick={() => navigate('/today')}>오늘의 학습으로 돌아가기</button></div>
+    </section>
+  );
+  if (gradingResult && !loading && retryPage) return (<>
+    {finishError && <p role="alert">{finishError}</p>}
+    {target ? <WrongNoteRetryModal key={target.wrongNoteId} page kind={kind}
+      retryList={retryableQuestions} onSelect={setSelectedWrongNoteId} wrongNoteId={target.wrongNoteId}
+      onClose={backToResult} onSubmitted={backToResult} onFinish={finish} finishing={finishing}
+      onUpdated={handleReload} /> : <section className="cm-card">재풀이 가능한 문항이 없어요.
+      <button className="cm-btn" onClick={backToResult}>결과 보기</button></section>}
+  </>);
 
   // 오답노트 페이지 이동
   const handleGoWrongNote = () => {
@@ -548,22 +576,13 @@ export default function GradingResult({ kind = 'naesin' }) {
                 fontSize: '13px',
               }}
             >
-              전체 {questionCount}문제 · 정답 {correctCount}문제
-              {' · 오답 '}{incorrectCount}문제
+              최초 정답률 {accuracy} · 현재 해결 {correctCount + resolvedCount}/{questionCount} · 최초 정답 {correctCount}문제
+              {' · 최초 오답 '}{incorrectCount}문제
               {ungradableCount > 0
                 && ` · 채점 불가 ${ungradableCount}문제`}
             </div>
 
-            <div className="problem-numbers"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
-                gap: '8px',
-                marginBottom: '0',
-                overflowX: 'auto',
-                paddingBottom: '0',
-              }}
-            >
+            <div className="problem-status-grid">
               {questions.map((question) => {
                 const display = getQuestionStatus(question);
 
@@ -580,43 +599,10 @@ export default function GradingResult({ kind = 'naesin' }) {
                         ? `${question.questionNo}번 문제 상세 보기`
                         : '문항 상세 기능 준비 중'
                     }
-                    style={{
-                      textAlign: 'center',
-                      padding: '12px 4px',
-                      minWidth: '0',
-                      margin: 0,
-                      opacity: 1,
-                      cursor: detailEnabled ? 'pointer' : 'default',
-                      borderColor: display.borderColor,
-                      background: 'var(--card, #FFFFFF)',
-                    }}
+                    style={{ '--status-border': display.borderColor, '--status-color': display.color }}
                   >
                     <b>{question.questionNo}</b>
-
-                    <div
-                      style={{
-                        color: display.color,
-                        fontSize: '12px',
-                        marginTop: '4px',
-                      }}
-                    >
-                      {display.text}
-                    </div>
-                    {/* 재풀이 해결 상태 */}
-                    {question.isCorrect === false
-                      && question.resolved === true && (
-
-                        <div
-                          style={{
-                            color: 'var(--good)',
-                            fontSize: '11px',
-                            marginTop: '4px'
-                          }}
-                        >
-                          해결 완료
-                        </div>
-
-                      )}
+                    <small>{display.text}</small>
                   </button>
                 );
               })}
@@ -626,65 +612,16 @@ export default function GradingResult({ kind = 'naesin' }) {
           </div>
 
           {/* 하단 버튼 */}
-          <div className="problem-result-actions">  
-            <button
-              className="cm-btn cm-btn-outline"
-              onClick={handleBack}
-            >
-              인식 결과 보기
-            </button>
-
-            {/* 전체 문항 정답 시 오늘의 학습 이동 */}
-            {questionCount > 0
-              && correctCount === questionCount
-              && incorrectCount === 0
-              && ungradableCount === 0 && (
-                <button
-                  type="button"
-                  className="cm-btn cm-primary"
-                  onClick={() => navigate('/today')}
-                >
-                  오늘의 학습으로 →
-                </button>
-            )}
-
-            {incorrectCount > 0 && (
-              <>
-                <button
-                  type="button"
-                  className="cm-btn cm-btn-outline"
-                  disabled={!wrongNoteEnabled}
-                  onClick={handleGoWrongNote}
-                  title={
-                    wrongNoteEnabled
-                      ? '자동 저장된 오답노트 확인'
-                      : '연결된 오답노트가 없어요.'
-                  }
-                >
-                  오답노트 바로가기
-                </button>
-
-                <button
-                  type="button"
-                  className="cm-btn cm-primary"
-                  onClick={handleRetryWrongQuestions}
-                  disabled={!canRetry}
-                  title={
-                    canRetry
-                      ? '틀린 문제 다시 풀기'
-                      : '재풀이 가능한 문항이 없어요.'
-                  }
-                >
-
-                  {canRetry
-                    ? '틀린 문제 다시 풀기 →'
-                    : '재풀이 가능 문항 없음'}
-
-                </button>
-
-              </>
-            )}
+          <div className="problem-result-actions">
+            <button className="cm-btn cm-btn-outline" onClick={handleBack}>인식 결과 보기</button>
+            {canRetry && <button className="cm-btn cm-primary" onClick={() => openRetry(retryableQuestions[0].wrongNoteId)}>
+              틀린 문제 다시 풀기 ({retryableQuestions.length})
+            </button>}
+            {incorrectCount > 0 && <button className="cm-btn cm-btn-outline" disabled={!wrongNoteEnabled}
+              onClick={handleGoWrongNote}>오답노트 바로가기</button>}
+            <button className="cm-btn cm-btn-outline" disabled={finishing} onClick={finish}>오늘 학습 마치기</button>
           </div>
+          {finishError && <p role="alert">{finishError}</p>}
 
           {incorrectCount > 0 && (
             <p
@@ -709,24 +646,6 @@ export default function GradingResult({ kind = 'naesin' }) {
         <GuideModal onClose={() => setModal(null)} />
       )}
 
-      {/* 오답노트 재풀이 팝업 */}
-      {modal === 'RetryModal'
-        && selectedWrongNoteId && (
-
-          <WrongNoteRetryModal
-
-            key={`retry-${selectedWrongNoteId}`}
-
-            kind={kind} retryList={retryList} onSelect={setSelectedWrongNoteId}
-            wrongNoteId={selectedWrongNoteId}
-
-            onClose={handleCloseRetryModal}
-
-            onUpdated={handleReload}
-
-          />
-
-        )}
     </>
   );
 }

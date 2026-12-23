@@ -19,31 +19,64 @@
 .problem-step-card .problem-steps{margin:8px 0 0;padding:0;border:0}
 .problem-columns>aside .cm-row>.cm-col{min-width:0!important}
 
-/* 채점 결과 하단 버튼 */
-/* 채점 결과 하단 버튼 영역 */
-.problem-columns .problem-result-actions {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  justify-content: flex-end;
-  align-items: center;
+/* 결과와 재풀이 목록은 열마다 상태 문구 한 줄을 확보한다. */
+.problem-status-grid {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(68px, calc((100% - 32px) / 5))), 1fr));
   gap: 8px;
-  width: 100%;
+}
+.problem-status-grid > button.cm-card {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  height: 62px;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid var(--status-border, var(--line));
+  border-radius: 12px;
+  background: var(--card);
+  white-space: nowrap;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.problem-status-grid small { font-size: 11px; color: var(--status-color, var(--bad)); }
+.problem-status-grid > button[aria-pressed=true] {
+  outline: 2px solid var(--flow-accent);
+  outline-offset: -2px;
+  background: var(--flow-soft);
+  color: var(--flow-accent);
+}
+.problem-result-actions, .problem-retry-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   margin-top: 16px;
 }
-
-/* 채점 결과 하단 개별 버튼 */
-.problem-columns .problem-result-actions .cm-btn {
-  flex: 0 1 auto;
-  width: auto;
+.problem-retry-actions .cm-primary { grid-column: 1 / -1; }
+#cm-view .problem-result-actions .cm-btn, #cm-view .problem-retry-actions .cm-btn {
+  width: 100%;
   min-width: 0;
-  height: 40px;
-  padding: 0 10px;
   margin: 0;
-  font-size: 12px;
+  height: 40px;
+  padding: 0 6px;
+  font-size: 13px;
   white-space: nowrap;
-  box-sizing: border-box;
 }
+.problem-columns > aside { container-type: inline-size; }
+@container (max-width: 288px) {
+  .problem-result-actions, .problem-retry-actions { grid-template-columns: 1fr; }
+}
+.problem-retry-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+}
+.problem-retry-heading b { color: var(--muted); font-size: 13px; }
 /* 인식 결과 확인 - 우측 진행 단계 카드 */
 .recognition-sidebar {
   min-width: 0;
@@ -93,3 +126,44 @@
   margin-top: 0;
   box-sizing: border-box;
 }
+.problem-retry-page > .cm-card { margin: 24px auto; box-sizing: border-box; }
+#cm-view.cm-page:has(.problem-done) {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 20px;
+}
+.cm-card.problem-done {
+  --flow-accent: #e5806c;
+  --flow-soft: #fceeea;
+  box-sizing: border-box;
+  width: min(100%, 680px);
+  padding: clamp(24px, 4vw, 38px);
+  text-align: center;
+  display: grid;
+  gap: 16px;
+}
+.problem-done > strong {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--flow-accent);
+  color: white;
+  font-size: 28px;
+}
+.problem-done-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+.problem-done-stats div { padding: 12px 2px; border-radius: 12px; background: #f6f4f1; }
+.problem-done-stats dt { font-size: 13px; color: #606060; }
+.problem-done-stats dd { color: #333; font-size: 23px; font-weight: 700; margin: 4px 0 0; }
+.problem-done-stats dd[data-tone="correct"] { color: #408968; }
+.problem-done-stats dd[data-tone="wrong"] { color: #cf604a; }
+.problem-done-stats dd[data-tone="ungradable"] { color: #b78c35; }
+.problem-done-stats small { font-size: 13px; color: #606060; }
+.problem-done > p { display: flex; align-items: center; gap: 8px; text-align: left; color: #af513e; margin: 0; padding: 12px; background: var(--flow-soft); border-radius: 12px; }
+.problem-done-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.problem-done-links button { min-height: 40px; }

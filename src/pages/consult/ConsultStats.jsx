@@ -424,61 +424,64 @@ export default function ConsultStats() {
 
               {/* [통계 상세] 수정: 왼쪽 표(누를 수 있음) + 오른쪽 고른 학과 비교 · 예전 오른쪽 "목표 학교 · 내 위치" 막대는 삭제
                     (목표 학교는 표 맨 위에 "내 목표"로 합침) */}
-              <div className={`cm-cols cs-stat-body${statsLoading && stats ? ' cs-refetch' : ''}`} style={{ gridTemplateColumns: "minmax(0px, 1fr) minmax(0px, 1.5fr)", alignItems: "stretch" }}>
-                <section className="cm-card cm-strong cm-flat" style={{ display: "flex", flexDirection: "column" }}>
+              <div
+                className={`cm-cols cs-stat-body cs-stats-grid${statsLoading && stats ? ' cs-refetch' : ''}`}
+              >
+                <section className="cm-card cm-strong cm-flat cs-school-card">
                   <h2 className="cm-sec-title" style={{ padding: "18px 20px 0px" }}>비슷한 성적대 졸업생이 많이 합격한 곳</h2>
                   <p className="cm-tiny cm-muted" style={{ padding: "6px 20px 14px" }}>줄을 누르면 오른쪽에 그 학과 그래프가 떠요 · <span className="cs-star">★</span> 내 목표</p>
-
-                  {!tableRows.length ? (
-                    // 바깥 div가 남는 공간을 다 차지 → 안쪽 점선 상자도 그 높이를 다 채움
-                    <div style={{ flex: 1, display: "flex", padding: "16px 20px 0" }}>
-                      <div className="cm-empty-box"
-                        style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        {statsLoading && !stats ? '불러오는 중이에요' : '아직 보여 드릴 학교가 없어요'}
+                  <div className="cs-school-list">
+                    {!tableRows.length ? (
+                      // 바깥 div가 남는 공간을 다 차지 → 안쪽 점선 상자도 그 높이를 다 채움
+                      <div style={{ flex: 1, display: "flex", padding: "16px 20px 0" }}>
+                        <div className="cm-empty-box"
+                          style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                          {statsLoading && !stats ? '불러오는 중이에요' : '아직 보여 드릴 학교가 없어요'}
+                        </div>
                       </div>
-                    </div>
-                  ) : (
-                    <table>
-                      <thead>
-                        <tr>
-                          {/* [통계 상세] 수정: 5칸 → 3칸 (전형은 이름 아래, 지원은 합격 칸에 합침) */}
-                          <th>대학 · 학과</th>
-                          <th className="cm-num">합격 / 지원</th>
-                          <th>합격자 {period === 'JEONGSI' ? '수능' : '내신'}</th>
-                        </tr>
-                      </thead>
-
-                      <tbody>
-                        {tableRows.map((r) => (
-                          // 합격자가 있는 줄만 누를 수 있음 - 고른 줄은 색으로 표시
-                          <tr key={r.key}
-                            className={`${r.passTotal > 0 ? 'cs-row-pick' : ''}${r.key === selKey ? ' cs-row-on' : ''}`}
-                            aria-selected={r.key === selKey}
-                            onClick={() => { if(r.passTotal > 0) setSelKey(r.key); }}>
-                            <td>
-                              {/* [통계 상세] 수정: 내 목표는 배지 대신 별표만 */}
-                              {r.isTarget && <span className="cs-star" title="내 목표">★ </span>}
-                              <b>{r.univName} {r.majorName}</b>
-                              {r.admType && <div className="cm-tiny cm-muted">{r.admType}</div>}
-                            </td>
-                            <td className="cm-num">
-                              <b>{r.pass}</b><span className="cm-muted">/{r.apply}명</span>
-                              {r.apply > 0 && <div className="cm-tiny cm-muted">{r.rate}%</div>}
-                            </td>
-                            {/* 합격자 중간 50% 범위 - 합격자 없으면 - */}
-                            <td className="cm-small">
-                              {r.passTotal > 0 ? `${r.p25.toFixed(2)} ~ ${r.p75.toFixed(2)}` : '-'}</td>
+                    ) : (
+                      <table>
+                        <thead>
+                          <tr>
+                            {/* [통계 상세] 수정: 5칸 → 3칸 (전형은 이름 아래, 지원은 합격 칸에 합침) */}
+                            <th>대학 · 학과</th>
+                            <th className="cm-num">합격 / 지원</th>
+                            <th>합격자 {period === 'JEONGSI' ? '수능' : '내신'}</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
+                        </thead>
+
+                        <tbody>
+                          {tableRows.map((r) => (
+                            // 합격자가 있는 줄만 누를 수 있음 - 고른 줄은 색으로 표시
+                            <tr key={r.key}
+                              className={`${r.passTotal > 0 ? 'cs-row-pick' : ''}${r.key === selKey ? ' cs-row-on' : ''}`}
+                              aria-selected={r.key === selKey}
+                              onClick={() => { if(r.passTotal > 0) setSelKey(r.key); }}>
+                              <td>
+                                {/* [통계 상세] 수정: 내 목표는 배지 대신 별표만 */}
+                                {r.isTarget && <span className="cs-star" title="내 목표">★ </span>}
+                                <b>{r.univName} {r.majorName}</b>
+                                {r.admType && <div className="cm-tiny cm-muted">{r.admType}</div>}
+                              </td>
+                              <td className="cm-num">
+                                <b>{r.pass}</b><span className="cm-muted">/{r.apply}명</span>
+                                {r.apply > 0 && <div className="cm-tiny cm-muted">{r.rate}%</div>}
+                              </td>
+                              {/* 합격자 중간 50% 범위 - 합격자 없으면 - */}
+                              <td className="cm-small">
+                                {r.passTotal > 0 ? `${r.p25.toFixed(2)} ~ ${r.p75.toFixed(2)}` : '-'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
                   <p className="cm-tiny cm-muted" style={{ padding: "10px 20px 16px", marginTop: "auto" }}>
-                    합격자 {period === 'JEONGSI' ? '수능' : '내신'}은 중간 50% 범위 · 내 목표 다음 합격자 수가 많은 순</p>
+                  합격자 {period === 'JEONGSI' ? '수능' : '내신'}은 중간 50% 범위 · 내 목표 다음 합격자 수가 많은 순</p>
                 </section>
 
 
-                <section className="cm-card cm-strong cm-stack cm-s12">
+                <section className="cm-card cm-strong cm-stack cm-s12 cs-compare-card">
                   <h2 className="cm-sec-title" style={{ margin: "0px" }}>합격자와 나 비교</h2>
                   {!selKey ? (
                     <p className="cm-small cm-muted">왼쪽 표에서 학교를 누르면 여기에 합격자와 비교한 그래프가 떠요</p>

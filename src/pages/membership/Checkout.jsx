@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams, useNavigate } from "react-router-dom";
 import {
   getCurrentMembership, getMembershipPlans, getPaymentCards, getPaymentHistory, purchase, reconcile,
 } from "../../api/membershipApi";
@@ -17,6 +17,7 @@ function nextDate(months) {
 }
 
 export default function Checkout() {
+  const navigate = useNavigate();
   const [params] = useSearchParams();
   const id = Number(params.get("membershipId"));
   const { state } = useLocation();
@@ -68,7 +69,15 @@ export default function Checkout() {
       });
       if (order?.payType !== "TOSS_TEST" || !order.historyId) throw new Error();
       setResult(order);
-      if (order.status === "SUCCESS") window.dispatchEvent(new Event("membership-updated"));
+
+      // 결제 성공 시 멤버십 정보 갱신 및 이동
+      if (order.status === "SUCCESS") {
+        window.dispatchEvent(new Event("membership-updated"));
+
+        navigate("/mypage/membership", {
+          replace: true
+        });
+      }
     } catch (error) {
       const code = error.response?.status;
       if (code === 409) {
@@ -109,7 +118,9 @@ export default function Checkout() {
               <p>프리미엄 {result.durationMonths}개월 · 승인 금액 {won(result.amount)}</p>
               <p>이용 기간 {result.periodStart.slice(0, 10)} ~ {result.periodEnd.slice(0, 10)}</p>
               <p>다음 결제 예정일 {result.periodEnd.slice(0, 10)}</p>
-              <Link className="cm-btn cm-primary" to="/today">오늘의 학습 시작</Link>
+              <Link className="cm-btn cm-primary" to="/mypage/membership">
+                내 이용권 확인하기
+              </Link>
             </>}
             {pending && result.historyId && <button className="cm-btn" disabled={busy}
               onClick={() => submit(result)}>기존 주문 승인 확인</button>}

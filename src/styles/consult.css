@@ -291,3 +291,96 @@
 .rv-nav:disabled{opacity:.3;cursor:default}
 .rv-nav-prev{left:0}
 .rv-nav-next{right:0}
+
+/* ========================================
+   합격자 통계 카드 높이 및 스크롤
+======================================== */
+
+/* 좌우 카드 배치 */
+.cs-stats-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: stretch;
+  gap: 20px;
+
+  --stats-card-height: 480px;
+}
+
+/* 좌우 카드 공통 높이 */
+.cs-stats-grid > .cs-school-card,
+.cs-stats-grid > .cs-compare-card {
+  height: var(--stats-card-height);
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* 제목 및 안내 문구 높이 유지 */
+.cs-school-card > h2,
+.cs-school-card > p,
+.cs-compare-card > h2 {
+  flex-shrink: 0;
+}
+
+/* 왼쪽 학교 목록 스크롤 */
+.cs-school-list {
+  flex: 1;
+  min-height: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  overflow-y: auto;
+  overflow-x: auto;
+
+  scrollbar-width: thin;
+  scrollbar-color: #d5cfc5 transparent;
+}
+
+/* 학교 목록 테이블 */
+.cs-school-list > table {
+  width: 100%;
+  flex-shrink: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* 스크롤 시 테이블 헤더 고정 */
+.cs-school-list thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+
+  background: var(--cm-white, #fff);
+  border-bottom: 1px solid var(--cm-line, #e5e2dc);
+}
+
+/* 오른쪽 비교 상세 내용 */
+.cs-compare-card > .cs-stat-body {
+  flex: 1;
+  min-height: 0;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  scrollbar-width: thin;
+  scrollbar-color: #d5cfc5 transparent;
+}
+
+/* 그래프 및 상세 내용 압축 방지 */
+.cs-compare-card > .cs-stat-body > * {
+  flex-shrink: 0;
+}
+
+/* 모바일에서는 세로 배치 */
+@media (max-width: 900px) {
+  .cs-stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
