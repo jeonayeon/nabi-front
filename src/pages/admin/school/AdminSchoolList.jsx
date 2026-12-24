@@ -40,6 +40,12 @@ export default function AdminSchoolList() {
     }).then(data=> {
       setSchoolList(data.schoolList)
       applyPageInfo(data.pageInfo)
+
+      // 버튼을 누른 기록이 없는 브라우저에서도 "마지막 갱신"이 보이도록, 학교 데이터의 최종 갱신일 중 가장 최근 값을 사용
+      setLastSync(prev => data.schoolList.reduce(
+        (latest, school) => school.updatedAt && (!latest || new Date(school.updatedAt) > new Date(latest)) ? school.updatedAt : latest,
+        prev
+      ))
     }).catch(err=> {
       console.log(err)
     })
@@ -185,7 +191,7 @@ const handleSync = () => {
                   <span className="cm-small-link" onClick={() => navigate(`/admin/school/detail?schoolId=${school.schoolId}`)}><b>{school.name}</b></span>
                 </td>
                 <td>{school.address}</td>
-                <td>{{ HIGH: '고등학교', MIDDLE: '중학교' }[school.schoolLevel] || school.schoolLevel}·{school.schoolType}</td>
+                <td>{{ HIGH: '고등학교', MIDDLE: '중학교' }[school.schoolLevel] || school.schoolLevel}{school.schoolType?.trim() ? `·${school.schoolType}` : ''}</td>
                 <td>
                   {school.status === 'ACTIVE' ? (
                     <span className="cm-badge cm-badge-good">운영중</span>

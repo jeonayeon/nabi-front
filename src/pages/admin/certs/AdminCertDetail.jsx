@@ -126,7 +126,7 @@ export default function AdminCertDetail() {
       </div>
 
 
-      <div className="cm-card">
+      <div className="cm-card" style={{ padding: "22px 42px" }}>
         <div className="cm-flex-between" style={{ marginBottom: "16px" }}>
           <div className="cm-section-title" style={{ margin: "0" }}>
             합격 인증 상세 · <span style={{ color: "#2b2727" }}>C-{cert.proofId}</span>
@@ -137,7 +137,7 @@ export default function AdminCertDetail() {
 
         {/* 처리 현황 — 3열: 검증상태 / 쿠폰지급 / 제출일 */}
         <div className="cm-grid3" style={{ marginBottom: "20px" }}>
-          <div className="cm-stat-box">
+          <div className="cm-stat-box" style={{ padding: "12px 20px" }}>
             <div className="cm-muted">검증 상태</div>
             <div className="cm-number" style={{ fontSize: "16px" }}>
               {cert.verificationStatus === 'PENDING' && (
@@ -151,18 +151,18 @@ export default function AdminCertDetail() {
               )}
             </div>
           </div>
-          <div className="cm-stat-box">
-            <div className="cm-muted">쿠폰 지급</div>
+          <div className="cm-stat-box" style={{ padding: "12px 20px" }}>
+            <div className="cm-muted">쿠폰 지급 상태</div>
             <div className="cm-number" style={{ fontSize: "16px" }}>
               {cert.couponStatus === 'WAIT' && (
-                <span className="cm-badge">미지급</span>
+                <span className="cm-badge" style={{ background: '#F1EEE8', color: '#6B675F', border: 'none' }}>미지급</span>
               )}
               {cert.couponStatus === 'DONE' && (
                 <span className="cm-badge cm-badge-good">지급완료</span>
               )}
             </div>
           </div>
-          <div className="cm-stat-box">
+          <div className="cm-stat-box" style={{ padding: "12px 20px" }}>
             <div className="cm-muted">제출일</div>
             <div className="cm-number" style={{ fontSize: "15px", fontWeight: 600 }}>
               {fmtDate(cert.createdAt) || '-'}
@@ -292,8 +292,8 @@ export default function AdminCertDetail() {
 
         {/* 처리 이력 (PENDING 아닐 때) */}
         {cert.verificationStatus !== 'PENDING' && (
-          <>
-            <div className="cm-section-title" style={{ marginTop: "24px" }}>처리 이력</div>
+          <div>
+            <div className="cm-section-title" style={{ marginTop: "6px" }}>처리 이력</div>
             <table style={{ width: "100%" }}>
               <tbody>
                 <tr>
@@ -306,7 +306,7 @@ export default function AdminCertDetail() {
                 </tr>
               </tbody>
             </table>
-          </>
+          </div>
         )}
 
 

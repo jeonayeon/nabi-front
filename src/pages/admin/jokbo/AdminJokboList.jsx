@@ -125,10 +125,10 @@ export default function AdminJokboList() {
                 <td style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   <span
                     className="cm-small-link"
-                    title={jokbo.fileName}
+                    title={JSON.parse(jokbo.fileName || '[]').join(', ')}
                     onClick={() => navigate(`/admin/jokbo/detail?jokboId=${jokbo.jokboId}`)}
                   >
-                    {jokbo.fileName}
+                    {JSON.parse(jokbo.fileName || '[]').join(', ')}
                   </span>
                 </td>
                 <td style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

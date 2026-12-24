@@ -13,11 +13,19 @@ import SubjectBadge from '../../../components/common/SubjectBadge';
  */
 
 
-const statusLabel = (v) => ({ PENDING: '검수 대기', APPROVED: '승인', REJECT: '반려' }[v] || v);
-const statusClass = (v) => ({ PENDING: 'cm-badge-wait', APPROVED: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
+const statusLabel = (v) => ({ PENDING: '검수 대기', APPROVED: '승인', APPROVE: '승인', REJECT: '반려' }[v] || v);
+const statusClass = (v) => ({ PENDING: 'cm-badge-wait', APPROVED: 'cm-badge-good', APPROVE: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
 
 // 과목 enum → 한글 매핑 (백엔드가 이미 한글이면 그대로 통과)
 const subjectLabel = (v) => ({ KOREAN: '국어', MATH: '수학', ENGLISH: '영어' }[v] || v);
+
+// 학년 표시: 레벨테스트 문제는 7~9(중1~중3), 10~12(고1~고3)로 저장돼 있음
+const gradeLabel = (g) => {
+  if (g == null) return '';
+  if (g >= 10) return `고${g - 9}`;
+  if (g >= 7) return `중${g - 6}`;
+  return `${g}학년`;
+};
 
 
 export default function AdminProblemList() {
@@ -180,7 +188,7 @@ export default function AdminProblemList() {
                     {question.title}
                   </div>
                 </td>
-                <td>{question.schoolName}·{question.gradeLevel}학년</td>
+                <td>{[question.schoolName, gradeLabel(question.gradeLevel)].filter(Boolean).join('·') || '-'}</td>
                 <td>
                   <SubjectBadge subject={question.subjectName} />
                   {' · '}
@@ -188,9 +196,13 @@ export default function AdminProblemList() {
                 </td>
                 <td>{fmtDate(question.createdAt)}</td>
                 <td>
-                  <span className={`cm-badge ${statusClass(question.reviewStatus)}`}>
-                    {statusLabel(question.reviewStatus)}
-                  </span>
+                  {/* 레벨테스트용 문제는 검수 대상이 아니라 상태 값이 없음 */}
+                  {question.reviewStatus
+                    ? <span className={`cm-badge ${statusClass(question.reviewStatus)}`}>
+                        {statusLabel(question.reviewStatus)}
+                      </span>
+                    : "-"
+                  }
                 </td>
                 <td>
                   {question.reviewStatus === 'PENDING'

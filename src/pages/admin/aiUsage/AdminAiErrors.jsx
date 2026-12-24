@@ -164,7 +164,7 @@ export default function AdminAiErrors() {
                 <td>{fmtDate(aiError.createdAt)}</td>
                 <td>{aiError.aiFnName}</td>
                 <td>{aiError.memberName || `#${aiError.memberId ?? '-'}`}</td>
-                <td><span className="cm-badge">{errorTypeLabel(aiError.errorType)}</span></td>
+                <td><span className="cm-badge" style={{ background: '#F1EEE8', color: '#6B675F', border: 'none' }}>{errorTypeLabel(aiError.errorType)}</span></td>
                 <td>
                   {aiError.resolvedAt == null
                     ? <button className="cm-btn cm-btn-sm" style={{ padding: "2px 12px", fontSize: 12.5 }} onClick={() => openModal(aiError)}>검수</button>
@@ -192,7 +192,7 @@ export default function AdminAiErrors() {
             <div style={{ padding: "20px" }}>
               {/* 기본 정보 */}
               <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-                <span className="cm-badge">{errorTypeLabel(modal.errorType)}</span>
+                <span className="cm-badge" style={{ background: '#F1EEE8', color: '#6B675F', border: 'none' }}>{errorTypeLabel(modal.errorType)}</span>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 20px", fontSize: 14, color: "#333", marginBottom: 16 }}>
                 <div><span style={{ color: "#888" }}>기능</span>　{modal.aiFnName}</div>

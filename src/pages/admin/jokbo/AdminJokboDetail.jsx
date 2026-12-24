@@ -60,8 +60,7 @@ export default function AdminJokboDetail() {
       return res.data
     }).then(data=> {
       setToast({ type: 'success', message: '반려 처리 완료' });
-      // 처리 후 목록으로 이동 — submit() 재호출 시 이미지 blob 재로딩으로 검은 원 깜빡임 방지
-      navigate('/admin/jokbo/list')
+      submit()   // 상세 화면에 머물면서 바뀐 상태를 다시 불러옴
     }).catch(err=> {
       console.log(err)
     })
@@ -73,9 +72,7 @@ export default function AdminJokboDetail() {
     }).then(res=> {
       return res.data
     }).then(data=> {
-      setToast({ type: 'success', message: '승인 완료' });
-      // 처리 후 목록으로 이동 — submit() 재호출 시 이미지 blob 재로딩으로 검은 원 깜빡임 방지
-      navigate('/admin/jokbo/list')
+      submit()   // 상세 화면에 머물면서 바뀐 상태를 다시 불러옴
     }).catch(err=> {
       console.log(err)
     })
@@ -170,7 +167,7 @@ const EXAM_LABEL = { MIDTERM: '중간고사', FINAL: '기말고사' };
             </tr>
             <tr>
               <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>파일명</td>
-              <td style={{ padding: '12px 28px' }}>{jokbo.fileName}</td>
+              <td style={{ padding: '12px 28px' }}>{JSON.parse(jokbo.fileName).join(', ')}</td>
             </tr>
             <tr>
               <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>페이지 수</td>
@@ -179,8 +176,8 @@ const EXAM_LABEL = { MIDTERM: '중간고사', FINAL: '기말고사' };
             <tr>
               <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>포함 여부</td>
               <td style={{ padding: '12px 28px' }}>
-                {jokbo.hasAnswer ? <span className="cm-badge cm-badge-good" style={{ marginRight: '6px' }}>정답 포함</span> : <span className="cm-badge" style={{ marginRight: '6px' }}>정답 없음</span>}
-                {jokbo.hasGrading ? <span className="cm-badge cm-badge-good">채점 기준 포함</span> : <span className="cm-badge">채점 기준 없음</span>}
+                {jokbo.hasAnswer ? <span className="cm-badge cm-badge-good" style={{ marginRight: '6px' }}>정답 포함</span> : <span className="cm-badge" style={{ marginRight: '6px', background: '#F1EEE8', color: '#6B675F', border: 'none' }}>정답 없음</span>}
+                {jokbo.hasGrading ? <span className="cm-badge cm-badge-good">채점 기준 포함</span> : <span className="cm-badge" style={{ background: '#F1EEE8', color: '#6B675F', border: 'none' }}>채점 기준 없음</span>}
               </td>
             </tr>
             {/* <tr>

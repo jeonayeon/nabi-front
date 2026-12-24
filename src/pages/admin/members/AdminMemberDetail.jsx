@@ -60,7 +60,7 @@ export default function AdminMemberDetail() {
   // 플랜 라벨
   const planLabel = (membership) => {
     if (membership === 'PREMIUM' || membership === 'Premium') return { label: '프리미엄', cls: 'cm-badge cm-badge-dark' }
-    return { label: '무료', cls: 'cm-badge' }
+    return { label: '무료', cls: 'cm-badge', style: { background: '#F1EEE8', color: '#6B675F', border: 'none' } } // 무료는 회색 배지
   }
 
   // 상태 라벨
@@ -148,7 +148,7 @@ export default function AdminMemberDetail() {
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>플랜</td>
-              <td><span className={plan.cls}>{plan.label}</span></td>
+              <td><span className={plan.cls} style={plan.style}>{plan.label}</span></td>
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>가입일</td>

@@ -140,7 +140,7 @@ function DonutChart({ data, size = 180 }) {
   });
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 36 }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         {arcs.map((a, i) => (
           <circle
@@ -155,7 +155,7 @@ function DonutChart({ data, size = 180 }) {
         <text x={cx} y={cy - 6} textAnchor="middle" fontSize="22" fontWeight="700" fill="#222">{total}</text>
         <text x={cx} y={cy + 14} textAnchor="middle" fontSize="11" fill="#aaa">총 호출</text>
       </svg>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 150 }}>
         {data.map((d, i) => (
           <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "#555" }}>
             <span style={{ width: 10, height: 10, borderRadius: "50%", background: d.color, flexShrink: 0 }} />
@@ -169,7 +169,7 @@ function DonutChart({ data, size = 180 }) {
 }
 
 /** 라인 차트 (최근 7일 호출 추이) — data: [{label, value}] */
-function LineChart({ data, width = 380, height = 170 }) {
+function LineChart({ data, width = 410, height = 170 }) {
   // fetch 완료 전(빈 배열) 렌더 시 pts[-1].x 참조로 터지는 것 방지용 가드
   if (!data || data.length === 0) {
     return (
@@ -200,7 +200,7 @@ function LineChart({ data, width = 380, height = 170 }) {
   }));
 
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+    <svg viewBox={`0 0 ${width} ${height}`} style={{ width: "100%", height: "auto", display: "block" }}>{/* 카드 폭에 맞춰 늘어남 */}
       {gridLines.map((g, i) => (
         <g key={i}>
           <line x1={padL} x2={padL + w} y1={g.y} y2={g.y} stroke="#f0f0f0" strokeWidth="1" />
@@ -368,6 +368,7 @@ export default function AdminDashboard() {
               key={tab.key}
               style={activeTab === i ? S.tabActive : S.tab}
               onClick={() => setActiveTab(i)}
+              onMouseEnter={() => setActiveTab(i)}   // 마우스만 올려도 해당 목록 표시
             >
               <div style={{ ...S.tabCount, color: activeTab === i ? "#D4968A" : "#333" }}>
                 {pendingCounts[tab.key] ?? 0}

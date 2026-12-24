@@ -134,18 +134,18 @@ const fmtDate = (str) => {
                 <td onClick={() => navigate(`/admin/notice/detail?boardId=${board.boardId}`)}>
                   <span className="cm-small-link"><b>{board.title}</b></span>
                 </td>
-                <td><span className="cm-badge">{categoryLabel(board.category)}</span></td>
+                <td><span className="cm-badge" style={{ background: '#F1EEE8', color: '#6B675F', border: 'none' }}>{categoryLabel(board.category)}</span></td>
                 <td>{fmtDate(board.createdAt)}</td>
                 <td>
                   {board.isPublic === true
                     ? <span className="cm-badge cm-badge-good">게시</span>
-                    : <span className="cm-badge">비게시</span>
+                    : <span className="cm-badge" style={{ background: '#F1EEE8', color: '#6B675F', border: 'none' }}>비게시</span>
                   }
                 </td>
                 <td>
                   {board.isPinned === true
                     ? <span className="cm-badge cm-badge-soft">고정</span>
-                    : <span className="cm-badge">미고정</span>
+                    : <span className="cm-badge" style={{ background: '#F1EEE8', color: '#6B675F', border: 'none' }}>미고정</span>
                   }
                 </td>
               </tr>

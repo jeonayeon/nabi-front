@@ -43,8 +43,6 @@
 .ad-layout .cm-filter-row{margin-bottom:16px;}
 .ad-layout .cm-tabbar{flex-wrap:wrap;}
 .ad-layout .cm-tabbar .cm-tab{white-space:nowrap;}
-.ad-toast{position:fixed;left:50%;bottom:32px;transform:translate(-50%,12px);background:#2B2A28;color:#fff;font-size:13.5px;font-weight:600;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.2s;z-index:9999;}
-.ad-toast.cm-show{opacity:1;transform:translate(-50%,0);}
 .ad-fp .cm-f-row select.cm-input:where(:not(.cm-screen *, .cm-lock-card *)){min-width:140px;}
 .ad-fp .cm-search-box{flex:1;}
 #cm-view.cm-page:not(:has(.cm-screen)):has(.ad-layout){
@@ -88,3 +86,23 @@
   font-weight: 700;
 }
 .cm-pager a.btn:hover { background: #f0f0f0; }
+
+/* 관리자 사이드바 — 원래 간격 그대로 두고, 화면보다 길 때만 화면에 꽉 차는 만큼 간격을 줄임
+   --u: 간격 배율 (1px = 원래 간격, 화면 세로가 짧을수록 작아짐) */
+.ad-layout>.mp-side{
+  --u:clamp(.1px, calc((100vh - 534px) / 480), 1px);
+  top:88px;                           /* 처음 놓인 위치와 같게 — 스크롤해도 움직이지 않음 */
+  max-height:calc(100vh - 104px);     /* 위 88px + 아래 여백 16px */
+  overflow-y:auto;                    /* 아주 작은 화면에서만 사이드바 안에서 스크롤 */
+  scrollbar-width:none;
+  padding-top:calc(16 * var(--u)); padding-bottom:calc(16 * var(--u));
+}
+.ad-layout>.mp-side::-webkit-scrollbar{display:none;}
+.ad-layout>.mp-side h4{margin-bottom:calc(14 * var(--u));}
+.ad-layout>.mp-side .cm-grp{margin-bottom:calc(6 * var(--u));}
+.ad-layout>.mp-side .cm-grp:not(:first-of-type){margin-top:calc(22 * var(--u)); padding-top:calc(16 * var(--u));}
+.ad-layout>.mp-side a{padding-top:calc(9 * var(--u)); padding-bottom:calc(9 * var(--u)); margin-bottom:calc(2 * var(--u));}
+/* 관리자 화면만 페이지 맨 아래 여백을 줄임 — 이 여백만큼 사이드바가 밀려 올라가던 것 방지 */
+#cm-view.cm-page:not(:has(.cm-screen)):has(.ad-layout){padding-bottom:16px;}
+/* 스크롤바 자리를 항상 비워 둠 — 메뉴 이동 때 스크롤바가 생겼다 없어지며 화면이 좌우로 흔들리는 것 방지 */
+html:has(.ad-layout){scrollbar-gutter:stable;}

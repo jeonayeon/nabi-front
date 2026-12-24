@@ -56,11 +56,11 @@ export default function AdminProblemDetail() {
 
   // 영문 -> 한글 변환
   const typeLabel = (v) => ({ MULTIPLE_CHOICE: '객관식', SHORT_ANSWER: '단답형', ESSAY: '서술형' }[v] || v);
-  const sourceLabel = (v) => ({ TEACHER: '교사 출제', AI: 'AI 생성', STUDENT: '학생 업로드' }[v] || v);
+  const sourceLabel = (v) => ({ TEACHER: '교사 출제', AI: 'AI 생성', STUDENT: '학생 업로드', LEVEL_TEST_PRESET: '레벨테스트', LEVEL_TEST_AI: '레벨테스트' }[v] || v);
   // 과목 enum → 한글 (백엔드가 이미 한글이면 그대로 통과)
   const subjectLabel = (v) => ({ KOREAN: '국어', MATH: '수학', ENGLISH: '영어' }[v] || v);
-  const statusLabel = (v) => ({ PENDING: '검수 대기', APPROVED: '승인', REJECT: '반려' }[v] || v);
-  const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
+  const statusLabel = (v) => ({ PENDING: '검수 대기', APPROVED: '승인', APPROVE: '승인', REJECT: '반려' }[v] || v);
+  const statusClass = (v) => ({ PENDING: 'cm-badge-soft', APPROVED: 'cm-badge-good', APPROVE: 'cm-badge-good', REJECT: 'cm-badge-bad' }[v] || '');
 
   if (!question) return null;  // 데이터 오기 전엔 빈 화면
 
@@ -132,7 +132,7 @@ export default function AdminProblemDetail() {
             <tr>
               <td style={{ width: '200px', color: 'var(--muted)', padding: '12px 28px' }}>상태</td>
               <td style={{ padding: '12px 28px' }}>
-                <span className={`cm-badge ${statusClass(question.reviewStatus)}`}>{statusLabel(question.reviewStatus)}</span>
+                {question.reviewStatus ? <span className={`cm-badge ${statusClass(question.reviewStatus)}`}>{statusLabel(question.reviewStatus)}</span> : '-'}
               </td>
             </tr>
             <tr>

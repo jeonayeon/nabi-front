@@ -168,7 +168,9 @@ export default function AdminMemberList() {
                     <td>{member.email}</td>
                     <td>{member.schoolName || '-'}{member.schoolLevel ? ` ${schoolLevelLabel(member.schoolLevel)}` : ''}</td>
                     <td>
-                      <span className={isPremium ? 'cm-badge cm-badge-dark' : 'cm-badge'}>
+                      {/* 무료: 색 클래스가 없어 흰 배경으로 보이므로 회색 배지로 직접 지정 */}
+                      <span className={isPremium ? 'cm-badge cm-badge-dark' : 'cm-badge'}
+                            style={isPremium ? undefined : { background: '#F1EEE8', color: '#6B675F', border: 'none' }}>
                         {isPremium ? '프리미엄' : '무료'}
                       </span>
                     </td>

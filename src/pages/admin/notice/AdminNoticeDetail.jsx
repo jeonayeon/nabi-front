@@ -112,14 +112,14 @@ export default function AdminNoticeDetail() {
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>분류</td>
-              <td><span className="cm-badge">{categoryLabel(board.category)}</span></td>
+              <td><span className="cm-badge" style={{ background: '#F1EEE8', color: '#6B675F', border: 'none' }}>{categoryLabel(board.category)}</span></td>
             </tr>
             <tr>
               <td style={{ width: '140px', color: 'var(--muted)' }}>공개 상태</td>
               <td>
                 {board.isPublic === true
                   ? <span className="cm-badge cm-badge-good">게시</span>
-                  : <span className="cm-badge">비게시</span>
+                  : <span className="cm-badge" style={{ background: '#F1EEE8', color: '#6B675F', border: 'none' }}>비게시</span>
                 }
               </td>
             </tr>
@@ -128,7 +128,7 @@ export default function AdminNoticeDetail() {
               <td>
                 {board.isPinned === true
                   ? <span className="cm-badge cm-badge-soft">고정</span>
-                  : <span className="cm-badge">미고정</span>
+                  : <span className="cm-badge" style={{ background: '#F1EEE8', color: '#6B675F', border: 'none' }}>미고정</span>
                 }
               </td>
             </tr>

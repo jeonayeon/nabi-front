@@ -81,19 +81,19 @@ export default function AdminCertList() {
 
 
       <div className="cm-grid3" style={{ gridTemplateColumns: "repeat(3,1fr)", marginBottom: "16px" }}>
-        <div className="cm-stat-box">
+        <div className="cm-stat-box" style={{ padding: '15px 28px' }}>
           <div className="cm-muted">전체 제출</div>
           <div className="cm-number">
             <span className="cm-hilite">{totalCount}건</span>
           </div>
         </div>
-        <div className="cm-stat-box">
+        <div className="cm-stat-box" style={{ padding: '15px 28px' }}>
           <div className="cm-muted">검증 대기</div>
           <div className="cm-number">
             <span className="cm-hilite">{pendingCount}건</span>
           </div>
         </div>
-        <div className="cm-stat-box">
+        <div className="cm-stat-box" style={{ padding: '15px 28px' }}>
           <div className="cm-muted">쿠폰 미지급</div>
           <div className="cm-number">
             <span className="cm-hilite">{waitCouponCount}건</span>
@@ -122,11 +122,11 @@ export default function AdminCertList() {
             </tr>
             {certList.map(cert => (
               <tr key={cert.proofId}>
-                <td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  {/* 제출번호와 이름을 한 줄에 — 10건이 한 화면에 들어오도록 */}
                   <span className="cm-muted">C-{cert.proofId}</span>
-                  <div style={{ fontWeight: 600 }}>
-                    <span className="cm-small-link" onClick={() => navigate(`/admin/certs/detail?proofId=${cert.proofId}`)}>{cert.memberName}</span>
-                  </div>
+                  <span className="cm-muted" style={{ margin: '0 8px' }}>·</span>
+                  <span className="cm-small-link" style={{ fontWeight: 600 }} onClick={() => navigate(`/admin/certs/detail?proofId=${cert.proofId}`)}>{cert.memberName}</span>
                 </td>
                 <td>{cert.admType}</td>
                 {cert.result === 'PASS' && <td>합격</td>}
@@ -146,7 +146,7 @@ export default function AdminCertList() {
                 </td>
                 <td>
                   {cert.couponStatus === 'WAIT' && (
-                    <span className="cm-badge">미지급</span>
+                    <span className="cm-badge" style={{ background: '#F1EEE8', color: '#6B675F', border: 'none' }}>미지급</span>
                   )}
                   {cert.couponStatus === 'DONE' && (
                     <span className="cm-badge cm-badge-good">지급완료</span>
