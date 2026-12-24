@@ -13,7 +13,7 @@ export default function RecognitionConfirmModal({
   questions = [],
 
   inputType = null,
-  requiredCredits, balance,
+  requiredCredits, balance, kind,
 
   onConfirm,
 
@@ -624,21 +624,16 @@ export default function RecognitionConfirmModal({
           )}
 
 
-          <p>예상 차감 {requiredCredits == null ? '확인 중' : requiredCredits.toLocaleString() + 'C'} · 보유 {balance == null ? '확인 중' : balance.toLocaleString() + 'C'}</p>
-          {Number.isFinite(balance) && Number.isFinite(requiredCredits) && balance >= requiredCredits &&
-            <p>예상 잔여 크레딧 {(balance - requiredCredits).toLocaleString()}C</p>}
-          {/* 최종 확인 정책 안내 */}
-          <div
-            className="cm-card"
-            style={{
-              background: 'var(--accent-soft)',
-              border: 'none',
-              margin: '0 0 16px',
-              padding: '14px',
-              fontSize: '13px',
-              lineHeight: 1.6
-            }}
-          >
+          <section className="grading-confirm-credit" data-problem-flow={kind}>
+            <b>채점 크레딧 정보</b>
+            <dl className="grading-cost-lines">
+              <div><dt>현재 보유 크레딧</dt><dd>{balance == null ? '확인 중' : balance.toLocaleString('ko-KR') + 'C'}</dd></div>
+              <div className="grading-deduction"><dt>예상 차감 크레딧</dt><dd>{requiredCredits == null ? '확인 중' : requiredCredits.toLocaleString('ko-KR') + 'C'}</dd></div>
+              <div className="grading-after"><dt>예상 잔여 크레딧</dt><dd>{!Number.isFinite(balance) || !Number.isFinite(requiredCredits)
+                ? '확인 중' : balance < requiredCredits ? '크레딧 부족' : (balance - requiredCredits).toLocaleString('ko-KR') + 'C'}</dd></div>
+            </dl>
+          </section>
+          <div className="grading-confirm-note"><span aria-hidden="true">ⓘ</span>
             {isTextInput
               ? '최종 확인 이후에는 문제 및 답안을 수정할 수 없어요.'
               : '최종 확인 이후에는 문제 및 답안을 수정하거나 AI 재검사를 요청할 수 없어요.'

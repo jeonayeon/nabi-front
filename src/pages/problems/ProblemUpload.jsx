@@ -1341,49 +1341,13 @@ export default function ProblemUpload({ kind = 'naesin' }) {
 
 
       {/* 하단 버튼 영역 */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: "10px",
-          marginTop: "14px",
-          flexWrap: "wrap"
-        }}
-      >
-
-        <div
-          className="cm-muted"
-          style={{
-            alignSelf: "center",
-            marginRight: "auto",
-            fontSize: "13px",
-            lineHeight: "1.8"
-          }}
-        >
-
+      <section className="recognition-upload-footer" aria-label="문제 인식 비용" data-problem-flow={kind}>
+        <div>
           {creditPolicy ? (
-
             <>
-              <div>
-                보유 AI 크레딧:{" "}
-                <strong>
-                  {creditPolicy.remainingCredits.toLocaleString()}C
-                </strong>
-              </div>
-
-              <div>
-                인식 기본 {creditPolicy.recognitionBaseCredits}C
-                {" · "}
-                인식 완료 후 문항당{" "}
-                {creditPolicy.recognitionQuestionCredits}C 추가 차감
-              </div>
-
-              <div>
-                1문항 인식 기준 최소{" "}
-                {creditPolicy.recognitionBaseCredits +
-                  creditPolicy.recognitionQuestionCredits}C
-              </div>
-
+              <p><span className="hd-p hd-credit-icon" aria-hidden="true">C</span> 보유 AI 크레딧 <strong>{creditPolicy.remainingCredits.toLocaleString()}C</strong></p>
+              <p>기본 {creditPolicy.recognitionBaseCredits.toLocaleString()}C · 인식 완료 후 문항당 {creditPolicy.recognitionQuestionCredits.toLocaleString()}C 추가 차감</p>
+              <p>1문항 인식 시 총 {(creditPolicy.recognitionBaseCredits + creditPolicy.recognitionQuestionCredits).toLocaleString()}C</p>
               {!hasRecognitionCredits && (
                 <div style={{ color: "#D64545" }}>
                   AI 크레딧이 부족합니다.
@@ -1433,11 +1397,11 @@ export default function ProblemUpload({ kind = 'naesin' }) {
           {isUploading
             ? "업로드 중..."
             : creditPolicy
-              ? `${creditPolicy.recognitionBaseCredits}C 사용하고 인식하기`
+              ? `기본 ${creditPolicy.recognitionBaseCredits.toLocaleString()}C로 시작 · 문항당 ${creditPolicy.recognitionQuestionCredits.toLocaleString()}C 추가`
               : "인식하기"}
         </button>
 
-      </div>
+      </section>
 
 
       {/* 이용 방법 모달 */}

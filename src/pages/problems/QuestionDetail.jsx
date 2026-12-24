@@ -183,8 +183,7 @@ export default function QuestionDetail({ gradingResult, questionId, onRetry }) {
   // ========================================
   // 5-6. 학생 답안 출력
   // ========================================
-  const renderStudentAnswer = () => {
-    const answer = selectedQuestion?.studentAnswer;
+  const renderStudentAnswer = (answer = selectedQuestion?.studentAnswer) => {
 
     if (answer == null || String(answer).trim() === '') {
       return (
@@ -387,33 +386,21 @@ export default function QuestionDetail({ gradingResult, questionId, onRetry }) {
                         && String(selectedQuestion.studentAnswer ?? '').trim()
                           === String(choice.no);
 
+                      const isRevised = isMultipleChoice && retryCount > 0
+                        && String(selectedQuestion.latestRetryAnswer ?? '').trim() === String(choice.no);
+
                       return (
                         <div
                           key={choice.no}
-                          className={`cm-chip${isSelected ? ' cm-on' : ''}`}
-                          style={{
-                            cursor: 'default',
-                            display: 'block',
-                            width: '100%',
-                            boxSizing: 'border-box',
-                            textAlign: 'left',
-                            whiteSpace: 'pre-wrap',
-                            overflowWrap: 'anywhere',
-                            height: 'auto',
-                            padding: '12px 14px',
-                            borderRadius: '12px',
-                            lineHeight: 1.6,
-                          }}
+                          className="cm-chip grading-answer-choice"
+                          data-original={isSelected || undefined}
+                          data-revised={isRevised || undefined}
                         >
-                          {getChoiceLabel(choice.no)}
-                          {' '}
-                          <MathText text={choice.text} />
-
-                          {isSelected && (
-                            <span style={{ fontSize: '11px' }}>
-                              {' · 내 답'}
-                            </span>
-                          )}
+                          <span>{getChoiceLabel(choice.no)} <MathText text={choice.text} /></span>
+                          {(isSelected || isRevised) && <span className="grading-answer-labels">
+                            {isSelected && <small>최초 답안</small>}
+                            {isRevised && <small>수정 답안</small>}
+                          </span>}
                         </div>
                       );
                     })}
@@ -421,49 +408,12 @@ export default function QuestionDetail({ gradingResult, questionId, onRetry }) {
                 </>
               )}
 
-              {/* 학생 답안 및 정답 공개 상태 */}
-              <div className="cm-row" style={{ flexWrap: 'wrap' }}>
-                <div className="cm-col" style={{ minWidth: 0 }}>
-                  <b>최초 답안</b>
-
-                  <div
-                    className="cm-card"
-                    style={{
-                      marginTop: '6px',
-                      whiteSpace: 'pre-wrap',
-                    }}
-                  >
-                    {renderStudentAnswer()}
-                    {retryCount > 0 && <div><b>최근 재풀이 답안 · {retryCount}회</b><br />
-                      <MathText text={selectedQuestion.latestRetryAnswer ?? '기록 없음'} /></div>}
-                  </div>
+              <section>
+                <b>최초 답안</b>
+                <div className="cm-card" style={{ marginTop: '6px', whiteSpace: 'pre-wrap' }}>
+                  {renderStudentAnswer()}
                 </div>
-
-                <div className="cm-col" style={{ minWidth: 0 }}>
-                  <b>정답</b>
-
-                  <div
-                    className="cm-card"
-                    style={{
-                      marginTop: '6px',
-                      whiteSpace: 'pre-wrap',
-                      overflowWrap: 'anywhere',
-                      background: answerVisible
-                        ? '#EDF7F0'
-                        : 'var(--info-bg)',
-                      color: answerVisible
-                        ? 'var(--good)'
-                        : 'var(--muted)'
-                    }}
-                  >
-
-                    {isUngradable
-                      ? '채점 결과를 확정하지 못했어요.'
-                      : renderCorrectAnswer()}
-
-                  </div>
-                </div>
-              </div>
+              </section>
 
               {/* 학생 풀이 과정 */}
               {gradingResult.subjectCode === 'MATH' && (

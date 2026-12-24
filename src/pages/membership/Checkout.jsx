@@ -100,11 +100,19 @@ export default function Checkout() {
   const success = result?.status === "SUCCESS";
   const pending = result?.status === "PENDING";
 
+  const backToPlans = (
+    <Link className="nb-checkout-back" to="/membership">
+      요금제 돌아가기
+    </Link>
+  );
+
   return (
-    <main className="cm-root cm-area cm-screen">
+    <main className="cm-root cm-area cm-screen nb-checkout-page">
       <div className="cm-container cm-main cm-stack cm-s16 nb-checkout">
-        <h1>프리미엄 이용권 결제</h1>
+        <header className="nb-checkout-heading">
+          <h1>프리미엄 이용권 결제</h1>
         <p className="cm-muted">토스페이먼츠 테스트 · 실제 청구 금액 0원 · 자동 청구 실행 중지</p>
+        </header>
         {notice && <p role="alert">{notice}</p>}
         {result ? (
           <section className="cm-card cm-stack cm-s16" role="status">
@@ -135,14 +143,15 @@ export default function Checkout() {
         ) : (
           <div className="nb-checkout-grid">
             <div className="cm-stack cm-s16">
-              <section className="cm-card cm-stack cm-s8">
+              <section className="cm-card cm-stack cm-s8 nb-checkout-plan">
                 <h2>프리미엄 · {plan.durationMonths}개월</h2>
                 <p>매월 {plan.monthlyCredits.toLocaleString()}C 지급 · 미사용분 이월 없음</p>
                 {state?.registeredCard && <p>카드를 등록했어요. 이용권 구매는 아래에서 진행해 주세요.</p>}
               </section>
               <BillingCards cards={cards} planId={plan.membershipId} selected={cardId}
                 onSelect={setCardId} onReady={setReady} busy={busy} />
-              <section className="cm-card cm-stack cm-s12">
+              <section className="cm-card cm-stack cm-s12 nb-checkout-consent">
+                <h2>결제 동의</h2>
                 <label><input type="checkbox" checked={paymentAgreed} disabled={busy}
                   onChange={e => setPayment(e.target.checked)} /> 테스트 이용권 구매에 동의합니다.</label>
                 <label><input type="checkbox" checked={termsAgreed} disabled={busy}
@@ -156,15 +165,18 @@ export default function Checkout() {
               <p className="cm-between">할인 <b>−{won(pricing.discountAmount)}</b></p>
               <p className="cm-between">월 환산 <b>{won(pricing.monthlyPrice)}</b></p>
               <p className="cm-between">다음 결제 예정일 <b>{nextDate(plan.durationMonths)}</b></p>
-              <h3>테스트 승인 금액 {won(plan.price)}</h3>
-              <strong>실제 청구 0원</strong>
+              <div className="nb-checkout-total">
+                <p className="cm-between">테스트 승인 금액 <b>{won(plan.price)}</b></p>
+                <p className="cm-between">실제 청구 금액 <strong>0원</strong></p>
+              </div>
               <button className="cm-btn cm-primary cm-block"
                 disabled={!ready || !cardId || !paymentAgreed || !termsAgreed || busy}
                 onClick={() => submit(null)}>{busy ? "승인 확인 중" : "테스트 결제하기"}</button>
+              {backToPlans}
             </aside>
           </div>
         )}
-        <Link className="cm-btn" to="/membership">요금제 돌아가기</Link>
+        {(result || !plan) && backToPlans}
       </div>
     </main>
   );

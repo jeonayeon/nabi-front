@@ -36,6 +36,8 @@ const REASON_NAMES = {
 const CONTENT_STYLE = {
   background: 'var(--info-bg)',
   border: 'none',
+  padding: '10px 14px',
+  lineHeight: 1.7,
   marginTop: '6px',
   whiteSpace: 'pre-wrap',
   overflowWrap: 'anywhere'
@@ -315,7 +317,7 @@ export default function WrongNoteExplanationModal({
 
         <div
 
-          className="cm-dialog cm-modal-view-body"
+          className="cm-dialog cm-modal-view-body wrong-explanation"
 
           role="dialog"
 
@@ -500,6 +502,113 @@ export default function WrongNoteExplanationModal({
 
               />
 
+              {/* 정답 및 해설 */}
+
+              {answerVisible ? (
+
+                <div
+
+                  className="explanation-summary"
+
+                  style={{ marginTop: '20px' }}
+
+                >
+
+                  
+
+                  {/* 정답 */}
+
+                  <b>정답</b>
+
+                  <div
+
+                    className="cm-card"
+
+                    style={{
+                      ...CONTENT_STYLE,
+                      padding: '10px 14px',
+                      background: '#EDF7F0',
+                      color: '#287A45'
+                    }}
+
+                  >
+
+                    {renderAnswer(detail.correctAnswer)}
+
+                  </div>
+
+                  {/* 해설 */}
+
+                  <ContentSection
+
+                    title="해설"
+
+                    text={detail.explanation}
+
+                    emptyText="등록된 해설이 없어요."
+
+                  />
+
+                  {/* 오답 원인 */}
+
+                  {detail.reasonType && (
+
+                    <div style={{ marginTop: '16px' }}>
+
+                      <b>오답 원인</b>
+
+                      <div style={{ marginTop: '8px' }}>
+
+                        <span className="cm-badge">
+
+                          {REASON_NAMES[detail.reasonType]
+                            || '기타 원인'}
+
+                        </span>
+
+                      </div>
+
+                    </div>
+
+                  )}
+
+                  {/* 상세 분석 */}
+
+                  {detail.errorAnalysis && (
+
+                    <ContentSection
+
+                      title="오답 상세 분석"
+
+                      text={detail.errorAnalysis}
+
+                    />
+
+                  )}
+
+                </div>
+
+              ) : (
+
+                <div
+
+                  className="cm-card"
+
+                  style={{
+                    ...CONTENT_STYLE,
+                    marginTop: '16px'
+                  }}
+
+                >
+
+                  현재 확인할 수 있는 정답 및 해설이 없어요.
+
+                </div>
+
+              )}
+
+              <details className="explanation-review">
+                <summary>보기와 최초 제출 답안 확인</summary>
               {/* 객관식 보기 */}
 
               {choices.length > 0 && (
@@ -647,109 +756,7 @@ export default function WrongNoteExplanationModal({
 
               )}
 
-              {/* 정답 및 해설 */}
-
-              {answerVisible ? (
-
-                <div
-
-                  className="cm-card"
-
-                  style={{ marginTop: '20px' }}
-
-                >
-
-                  <h3>정답 및 해설</h3>
-
-                  {/* 정답 */}
-
-                  <b>정답</b>
-
-                  <div
-
-                    className="cm-card"
-
-                    style={{
-                      ...CONTENT_STYLE,
-                      background: '#EDF7F0',
-                      color: '#287A45'
-                    }}
-
-                  >
-
-                    {renderAnswer(detail.correctAnswer)}
-
-                  </div>
-
-                  {/* 해설 */}
-
-                  <ContentSection
-
-                    title="해설"
-
-                    text={detail.explanation}
-
-                    emptyText="등록된 해설이 없어요."
-
-                  />
-
-                  {/* 오답 원인 */}
-
-                  {detail.reasonType && (
-
-                    <div style={{ marginTop: '16px' }}>
-
-                      <b>오답 원인</b>
-
-                      <div style={{ marginTop: '8px' }}>
-
-                        <span className="cm-badge">
-
-                          {REASON_NAMES[detail.reasonType]
-                            || '기타 원인'}
-
-                        </span>
-
-                      </div>
-
-                    </div>
-
-                  )}
-
-                  {/* 상세 분석 */}
-
-                  {detail.errorAnalysis && (
-
-                    <ContentSection
-
-                      title="오답 상세 분석"
-
-                      text={detail.errorAnalysis}
-
-                    />
-
-                  )}
-
-                </div>
-
-              ) : (
-
-                <div
-
-                  className="cm-card"
-
-                  style={{
-                    ...CONTENT_STYLE,
-                    marginTop: '16px'
-                  }}
-
-                >
-
-                  현재 확인할 수 있는 정답 및 해설이 없어요.
-
-                </div>
-
-              )}
+              </details>
 
               {/* 하단 버튼 */}
 

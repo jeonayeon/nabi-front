@@ -558,14 +558,14 @@ export default function WrongNoteRetryModal({
       <div data-problem-flow={kind} onChangeCapture={() => { dirty.current = true; }} className={page ? "problem-retry-page" : "cm-dialog-bg cm-show cm-modal-view"}>
 
         <div
-          className={page ? "cm-card" : "cm-dialog cm-modal-view-body"}
+          className={page ? undefined : "cm-dialog cm-modal-view-body"}
           role={page ? "region" : "dialog"}
           aria-modal={page ? undefined : true}
           aria-label="오답 문항 다시 풀기"
-          style={{
+          style={page ? undefined : {
             width: retryList ? '1040px' : '760px',
             maxWidth: 'calc(100vw - 32px)',
-            maxHeight: page ? undefined : '85vh',
+            maxHeight: '85vh',
             overflowY: 'auto'
           }}
         >
@@ -625,7 +625,8 @@ export default function WrongNoteRetryModal({
 
             <>
 
-              <div className={retryList ? 'problem-columns' : undefined} data-problem-retry={kind}><div>
+              <div className={retryList ? 'problem-columns' : undefined} data-problem-retry={kind}>
+              <div className={page ? "cm-card" : undefined}>
               <div className={page ? 'problem-retry-heading' : undefined}>
                 <h3>{detail.title || '문제 다시 풀기'}</h3>
                 {!page && <p className="cm-sub">오답노트 · {SUBJECT_NAMES[detail.subjectCode] || '과목 미분류'} · {SOURCE_NAMES[detail.learningType] || '기타'}</p>}
@@ -1140,14 +1141,14 @@ export default function WrongNoteRetryModal({
               )}
 
               </div><aside>
-              {retryList && <>
+              {retryList && <section className="cm-card problem-retry-list">
                 <h3>재풀이 문항</h3>
                 <div className="problem-status-grid">{retryList.map(q =>
                   <button type="button" className="cm-card" key={q.wrongNoteId} disabled={submitting}
                     aria-pressed={q.wrongNoteId === wrongNoteId} onClick={() => leave(() => onSelect(q.wrongNoteId))}>
                     <b>{q.questionNo}</b><small>× 미해결</small>
                   </button>)}</div>
-              </>}
+              </section>}
               <div className={page ? 'problem-retry-actions' : undefined}
                 style={page ? undefined : { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 }}>
                 {page && canRetry && <button type="button" className="cm-btn cm-primary" onClick={handleSubmit}

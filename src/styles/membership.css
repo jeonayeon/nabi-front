@@ -499,3 +499,66 @@
 @media (max-width: 768px) {
     .nb-checkout-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 이용권 결제 확인 */
+.nb-checkout-page {
+    display: grid;
+    align-items: center;
+    min-height: calc(100dvh - 60px);
+}
+.nb-checkout-page .nb-checkout {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1040px;
+    min-height: 0;
+    padding-block: clamp(28px, 5vh, 56px);
+    gap: 20px;
+}
+.nb-checkout-heading { text-align: center; }
+.nb-checkout-heading p { margin-top: 6px; }
+.nb-checkout .nb-checkout-plan {
+    border-color: var(--cm-line);
+    background: linear-gradient(110deg, #fceeea, #fffaf7);
+}
+.nb-checkout .nb-card-line:has(input:checked) { border-color: var(--cm-pt-d); background: #fff9f6; }
+.nb-checkout label { display: flex; align-items: baseline; gap: 8px; }
+.nb-checkout input { flex: none; }
+.nb-checkout-consent > p { padding-inline-start: 22px; }
+.nb-checkout .nb-checkout-grid > aside { padding: clamp(18px, 2.5vw, 30px); }
+.nb-checkout-total {
+    display: grid;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #fcf1ed;
+}
+.nb-checkout-total strong { font-size: 24px; line-height: 1.2; }
+.nb-checkout-total .cm-between { align-items: center; }
+.nb-checkout-back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    width: 100%;
+    box-sizing: border-box;
+    height: 40px;
+    padding: 0 20px;
+    background: #fcf1ed;
+    color: var(--cm-pt-d);
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.nb-checkout-back:hover {
+    background: #f5ded6;
+    color: var(--cm-pt-d);
+    text-decoration: none;
+}
+@media (max-width: 768px) {
+    .nb-checkout-page .nb-checkout { padding-block: 24px; gap: 16px; }
+    .nb-checkout-heading { text-align: left; }
+}

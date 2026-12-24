@@ -71,18 +71,18 @@ function getQuestionStatus(question) {
       return {
         borderColor: 'var(--line)',
         color: 'var(--good)',
-        text: '○ 최초 정답',
+        symbol: '○', text: '최초 정답',
       };
     }
 
     if (question.isCorrect === false && question.resolved) {
-      return { borderColor: '#DEC3A2', color: '#946D36', text: '△ 재풀이 정답' };
+      return { borderColor: '#DEC3A2', color: '#946D36', symbol: '△', text: '재풀이 정답' };
     }
     if (question.isCorrect === false) {
       return {
         borderColor: 'var(--bad)',
         color: 'var(--bad)',
-        text: '× 미해결',
+        symbol: '×', text: '미해결',
       };
     }
   }
@@ -92,25 +92,6 @@ function getQuestionStatus(question) {
     color: 'var(--muted)',
     text: '확인 필요',
   };
-}
-
-// ========================================
-// 3. 정답률 표시 형식
-// ========================================
-function formatAccuracy(accuracy) {
-  if (accuracy == null) {
-    return '-';
-  }
-
-  const value = Number(accuracy);
-
-  if (!Number.isFinite(value)) {
-    return '-';
-  }
-
-  return `${value.toLocaleString('ko-KR', {
-    maximumFractionDigits: 2,
-  })}%`;
 }
 
 // ========================================
@@ -305,7 +286,6 @@ export default function GradingResult({ kind = 'naesin' }) {
   const incorrectCount = gradingResult?.incorrectCount ?? 0;
   const ungradableCount = gradingResult?.ungradableCount ?? 0;
 
-  const accuracy = formatAccuracy(gradingResult?.accuracy);
 
   const subjectName =
     SUBJECT_NAMES[gradingResult?.subjectCode] ?? '과목 미분류';
@@ -569,20 +549,7 @@ export default function GradingResult({ kind = 'naesin' }) {
               문제별 결과
             </div>
 
-            <div
-              className="cm-muted"
-              style={{
-                marginBottom: '12px',
-                fontSize: '13px',
-              }}
-            >
-              최초 정답률 {accuracy} · 현재 해결 {correctCount + resolvedCount}/{questionCount} · 최초 정답 {correctCount}문제
-              {' · 최초 오답 '}{incorrectCount}문제
-              {ungradableCount > 0
-                && ` · 채점 불가 ${ungradableCount}문제`}
-            </div>
-
-            <div className="problem-status-grid">
+            <div className="problem-status-grid grading-result-grid">
               {questions.map((question) => {
                 const display = getQuestionStatus(question);
 
@@ -602,6 +569,7 @@ export default function GradingResult({ kind = 'naesin' }) {
                     style={{ '--status-border': display.borderColor, '--status-color': display.color }}
                   >
                     <b>{question.questionNo}</b>
+                    <span className="grading-status-symbol" aria-hidden="true">{display.symbol ?? '—'}</span>
                     <small>{display.text}</small>
                   </button>
                 );
@@ -614,11 +582,11 @@ export default function GradingResult({ kind = 'naesin' }) {
           {/* 하단 버튼 */}
           <div className="problem-result-actions">
             <button className="cm-btn cm-btn-outline" onClick={handleBack}>인식 결과 보기</button>
-            {canRetry && <button className="cm-btn cm-primary" onClick={() => openRetry(retryableQuestions[0].wrongNoteId)}>
+            <button className="cm-btn cm-primary" disabled={!canRetry} onClick={() => openRetry(retryableQuestions[0].wrongNoteId)}>
               틀린 문제 다시 풀기 ({retryableQuestions.length})
-            </button>}
-            {incorrectCount > 0 && <button className="cm-btn cm-btn-outline" disabled={!wrongNoteEnabled}
-              onClick={handleGoWrongNote}>오답노트 바로가기</button>}
+            </button>
+            <button className="cm-btn cm-btn-outline" disabled={!wrongNoteEnabled}
+              onClick={handleGoWrongNote}>오답노트 바로가기</button>
             <button className="cm-btn cm-btn-outline" disabled={finishing} onClick={finish}>오늘 학습 마치기</button>
           </div>
           {finishError && <p role="alert">{finishError}</p>}

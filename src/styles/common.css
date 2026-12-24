@@ -1157,3 +1157,14 @@ body{display:flex;flex-direction:column;min-height:100vh;}
 .cm-navitem.cm-dropdown-closed > .cm-dropdown {
   display: none !important;
 }
+/* 팝업 닫기 아이콘: 각 화면의 배치 및 숨김 상태는 유지한다. */
+button:is(.cm-modal-close,.cm-modal-x,.credit-close):not([hidden]) {
+  display:inline-grid; place-items:center; width:32px; height:32px; padding:0;
+  border:0; border-radius:50%; background:var(--cm-soft); color:var(--cm-muted);
+  font:normal 18px/1 var(--cm-sans); cursor:pointer;
+}
+button:is(.cm-modal-close,.cm-modal-x,.credit-close):hover { background:var(--cm-line); color:var(--cm-ink); }
+button:is(.cm-modal-close,.cm-modal-x,.credit-close):focus-visible { outline:2px solid var(--pt-d,#c66450); outline-offset:2px; }
+.wrong-explanation .explanation-summary { border-top:1px solid var(--cm-line); padding-top:16px; }
+.wrong-explanation .explanation-review { margin-top:20px; border-block:1px solid var(--cm-line); padding:12px 0; }
+.wrong-explanation summary { cursor:pointer; font-weight:700; }

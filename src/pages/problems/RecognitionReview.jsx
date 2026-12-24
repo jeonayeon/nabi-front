@@ -1237,31 +1237,19 @@ useEffect(() => {
           인식 완료 후 문항별 추가 결제 대기
       ======================================== */}
       {!loading && !error && status === 'PAYMENT_PENDING' && (
-        <div
-          className="cm-card"
-          style={{ padding: '24px', lineHeight: 1.8 }}
-        >
-          <h3>인식이 완료되었어요.</h3>
-          <p className="cm-muted">
-            추가 크레딧을 결제하면 저장된 인식 결과를 확인할 수 있어요.
-            인식 기본 비용은 다시 차감되지 않아요.
-          </p>
-
-          {Number.isInteger(pendingQuestionCount) && (
-            <div>인식된 문항: {pendingQuestionCount}문항</div>
-          )}
-
+        <section className="cm-card recognition-fee grading-credit-card" data-problem-flow={kind}>
+          <h3><span className="hd-p hd-credit-icon" aria-hidden="true">C</span>문제 인식 완료 · 문항별 비용 결제 대기</h3>
+          <p>인식 결과를 저장했어요. 기본 비용은 이미 차감되었고, 문항별 비용을 결제하면 결과가 열려요.</p>
+          <div className="grading-credit-facts">
+            <div>보유 AI 크레딧<strong>{creditPolicy ? creditPolicy.remainingCredits.toLocaleString() + 'C' : '확인 중'}</strong></div>
+            <div>인식된 문항<strong>{Number.isInteger(pendingQuestionCount) ? pendingQuestionCount + '문항' : '확인 중'}</strong></div>
+          </div>
           {creditPolicy && requiredRecognitionCredits !== null ? (
             <>
-              <div>
-                보유 AI 크레딧: {creditPolicy.remainingCredits.toLocaleString()}C
-              </div>
-              <div>
-                {pendingQuestionCount}문항 × {creditPolicy.recognitionQuestionCredits}C
-              </div>
-              <div style={{ fontSize: '18px', fontWeight: 700, marginTop: '8px' }}>
-                추가 결제 비용: {requiredRecognitionCredits.toLocaleString()}C
-              </div>
+              <dl className="grading-cost-lines"><div><dt>문항별 비용</dt>
+                <dd>{pendingQuestionCount}문항 × {creditPolicy.recognitionQuestionCredits.toLocaleString()}C</dd>
+              </div></dl>
+              <div className="grading-cost-summary">추가 차감할 크레딧 <strong>{requiredRecognitionCredits.toLocaleString()}C</strong></div>
               {insufficientRecognitionCredits > 0 && (
                 <p style={{ color: '#D64545' }}>
                   {insufficientRecognitionCredits.toLocaleString()}C가 더 필요해요.
@@ -1319,7 +1307,7 @@ useEffect(() => {
                   : '추가 결제하기'}
             </button>
           </div>
-        </div>
+        </section>
       )}
       {/* ========================================
           인식 완료 후 문항 표시
@@ -1590,14 +1578,12 @@ useEffect(() => {
                   )
                 }
                 {/* 학생 답안 및 단원 */}
-                <div className="cm-row">
+                <div className="cm-row recognition-answer-unit">
                   <div className="cm-col">
                     <b>내 답</b>
                     <div
-                      className="cm-card"
+                      className="recognition-value"
                       style={{
-                        margin: "6px 0 0",
-                        padding: "12px",
                         background: isAnswerBlank
                           ? "#FFF3F3"
                           : "var(--info-bg)",
@@ -1607,9 +1593,7 @@ useEffect(() => {
                         color: isAnswerBlank
                           ? "#D64545"
                           : "var(--ink)",
-                        borderRadius: "12px",
-                        whiteSpace: "pre-wrap",
-                        minHeight: "42px"
+                        whiteSpace: "pre-wrap"
                       }}
                     >
                       {!isAnswerBlank ? (
@@ -1634,11 +1618,8 @@ useEffect(() => {
                   </div>
                   <div className="cm-col">
                     <b>단원 (자동 분류)</b>
-                    <input
-                      className="cm-input"
-                      disabled
-                      style={{ marginTop: "6px" }}
-                      value={
+                    <div className="recognition-value recognition-unit">
+                      {
                         [
                           SUBJECT_NAMES[
                             recognitionResult?.subjectCode
@@ -1649,7 +1630,7 @@ useEffect(() => {
                         .join(' > ')
                         || '미분류'
                       }
-                    />
+                    </div>
                   </div>
                 </div>
                 {/* 수학 풀이 과정 */}
@@ -1793,40 +1774,15 @@ useEffect(() => {
             </div>
           )}
           {/* 예상 채점 크레딧 안내 */}
-          <div
-            className="cm-card"
-            style={{
-              marginTop: '14px',
-              lineHeight: 1.8
-            }}
-          >
-
-            <strong>
-              {isGraded ? '채점 완료' : '채점 크레딧 안내'}
-            </strong>
-
+          <section className="cm-card grading-credit-card">
+            <h3>{isGraded
+              ? <><span className="grading-success-icon" aria-hidden="true">✓</span>채점이 완료되었어요</>
+              : <><span className="hd-p hd-credit-icon" aria-hidden="true">C</span>채점 크레딧 안내</>}</h3>
             {isGraded ? (
-
               <>
-                <div>
-                  이미 채점이 완료된 문제예요.
-                </div>
-
-                <div className="cm-muted">
-                  추가 크레딧 차감 없이 기존 결과를 확인할 수 있어요.
-                </div>
-
-                <div
-                  style={{
-                    fontSize: '18px',
-                    fontWeight: 700,
-                    marginTop: '8px'
-                  }}
-                >
-                  추가 비용: 0C
-                </div>
+                <p className="grading-complete-copy">추가 차감 없이 기존 채점 결과를 확인할 수 있어요.</p>
+                <div className="grading-cost-summary is-complete">추가 차감 크레딧 <strong>0C</strong></div>
               </>
-
             ) : gradingCheckStatus === 'CHECKING' ? (
 
               <p className="cm-muted">
@@ -1842,32 +1798,15 @@ useEffect(() => {
             ) : creditPolicy ? (
 
               <>
-                <div>
-                  보유 AI 크레딧:{" "}
-                  {creditPolicy.remainingCredits.toLocaleString()}C
+                <div className="grading-credit-facts">
+                  <div>보유 AI 크레딧<strong>{creditPolicy.remainingCredits.toLocaleString('ko-KR')}C</strong></div>
+                  <div>채점 대상<strong>{questionCount.toLocaleString('ko-KR')}문항</strong></div>
                 </div>
-
-                <div>
-                  채점 대상: {questionCount}문항
-                </div>
-
-                <div>
-                  기본 비용 {creditPolicy.gradingBaseCredits}C
-                  {" + "}
-                  {questionCount}문항 ×{" "}
-                  {creditPolicy.gradingQuestionCredits}C
-                </div>
-
-                <div
-                  style={{
-                    fontSize: '18px',
-                    fontWeight: 700,
-                    marginTop: '8px'
-                  }}
-                >
-                  예상 채점 비용:{" "}
-                  {requiredGradingCredits?.toLocaleString()}C
-                </div>
+                <dl className="grading-cost-lines">
+                  <div><dt>기본 채점 비용</dt><dd>{creditPolicy.gradingBaseCredits.toLocaleString('ko-KR')}C</dd></div>
+                  <div><dt>문항별 채점 비용</dt><dd>{questionCount.toLocaleString('ko-KR')}문항 × {creditPolicy.gradingQuestionCredits.toLocaleString('ko-KR')}C</dd></div>
+                </dl>
+                <div className="grading-cost-summary">예상 채점 비용 <strong>{requiredGradingCredits == null ? '—' : requiredGradingCredits.toLocaleString('ko-KR') + 'C'}</strong></div>
 
                 {insufficientGradingCredits > 0 && (
                   <p style={{ color: '#D64545' }}>
@@ -1887,7 +1826,7 @@ useEffect(() => {
 
             )}
 
-          </div>
+          </section>
           {/* 하단 버튼 */}
           <div
             style={{
@@ -2008,7 +1947,7 @@ useEffect(() => {
       {modal === 'RecognitionConfirmModal'
         && !isConfirmed
         && (
-          <RecognitionConfirmModal
+          <RecognitionConfirmModal kind={kind}
             questions={questions}
             inputType={inputType}
             requiredCredits={requiredGradingCredits}
