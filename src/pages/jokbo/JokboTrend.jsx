@@ -2,8 +2,6 @@ import { useState, useEffect } from 'react';
 import { useAtom } from 'jotai/react';
 import { tokenAtom } from '../../atoms';
 import { kaxios } from '../../config';
-import PremiumLock from '../../components/common/PremiumLock'; // [프리미엄 잠금] 추가: 잠금 화면
-import usePremium from '../../components/consult/usePremium';   // [프리미엄 잠금] 추가: 서버(/premium/check)에서 멤버십 확인
 import { toneOf, SubjectTag } from '../../components/jokbo/JokboTitle'; // [족보 과목 색] 추가: 족보 목록과 같은 과목 색 (결과 그래프에만)
 import AiWaiting from '../../components/common/AiWaiting'; // [경향 로딩] 추가: 기다리는 동안 보여 주는 공통 로딩 카드
 
@@ -18,7 +16,7 @@ const TrendLoading = () => (
 );
 
 /**
- * 오답·출제 경향
+  * 출제·오답 경향
  * URL: /jokbo?tab=trend
  * 서버: GET /jokbo/trend?subject=MATH&grade=1&exam=2-FINAL (학년 · 시험은 없으면 전체)
  * 분석은 서버가 알아서 함 - 관리자 승인 즉시 + 10분마다 (JokboAutoAnalyzer) → 화면에 새로고침 버튼 없음
@@ -310,7 +308,6 @@ function WrongTrend({ onUpload, data, gradeText, examText }) {
 
 export default function JokboTrend({ onUpload }) {
   const [token, setToken] = useAtom(tokenAtom);
-  const premium = usePremium(); // [프리미엄 잠금] 추가: null(확인 중) | true(프리미엄) | false(잠금)
   const [mode, setMode] = useState('EXAM'); // EXAM 출제 경향 / WRONG 오답 경향
 
   // 필터 - grade, exam → 전체면 ''
@@ -344,7 +341,6 @@ export default function JokboTrend({ onUpload }) {
   // 필터가 바뀌면 경향 다시 받기 - 저장된 값만 세는 거라 AI 비용 없음
   useEffect(() => {
     if(!token || !subject) return;
-    if(premium !== true) return; // [프리미엄 잠금] 추가: 프리미엄일 때만 불러옴 - 잠금(false) · 확인 중(null)이면 서버가 403으로 막아서 요청 안 보냄
     setErr('');
     // [필터 로딩] 추가: 받는 동안 표시 + 빠르게 여러 번 바꿨을 때 늦게 온 예전 결과는 버림 (alive)
     let alive = true;
@@ -364,7 +360,7 @@ export default function JokboTrend({ onUpload }) {
       })
       .finally(() => { if(alive) setRefetching(false); });
     return () => { alive = false; };
-  }, [token, subject, grade, exam, premium]); // [프리미엄 잠금] premium 추가
+}, [token, subject, grade, exam]);
 
   // 필터가 바뀌면 저장 - 다음에 이 화면을 다시 그릴 때 (1)에서 꺼내 씀
   useEffect(() => {
@@ -386,14 +382,9 @@ export default function JokboTrend({ onUpload }) {
       '--cm-pt-fill': `color-mix(in srgb, ${t.bg} 55%, #fff)` };
   };
 
-  // [프리미엄 잠금] 추가: 멤버십 확인이 끝나기 전에는 아무것도 안 그림 (잠금 화면이 깜빡이지 않게)
-  //   ※ 모든 훅(useState·useEffect 등) 뒤에 있어야 해서 여기(return 바로 위)에 둠
-  if (premium === null) return null;
-
-  // [프리미엄 잠금] 수정: 원래 <> ... </> 로 묶던 화면을 <PremiumLock> 으로 감쌈 (프리미엄이 아니면 흐리게 + 잠금 카드)
   return (
-    <PremiumLock locked={!premium} title="오답·출제 경향">
-      <div className="cm-stack">
+    <>
+        <div className="cm-stack">
         <div className="cm-seg" role="tablist">
           <button aria-selected={mode === 'EXAM'} className={mode === 'EXAM' ? 'cm-on' : ''} role="tab" type="button" onClick={() => setMode('EXAM')}>출제 경향</button>
           <button aria-selected={mode === 'WRONG'} className={mode === 'WRONG' ? 'cm-on' : ''} role="tab" type="button" onClick={() => setMode('WRONG')}>오답 경향</button>
@@ -580,7 +571,6 @@ export default function JokboTrend({ onUpload }) {
         )}
         </div>{/* [족보 과목 색] 결과 묶음 끝 */}
       </div>
-      {/* [프리미엄 잠금] 수정: 아래 </> → </PremiumLock> */}
-    </PremiumLock>
+    </>
   );
 }

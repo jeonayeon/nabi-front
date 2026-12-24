@@ -415,7 +415,7 @@ export default function ExamScheduleCard({ planTab }) {
 
         <button
           type="button"
-          className="cm-small-link esc-link"
+          className="cm-btn cm-sm cm-btn-outline esc-link"
           onClick={handleGoExam}
         >
           시험 일정 →

@@ -273,19 +273,20 @@ export default function LevelTestCreditNotice({
       {/* 정책 설명 */}
 
       <div className="lt-credit-description">
+        {compact && !creditPolicy.analysisCompleted &&
+        /^AI 종합 학습 분석에\s*[\d,]+C가 사용됩니다\.$/.test(
+          creditPolicy.message?.trim() ?? ""
+        )
+          ? "AI 분석 실패 시 차감된 크레딧은 전액 복구돼요."
+          : (
+            <>
+              {creditPolicy.message}
 
-        {creditPolicy.message}
-
-        {!creditPolicy.analysisCompleted && (
-
-          <>
-            {" "}
-            AI 분석 실패 시 차감된 크레딧은
-            전액 복구됩니다.
-          </>
-
-        )}
-
+              {!creditPolicy.analysisCompleted && (
+                <> AI 분석 실패 시 크레딧은 전액 복구돼요.</>
+              )}
+            </>
+          )}
       </div>
 
     </div>

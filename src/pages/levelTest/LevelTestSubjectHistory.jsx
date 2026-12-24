@@ -302,7 +302,9 @@ export default function LevelTestSubjectHistory({ totalCount, onAnalyze }) {
             <section className="cm-card lth-history">
                 <div className="lth-line">
                     <h2>최근 응시 내역</h2>
-                    <Link className="lt-nav-link lt-next" to="/level-test/history">전체 내역 및 비교</Link>
+                    <Link className="cm-btn cm-sm cm-btn-outline lt-next" to="/level-test/history">
+                        전체 내역 및 비교
+                    </Link>
                 </div>
                 <Filters label="응시 내역 과목" value={filter} onChange={setFilter} counts={counts} />
                 <HistoryList key={filter} sources={select(filter)} onAnalyze={onAnalyze} />

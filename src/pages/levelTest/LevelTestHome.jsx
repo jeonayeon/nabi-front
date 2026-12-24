@@ -565,8 +565,22 @@ export default function LevelTestHome() {
                                     </div>
                                     <progress max={activeTest.totalQuestionCount || 1}
                                         value={completedQuestionCount} aria-label="답안 진행률" />
-                                    <small>답안 {activeTest.answeredCount} · 모르겠어요 {activeTest.unknownCount}
-                                        {' · '}미응답 {activeTest.unansweredCount}</small>
+                                    <div className="lth-answer-stats">
+                                        <div className="lth-answer-stat lth-stat-answered">
+                                            <span>답안 완료</span>
+                                            <strong>{activeTest.answeredCount}</strong>
+                                        </div>
+
+                                        <div className="lth-answer-stat lth-stat-unknown">
+                                            <span>모르겠어요</span>
+                                            <strong>{activeTest.unknownCount}</strong>
+                                        </div>
+
+                                        <div className="lth-answer-stat lth-stat-unanswered">
+                                            <span>미응답</span>
+                                            <strong>{activeTest.unansweredCount}</strong>
+                                        </div>
+                                    </div>
                                 </>
                             )}
                             <button type="button" className="cm-btn cm-primary lth-start lt-next"

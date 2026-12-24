@@ -547,7 +547,7 @@ if (loading) {
 
           <button
             type="button"
-            className="cm-small-link tw-history-link"
+            className="cm-btn cm-sm cm-btn-outline tw-history-link"
             onClick={() => navigate('/records/history')}
           >
             학습 기록 →

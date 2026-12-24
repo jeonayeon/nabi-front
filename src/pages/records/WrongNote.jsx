@@ -941,8 +941,11 @@
 
                       {/* 재풀이 횟수 */}
                       <div
-                        className="cm-flex-between"
                         style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'flex-end',
+                          gap: '8px',
                           fontSize: '12px',
                           marginTop: '12px',
                         }}
@@ -951,7 +954,14 @@
                           재풀이 횟수
                         </span>
 
-                        <b>
+                        <b
+                          style={{
+                            background: '#F3F1EC',
+                            padding: '3px 10px',
+                            borderRadius: '999px',
+                            fontSize: '12px',
+                          }}
+                        >
                           {retryCount}회
                         </b>
                       </div>
@@ -961,6 +971,7 @@
                         style={{
                           display: 'flex',
                           gap: '8px',
+                          marginTop: '12px',
                         }}
                       >
 

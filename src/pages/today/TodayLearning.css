@@ -257,11 +257,8 @@ to { transform: rotate(-360deg); }
 
 .tw-history-link,
 .today-task-link {
-padding: 0;
-border: none;
-background: transparent;
-cursor: pointer;
-white-space: nowrap;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
 /* ========================================

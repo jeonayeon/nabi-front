@@ -35,12 +35,9 @@
 }
 
 .wr-link {
-  border: none;
-  padding: 0;
-  background: transparent;
-
   font-family: inherit;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 

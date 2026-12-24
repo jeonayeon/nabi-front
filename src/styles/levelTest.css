@@ -156,3 +156,26 @@
   margin-right: 2px;
 }
 .lt-back::before { transform: rotate(135deg); margin: 0 0 0 2px; }
+
+/* 레벨테스트 응시 화면 상단 태그 */
+.lt-solve-tags {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.lt-solve-tags > * {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    padding: 0 10px;
+    margin: 0;
+    box-sizing: border-box;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}

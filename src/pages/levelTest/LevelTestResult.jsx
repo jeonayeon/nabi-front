@@ -823,8 +823,9 @@ export default function LevelTestResult() {
 
                 </div>
 
-                <button type="button"
-                    className="lt-nav-link lt-next"
+                <button
+                    type="button"
+                    className="cm-btn cm-btn-outline"
                     onClick={() =>
                         navigate(`/level-test/compare?sessionId=${sessionId}`)
                     }

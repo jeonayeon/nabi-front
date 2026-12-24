@@ -538,7 +538,7 @@ export default function TodayTask() {
 
               <button
                 type="button"
-                className="cm-small-link today-task-link"
+                className="cm-btn cm-sm cm-btn-outline today-task-link"
                 onClick={handleGoPlanner}
                 disabled={savingId !== null}
               >

@@ -79,23 +79,238 @@ function PopupModal({
   onClose,
   onSubmit,
   unanswered,
+  questions,
   sessionId
 }) {
-  return <Modal><div className="cm-dialog-bg cm-show cm-modal-view">
-    <div className="cm-dialog cm-modal-view-body">
-      <span className="cm-modal-close" onClick={onClose}>✕</span>
-      <h3>제출할까요?</h3>
-      <p className="cm-sub">{unanswered.length ? `아직 답하지 않은 문항이 ${unanswered.length}개 있어요 (${unanswered.map(q => `${q.questionOrder}번`).join(", ")}). 미응답은 오답으로 처리돼요.` : "모든 문항에 응답했어요. 제출 후에는 답안을 변경할 수 없어요."}</p>
-      <LevelTestCreditNotice
-        sessionId={sessionId}
-        compact={true}
-      />
-      <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
-        <button className="cm-btn cm-btn-outline" style={{ flex: 1 }} onClick={onClose}>계속 풀기</button>
-        <button className="cm-btn cm-primary" style={{ flex: 1 }} onClick={onSubmit}>제출하기</button>
+  const answered = questions.filter(q => q.answered && !q.unknown);
+  const unknown = questions.filter(q => q.unknown);
+
+  const allUnknown =
+    questions.length > 0 &&
+    unknown.length === questions.length;
+
+  const allUnanswered =
+    questions.length > 0 &&
+    unanswered.length === questions.length;
+
+  const noAnswered = answered.length === 0;
+
+  const hasWarning =
+    unknown.length > 0 || unanswered.length > 0;
+
+  return (
+    <Modal>
+      <div className="cm-dialog-bg cm-show cm-modal-view">
+        <div className="cm-dialog cm-modal-view-body">
+
+          <span className="cm-modal-close" onClick={onClose}>
+            ✕
+          </span>
+
+          <h3>제출할까요?</h3>
+
+          {/* 응답 상태별 안내 */}
+          {hasWarning ? (
+            <div style={{
+              background: "#FFF7E5",
+              border: "1px solid #EBD5A6",
+              borderRadius: 12,
+              padding: "14px 16px",
+              margin: "12px 0"
+            }}>
+              <div style={{
+                fontSize: 14,
+                fontWeight: 700,
+                color: "#B7791F",
+                marginBottom: 6
+              }}>
+                {allUnknown
+                  ? "모든 문항을 모르겠어요로 선택했어요."
+                  : allUnanswered
+                    ? "아직 작성한 답안이 없어요."
+                    : noAnswered
+                      ? "실제로 작성한 답안이 없어요."
+                      : "답안을 다시 확인해 주세요."}
+              </div>
+
+              <div style={{
+                fontSize: 13,
+                lineHeight: 1.6,
+                color: "#946A2B"
+              }}>
+                {noAnswered
+                  ? "작성한 답안이 없어 정확한 학습 수준 분석이 어려울 수 있어요."
+                  : "모르겠어요 및 미응답 문항은 오답으로 처리돼요."}
+              </div>
+            </div>
+          ) : (
+            <p className="cm-sub">
+              모든 문항의 답안을 작성했어요.
+              제출 후에는 답안을 변경할 수 없어요.
+            </p>
+          )}
+
+          {/* 답안 상태 요약 카드 */}
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+            gap: 8,
+            margin: "14px 0"
+          }}>
+            {[
+              {
+                label: "답안 완료",
+                count: answered.length,
+                background: "#FDF0EB",
+                border: "1px solid #EAC5B8",
+                color: "var(--cm-pt-d)"
+              },
+              {
+                label: "모르겠어요",
+                count: unknown.length,
+                background: "#FFF7E5",
+                border: "1px dashed #D6A348",
+                color: "#B7791F"
+              },
+              {
+                label: "미응답",
+                count: unanswered.length,
+                background: "#FFFFFF",
+                border: "1px solid #D6D3CC",
+                color: "#777777"
+              }
+            ].map(item => (
+              <div
+                key={item.label}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 4,
+                  padding: "12px 4px",
+                  borderRadius: 10,
+                  background: item.background,
+                  border: item.border,
+                  color: item.color
+                }}
+              >
+                <span style={{
+                  fontSize: 12,
+                  fontWeight: 600
+                }}>
+                  {item.label}
+                </span>
+
+                <strong style={{
+                  fontSize: 20,
+                  fontWeight: 700,
+                  lineHeight: 1.2
+                }}>
+                  {item.count}
+                </strong>
+              </div>
+            ))}
+          </div>
+
+          {/* 모르겠어요 및 미응답 문항 번호 */}
+          {[
+            {
+              label: "모르겠어요 문항",
+              items: unknown,
+              background: "#FFF7E5",
+              border: "1px dashed #D6A348",
+              color: "#B7791F"
+            },
+            {
+              label: "미응답 문항",
+              items: unanswered,
+              background: "#FFFFFF",
+              border: "1px solid #D6D3CC",
+              color: "#777777"
+            }
+          ].filter(group =>
+            group.items.length > 0 &&
+            group.items.length !== questions.length
+          )
+            .map(group => (
+              <div
+                key={group.label}
+                style={{ marginBottom: 14 }}
+              >
+                <div style={{
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: group.color,
+                  marginBottom: 8
+                }}>
+                  {group.label} {group.items.length}개
+                </div>
+
+                <div style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 6
+                }}>
+                  {group.items.map(q => (
+                    <span
+                      key={q.sessionQuestionId}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        minWidth: 36,
+                        height: 26,
+                        padding: "0 8px",
+                        boxSizing: "border-box",
+                        borderRadius: 6,
+                        background: group.background,
+                        border: group.border,
+                        color: group.color,
+                        fontSize: 12,
+                        fontWeight: 600
+                      }}
+                    >
+                      {q.questionOrder}번
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+
+          {/* 기존 크레딧 안내 */}
+          <LevelTestCreditNotice
+            sessionId={sessionId}
+            compact={true}
+          />
+
+          {/* 하단 버튼 */}
+          <div style={{
+            display: "flex",
+            gap: 10,
+            marginTop: 18
+          }}>
+            <button
+              className="cm-btn cm-btn-outline"
+              style={{ flex: 1 }}
+              onClick={onClose}
+            >
+              계속 풀기
+            </button>
+
+            <button
+              className="cm-btn cm-primary"
+              style={{ flex: 1 }}
+              onClick={onSubmit}
+            >
+              {hasWarning ? "그대로 제출하기" : "제출하기"}
+            </button>
+          </div>
+
+        </div>
       </div>
-    </div>
-  </div></Modal>;
+    </Modal>
+  );
 }
 
 export default function LevelTestSolve() {
@@ -305,7 +520,17 @@ export default function LevelTestSolve() {
   const accent = "#E68066";
   return <>
     <div className="cm-flex-between" style={{ marginBottom: 4 }}>
-      <div><span className="cm-muted">레벨테스트 · <SubjectBadge subject={currentQuestion.subjectName} /></span>{" "}<span className="cm-badge" style={{ marginLeft: 8 }}>{solveData?.gradeName}·{solveData?.goalName}</span></div>
+      <div className="lt-solve-tags">
+      <span className="pl-tag cm-lt pd-lt">
+        레벨테스트
+      </span>
+
+      <SubjectBadge subject={currentQuestion.subjectName} />
+
+      <span className="cm-badge">
+        {solveData?.gradeName}·{solveData?.goalName}
+      </span>
+    </div>
       <button className="cm-helpbtn" onClick={() => setModal("GuideModal")}><span className="cm-qicon">?</span> 이용 방법</button>
     </div>
     <div className="cm-flex-between" style={{ margin: "10px 0 4px" }}>
@@ -313,7 +538,7 @@ export default function LevelTestSolve() {
       <span className="cm-muted" style={{ color: remainingSeconds <= 60 ? "#C83232" : remainingSeconds <= 300 ? "#A96916" : undefined }}>제한 {formatTime(timeLimitMinutes * 60)} · 남은 시간 {formatTime(remainingSeconds)}</span>
     </div>
     <div className="cm-bar-bg" style={{ marginBottom: 6 }}><div className="cm-bar-fill" style={{ width: `${progressRate}%` }} /></div>
-    <div style={{ textAlign: "right", marginBottom: 14 }}><button className="cm-small-link" style={{ border: 0, background: "none", cursor: "pointer" }} disabled={locked} onClick={handlePause}>{isPausing ? "저장 중…" : "중간 저장하고 나가기"}</button></div>
+    
     {errorMessage && <p role="alert" style={{ color: "#C83232" }}>{errorMessage}</p>}
     <div className="cm-row" style={{ alignItems: "flex-start" }}>
       <div className="cm-col" style={{ flex: 2, minWidth: 0 }}>
@@ -327,18 +552,99 @@ export default function LevelTestSolve() {
           })}
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14 }}>
-          <button className="cm-small-link" aria-pressed={!!currentQuestion.unknown} disabled={locked} onClick={() => handleSaveAnswer("UNKNOWN")} style={{ border: 0, background: "none", color: currentQuestion.unknown ? accent : undefined, fontWeight: currentQuestion.unknown ? 700 : undefined }}>{currentQuestion.unknown ? "모르겠어요 ✓" : "모르겠어요"}</button>
+          <button
+            type="button"
+            className="cm-btn cm-btn-outline"
+            aria-pressed={!!currentQuestion.unknown}
+            disabled={locked}
+            onClick={() => handleSaveAnswer("UNKNOWN")}
+            style={{
+              background: currentQuestion.unknown ? "#FFF7E5" : undefined,
+              borderColor: currentQuestion.unknown ? "#D6A348" : undefined,
+              color: currentQuestion.unknown ? "#B7791F" : undefined
+            }}
+          >
+            {currentQuestion.unknown ? "모르겠어요" : "모르겠어요"}
+          </button>
           <div style={{ display: "flex", gap: 10 }}><button className="cm-btn cm-btn-outline lt-back" disabled={busy || currentIndex === 0} onClick={() => handleMoveQuestion(currentIndex - 1)}>이전</button><button className="cm-btn cm-primary lt-next" disabled={busy || currentIndex === questions.length - 1} onClick={() => handleMoveQuestion(currentIndex + 1)}>다음</button></div>
         </div>
         {isSaving && <p className="cm-muted" role="status">답안 저장 중…</p>}
       </div>
       <div className="cm-col"><div className="cm-card">
+        <div className="cm-flex-between" style={{ alignItems: "center", gap: 8 }}>
         <b>문항목록</b>
+
+        <button
+          type="button"
+          className="cm-btn cm-btn-outline"
+          disabled={locked}
+          onClick={handlePause}
+          style={{
+            height: 30,
+            minHeight: 30,
+            padding: "0 10px",
+            fontSize: 12,
+            whiteSpace: "nowrap"
+          }}
+        >
+          {isPausing ? "저장 중…" : "중간 저장하고 나가기"}
+        </button>
+      </div>
         <div className="cm-muted" style={{ marginTop: 6, fontSize: 13 }}>응답 {questions.length - unanswered.length} / {questions.length} · {progressRate}%</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 6, margin: "12px 0" }}>
-          {questions.map((q, idx) => <button key={q.sessionQuestionId} type="button" aria-current={idx === currentIndex ? "step" : undefined} aria-label={`${q.questionOrder}번 ${q.unknown ? "모르겠어요" : q.answered ? "응답 완료" : "미응답"}`} disabled={busy} onClick={() => handleMoveQuestion(idx)} style={{ textAlign: "center", padding: "8px 0", borderRadius: 8, cursor: "pointer", fontSize: 15, border: `1px ${q.unknown ? "dashed" : "solid"} ${q.unknown ? accent : "var(--line)"}`, outline: idx === currentIndex ? `2px solid ${accent}` : "none", outlineOffset: 1, background: q.answered ? "var(--ink)" : "#fff", color: q.answered ? "#fff" : q.unknown ? accent : "var(--muted)" }}>{q.questionOrder}</button>)}
+          {questions.map((q, idx) => <button key={q.sessionQuestionId} type="button" aria-current={idx === currentIndex ? "step" : undefined} aria-label={`${q.questionOrder}번 ${q.unknown ? "모르겠어요" : q.answered ? "응답 완료" : "미응답"}`} disabled={busy} onClick={() => handleMoveQuestion(idx)} style={{ textAlign: "center", padding: "8px 0", borderRadius: 8, cursor: "pointer", fontSize: 15, border: `1px ${q.unknown ? "dashed" : "solid"} ${q.unknown ? "#D6A348" : "var(--line)"}`, outline: idx === currentIndex ? `2px solid ${accent}` : "none", outlineOffset: 1, background: q.unknown ? "#FFF7E5" : q.answered ? "#FDF0EB" : "#fff",
+color: q.unknown ? "#B7791F" : q.answered ? "var(--cm-pt-d)" : "var(--muted)" }}>{q.questionOrder}</button>)}
         </div>
-        <div className="cm-muted" style={{ fontSize: 13, lineHeight: 1.7 }}>■ 푼 문항 &nbsp; □ 남은 문항 &nbsp; 점선 = 모르겠어요</div>
+        <div
+          className="cm-muted"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 12,
+            fontSize: 13,
+            lineHeight: 1.7
+          }}
+        >
+          {/* 푼 문항 */}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <span style={{
+              width: 11,
+              height: 11,
+              background: "#FDF0EB",
+              border: "1px solid var(--cm-pt-d)",
+              borderRadius: 2,
+              boxSizing: "border-box"
+            }} />
+            푼 문항
+          </span>
+
+          {/* 남은 문항 */}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <span style={{
+              width: 11,
+              height: 11,
+              background: "#fff",
+              border: "1px solid #999",
+              borderRadius: 2,
+              boxSizing: "border-box"
+            }} />
+            남은 문항
+          </span>
+
+          {/* 모르겠어요 */}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <span style={{
+              width: 11,
+              height: 11,
+              background: "#FFF7E5",
+              border: "1px dashed #D6A348",
+              borderRadius: 2,
+              boxSizing: "border-box"
+            }} />
+            모르겠어요
+          </span>
+        </div>
         <button className="cm-btn cm-primary" style={{ width: "100%", marginTop: 14 }} disabled={locked} onClick={() => setModal("PopupModal")}>제출하기</button>
       </div></div>
     </div>
@@ -346,6 +652,7 @@ export default function LevelTestSolve() {
     {modal === "PopupModal" && (
       <PopupModal
         unanswered={unanswered}
+        questions={questions}
         sessionId={sessionId}
         onClose={() => setModal(null)}
         onSubmit={finishTest}

@@ -279,42 +279,83 @@ export default function JokboList({ myPoint, setMyPoint, pointVersion }) {
             </div>
           </div>
 
+          {/* 학년 필터 */}
           <div className="jb-f-two">
-            <div className="jb-f-g">
-              <span className="jb-f-k">과목</span>
-              <div className="cm-chips">
-                <button className={`cm-chip cm-sm${subjects.length === 0 ? ' cm-on' : ''}`}
-                  type="button" onClick={()=>pick(setSubjects, [])}>전체</button>
-                {SUBJECT_LIST.map((s) => (
-                  <button key={s} className={`cm-chip cm-sm jb-subj-chip${subjects.includes(s) ? ' cm-on' : ''}`}
-                  style={toneStyle(s)} /* [족보 과목 색] 추가: 칩에 과목 색 점 · 고르면 과목 색 */
-                  type="button" onClick={()=>toggle(setSubjects, s)}>{s}</button>
-                ))}
-              </div>
-            </div>
-
             <div className="jb-f-g">
               <span className="jb-f-k">학년</span>
               <div className="cm-chips">
-                <button className={`cm-chip cm-sm${grades.length === 0 ? ' cm-on' : ''}`}
-                  type="button" onClick={()=>pick(setGrades, [])}>전체</button>
+                <button
+                  className={`cm-chip cm-sm${grades.length === 0 ? ' cm-on' : ''}`}
+                  type="button"
+                  onClick={() => pick(setGrades, [])}
+                >
+                  전체
+                </button>
+
                 {GRADE_LIST.map((g) => (
-                  <button key={g} className={`cm-chip cm-sm${grades.includes(g) ? ' cm-on' : ''}`}
-                  type="button" onClick={()=>toggle(setGrades, g)}>고{g}</button>
+                  <button
+                    key={g}
+                    className={`cm-chip cm-sm${grades.includes(g) ? ' cm-on' : ''}`}
+                    type="button"
+                    onClick={() => toggle(setGrades, g)}
+                  >
+                    고{g}
+                  </button>
                 ))}
               </div>
             </div>
           </div>
 
+          {/* 과목 필터 */}
+          <div className="jb-f-two">
+            <div className="jb-f-g">
+              <span className="jb-f-k">과목</span>
+              <div className="cm-chips">
+                <button
+                  className={`cm-chip cm-sm${subjects.length === 0 ? ' cm-on' : ''}`}
+                  type="button"
+                  onClick={() => pick(setSubjects, [])}
+                >
+                  전체
+                </button>
+
+                {SUBJECT_LIST.map((s) => (
+                  <button
+                    key={s}
+                    className={`cm-chip cm-sm jb-subj-chip${subjects.includes(s) ? ' cm-on' : ''}`}
+                    style={toneStyle(s)}
+                    type="button"
+                    onClick={() => toggle(setSubjects, s)}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* 시험 필터 */}
           <div className="jb-f-two">
             <div className="jb-f-g">
               <span className="jb-f-k">시험</span>
               <div className="cm-chips">
-                <button className={`cm-chip cm-sm${exams.length === 0 ? ' cm-on' : ''}`}
-                  type="button" onClick={()=>pick(setExams, [])}>전체</button>
+                <button
+                  className={`cm-chip cm-sm${exams.length === 0 ? ' cm-on' : ''}`}
+                  type="button"
+                  onClick={() => pick(setExams, [])}
+                >
+                  전체
+                </button>
+
                 {EXAM_LIST.map((e) => (
-                  <button key={e.key} className={`cm-chip cm-sm${exams.includes(e.key) ? ' cm-on' : ''}`}
-                    type="button" onClick={()=>toggle(setExams, e.key)}>{e.label}</button>
+                  <button
+                    key={e.key}
+                    className={`cm-chip cm-sm${exams.includes(e.key) ? ' cm-on' : ''}`}
+                    type="button"
+                    onClick={() => toggle(setExams, e.key)}
+                  >
+                    {e.label}
+                  </button>
                 ))}
               </div>
             </div>

@@ -370,7 +370,7 @@ export default function Header({ guest = false }) {
                   {' '}
                   <Link to="/jokbo?tab=owned">보유 중인 족보</Link>
                   {' '}
-                  <Link to="/jokbo?tab=trend">오답·출제 경향</Link>
+                  <Link to="/jokbo?tab=trend">출제·오답 경향</Link>
                   {' '}
                   <Link to="/jokbo?tab=mine">내가 올린 자료</Link>
                 </div>

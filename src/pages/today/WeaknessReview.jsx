@@ -421,7 +421,7 @@ export default function WeaknessReview() {
 
           <button
             type="button"
-            className="cm-small-link wr-link"
+            className="cm-btn cm-sm cm-btn-outline wr-link"
             onClick={handleGoWeakness}
           >
 
@@ -718,15 +718,16 @@ export default function WeaknessReview() {
               })}
 
             </div>
-
+            <br/>
 
             {/* 전체 오답노트 이동 */}
 
             <button
               type="button"
-              className="cm-small-link wr-link wr-all-link"
+              className="cm-btn cm-sm cm-btn-outline wr-link wr-all-link"
               onClick={handleGoWrongNote}
             >
+            
 
               전체 오답노트 보기 →
 

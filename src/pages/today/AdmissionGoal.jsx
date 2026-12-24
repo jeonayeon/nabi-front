@@ -235,7 +235,7 @@ export default function AdmissionGoal() {
 
         <button
           type="button"
-          className="cm-small-link ag-link"
+          className="cm-btn cm-sm cm-btn-outline ag-link"
           onClick={handleGoGoal}
         >
           목표 관리 →
