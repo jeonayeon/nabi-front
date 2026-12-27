@@ -1359,3 +1359,26 @@ font-size: 13px;
   margin-left: auto;
   white-space: nowrap;
 }
+
+/* 오늘의 할 일 - 기본 5행 표시 및 내부 스크롤 */
+.today-task-card {
+  --task-row-height: 64px;
+}
+
+/* 학습 목록 스크롤 영역 */
+.today-plan-tasks :has(> .today-task-item) {
+  height: calc(var(--task-row-height) * 5);
+  max-height: calc(var(--task-row-height) * 5);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #D8D8D8 transparent;
+  scrollbar-gutter: stable;
+  box-sizing: border-box;
+}
+
+/* 학습 목록 행 높이 통일 */
+.today-task-card .today-task-row {
+  min-height: var(--task-row-height);
+  box-sizing: border-box;
+}
