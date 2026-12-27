@@ -1337,3 +1337,25 @@ font-size: 13px;
     color: var(--muted, #777);
 }
 
+/* 오늘의 학습 상단 한 줄 정렬 */
+.today-task-card .today-task-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.today-task-header .today-task-tabs {
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.today-task-header .today-task-header-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  white-space: nowrap;
+}

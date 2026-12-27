@@ -480,52 +480,44 @@ export default function TodayTask() {
       data-plan={planTab}
     >
 
-      {/* 내신·정시 탭 */}
-
-      <div
-        className="cm-pill-toggle today-task-tabs"
-        style={{ marginBottom: '14px' }}
-      >
-
-        <button
-          type="button"
-          className={
-            planTab === 'naesin'
-              ? 'today-task-tab is-active'
-              : 'today-task-tab'
-          }
-          disabled={savingId !== null}
-          aria-pressed={planTab === 'naesin'}
-          onClick={() => handleTabChange('naesin')}
-        >
-          내신 플랜
-        </button>
-
-        <button
-          type="button"
-          className={
-            planTab === 'jeongsi'
-              ? 'today-task-tab is-active'
-              : 'today-task-tab'
-          }
-          disabled={savingId !== null}
-          aria-pressed={planTab === 'jeongsi'}
-          onClick={() => handleTabChange('jeongsi')}
-        >
-          정시 플랜
-        </button>
-
-      </div>
-
       <div className="today-dashboard-grid today-main-grid">
         <div className="today-plan-tasks">
-          {/* 학습 제목 및 플래너 이동 */}
 
+          {/* 플랜 선택 및 학습 진행 현황 */}
           <div className="cm-flex-between today-task-header">
 
-            <b>
-              {config.label} 플랜 · 오늘의 할 일
-            </b>
+            {/* 내신·정시 탭 */}
+            <div className="cm-pill-toggle today-task-tabs">
+
+              <button
+                type="button"
+                className={
+                  planTab === 'naesin'
+                    ? 'today-task-tab is-active'
+                    : 'today-task-tab'
+                }
+                disabled={savingId !== null}
+                aria-pressed={planTab === 'naesin'}
+                onClick={() => handleTabChange('naesin')}
+              >
+                내신 플랜
+              </button>
+
+              <button
+                type="button"
+                className={
+                  planTab === 'jeongsi'
+                    ? 'today-task-tab is-active'
+                    : 'today-task-tab'
+                }
+                disabled={savingId !== null}
+                aria-pressed={planTab === 'jeongsi'}
+                onClick={() => handleTabChange('jeongsi')}
+              >
+                정시 플랜
+              </button>
+
+            </div>
 
             <span className="cm-muted today-task-header-info">
 
