@@ -237,7 +237,7 @@ export default function NaesinPlanerMakeDraft() {
             </p>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
+        <div className="pl-progress-banner" style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", minWidth: "74px", whiteSpace: "nowrap" }}>
             <div className="cm-stepcircle cm-done">✓</div>
             <div style={{ fontSize: "12px", color: "var(--ink)", fontWeight: 500 }}>기간·목표시험</div>

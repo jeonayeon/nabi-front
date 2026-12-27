@@ -146,7 +146,7 @@ const EXAM_LABEL = { MIDTERM: '중간고사', FINAL: '기말고사' };
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: '16px' }}>
           <div className="cm-section-title" style={{ margin: 0 }}>족보 상세</div>
-          <span className="cm-small-link" onClick={() => navigate('/admin/jokbo/list')}>목록으로</span>
+          <button type="button" className="cm-btn cm-sm cm-btn-outline" onClick={() => navigate('/admin/jokbo/list')}>목록으로</button>
         </div>
 
         <table style={{ width: '100%', borderSpacing: '0 2px' }}>

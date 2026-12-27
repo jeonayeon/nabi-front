@@ -131,7 +131,7 @@ export default function AdminCertDetail() {
           <div className="cm-section-title" style={{ margin: "0" }}>
             합격 인증 상세 · <span style={{ color: "#2b2727" }}>C-{cert.proofId}</span>
           </div>
-          <span className="cm-small-link" onClick={() => navigate('/admin/certs/list')}>목록으로</span>
+          <button type="button" className="cm-btn cm-sm cm-btn-outline" onClick={() => navigate('/admin/certs/list')}>목록으로</button>
         </div>
 
 

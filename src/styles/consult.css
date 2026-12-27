@@ -460,3 +460,154 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 입시 상담 - 대학별 지원 판정 카드 */
+.cs-adm-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 14px;
+}
+
+.cs-adm-list {
+  display: grid;
+  gap: 14px;
+}
+
+.cs-adm-card {
+  min-width: 0;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid var(--line, #e7e4df);
+  border-radius: 16px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.cs-adm-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.cs-adm-school {
+  flex: 1;
+  min-width: 0;
+}
+
+.cs-adm-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 15px;
+}
+
+.cs-adm-name b {
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.cs-adm-method {
+  font-size: 12.5px;
+  margin-top: 5px;
+}
+
+.cs-adm-head .cm-verdict {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+
+.cs-adm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cs-adm-stat {
+  min-width: 0;
+  background: #f7f6f2;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.cs-adm-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted, #777);
+  margin-bottom: 6px;
+}
+
+.cs-adm-stat strong {
+  font-size: 18px;
+  color: var(--ink, #252525);
+}
+
+.cs-adm-stat .cm-muted {
+  margin-top: 5px;
+}
+
+.cs-adm-min {
+  border-top: 1px solid var(--line, #e7e4df);
+  padding-top: 14px;
+  margin-top: 16px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.cs-adm-min-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.cs-adm-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.cs-adm-rule {
+  color: var(--ink, #252525);
+}
+
+.cs-adm-detail {
+  margin-top: 8px;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+}
+
+.cs-adm-card .is-met {
+  background: #e7f3ec;
+  color: #33795f;
+}
+
+.cs-adm-card .is-unmet {
+  background: #fcece8;
+  color: #b65345;
+}
+
+@media (max-width: 600px) {
+  .cs-adm-card {
+    padding: 14px;
+  }
+
+  .cs-adm-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cs-adm-name b {
+    font-size: 16px;
+  }
+}

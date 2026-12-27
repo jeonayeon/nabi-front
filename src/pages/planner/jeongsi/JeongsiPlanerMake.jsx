@@ -321,7 +321,7 @@ export default function JeongsiPlanerMake() {
             <p>단계별로 알려 주시면 AI가 플랜 초안을 만들어요</p>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
+        <div className="pl-progress-banner" style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", minWidth: "74px", whiteSpace: "nowrap" }}>
             <div className="cm-stepcircle cm-on">1</div>
             <div style={{ fontSize: "12px", color: "var(--ink)", fontWeight: 650 }}>기간·목표시험</div>

@@ -433,7 +433,13 @@ export default function ConsultSetup() {
                             : <>{' '}{naesinRange} 평균 {Number(setup.naesinAvg).toFixed(2)}등급</>}
                         </p>
                       </div>
-                      <a className="cm-ulink" onClick={() => navigate('/mypage/grade')}>항목 보기</a>
+                      <button
+                        type="button"
+                        className="cm-btn cm-sm cm-btn-outline"
+                        onClick={() => navigate('/mypage/grade')}
+                      >
+                        항목 보기
+                      </button>
                     </div>
                     <p className="cm-tiny cm-muted" style={{ marginTop: "-6px" }}>대학마다 반영 과목 · 학년 비율이 달라 대학별로 따로 계산해요</p>
                   </>
@@ -477,8 +483,13 @@ export default function ConsultSetup() {
                           }
                         </p>
                       </div>
-                      <a className="cm-ulink"
-                        onClick={() => navigate('/mypage/record')}>항목 보기</a>
+                      <button
+                        type="button"
+                        className="cm-btn cm-sm cm-btn-outline"
+                        onClick={() => navigate('/mypage/record')}
+                      >
+                        항목 보기
+                      </button>
                     </div>
                   </>
                 )}

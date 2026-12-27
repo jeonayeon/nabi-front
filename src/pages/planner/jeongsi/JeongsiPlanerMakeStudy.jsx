@@ -159,7 +159,7 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
     <>
     <Modal>
       <div className="cm-dialog-bg cm-show cm-modal-view">
-        <div className="cm-dialog pl-wide cm-modal-view-body">
+        <div className="cm-dialog pl-wide cm-modal-view-body pl-toc-dialog">
           <span className="cm-modal-close" onClick={onClose}>✕</span>
           <h3>{isRow ? '교재 목차' : '진도 목록'}</h3>
           <p className="cm-sub">
@@ -167,7 +167,9 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
               ? `${row?.title || '이 교재'}의 목차를 직접 적거나, 사진을 올려 AI가 읽게 할 수 있어요. 학습 제안은 이 목차의 단원 이름을 바탕으로 만들어져요. 목차가 없으면 플랜은 만들어지지만 학습 제안은 만들어지지 않아요.`
               : '교재 목차나 인강 강의 목록을 찍은 사진이면 돼요. AI가 과목별 항목 이름과 쪽수를 읽어 두면 플랜을 짤 때 참고해요. 안 올려도 플랜은 만들어져요.'}
           </p>
-          {!draft && (
+          <div className="pl-toc-layout">
+  <div className="pl-toc-list">
+    {!draft && (
             <div style={{ marginTop: '4px', border: '1px dashed var(--line, #ccc)', borderRadius: '10px', padding: '22px 14px', textAlign: 'center' }}>
               <div className="cm-muted" style={{ fontSize: '13px', marginBottom: '10px' }}>아직 목차가 없어요</div>
               <button className="cm-btn cm-primary"
@@ -185,11 +187,11 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
                 </div>
                 <span style={{ display: 'flex', gap: '14px' }}>
                   {draft.length > 0 && (
-                    <span className="cm-small-link" style={{ color: 'var(--bad)', cursor: 'pointer' }}
+                    <button type="button" className="cm-btn cm-sm cm-btn-outline" style={{ color: 'var(--bad)', cursor: 'pointer' }}
                       onClick={() => setDlg({ title: '목차를 모두 지울까요?', message: '저장을 눌러야 반영돼요.', confirmLabel: '모두 지우기', danger: true,
-                        onConfirm: () => { setDraft([]); setEditing(false) } })}>전체 삭제</span>
+                        onConfirm: () => { setDraft([]); setEditing(false) } })}>전체 삭제</button>
                   )}
-                  <span className="cm-small-link" style={{ cursor: 'pointer' }} onClick={() => (editing ? finishEditing() : setEditing(true))}>{editing ? '고치기 끝' : '고치기'}</span>
+                  <button type="button" className="cm-btn cm-sm cm-btn-outline" style={{ cursor: 'pointer' }} onClick={() => (editing ? finishEditing() : setEditing(true))}>{editing ? '고치기 끝' : '고치기'}</button>
                 </span>
               </div>
               <div style={{ maxHeight: '340px', overflowY: 'auto', border: '1px solid var(--line, #ddd)', borderRadius: '10px', padding: '4px 14px' }}>
@@ -217,11 +219,23 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
                           e.preventDefault()
                           if ((u.name ?? '').trim() !== '') insertUnitAfter(idx)   // 쪽까지 적고 엔터 → 아래에 새 줄
                         }} />
-                      <span onClick={() => updateUnit(idx, 'level', u.level === 2 ? 1 : 2)} className="cm-small-link"
-                        style={{ width: '62px', flex: 'none', textAlign: 'center', whiteSpace: 'nowrap', fontSize: '12px', visibility: idx === 0 ? 'hidden' : 'visible' }}>
-                        {u.level === 2 ? '단원으로' : '소단원으로'}</span>
-                      <span onClick={() => insertUnitAfter(idx)} className="cm-small-link" style={{ whiteSpace: 'nowrap', fontSize: '12px' }}>↓ 아래에 줄 추가</span>
-                      <span onClick={() => removeUnit(idx)} className="cm-small-link" style={{ color: 'var(--bad)', whiteSpace: 'nowrap', fontSize: '12px' }}>삭제</span>
+                      <button type="button" onClick={() => updateUnit(idx, 'level', u.level === 2 ? 1 : 2)} className="cm-btn cm-sm cm-btn-outline"
+                        style={{ minWidth: '62px', flex: 'none', textAlign: 'center', whiteSpace: 'nowrap', fontSize: '12px', visibility: idx === 0 ? 'hidden' : 'visible' }}>
+                        {u.level === 2 ? '단원으로' : '소단원으로'}</button>
+                      <button type="button" onClick={() => insertUnitAfter(idx)} className="cm-btn cm-sm cm-btn-outline" style={{ whiteSpace: 'nowrap', fontSize: '12px' }}>↓ 아래에 줄 추가</button>
+                      <button
+                        type="button"
+                        className="cm-btn cm-sm cm-btn-outline"
+                        style={{
+                          color: "var(--bad)",
+                          textAlign: "center",
+                          whiteSpace: "nowrap",
+                          flexShrink: 0
+                        }}
+                        onClick={() => deleteRow(i)}
+                      >
+                        삭제
+                      </button>
                     </div>
                   ) : (u.name ?? '').trim() === '' ? null : (
                     <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', padding: '7px 0', fontSize: '13.5px',
@@ -245,7 +259,8 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
               )}
             </div>
           )}
-          <div style={{ marginTop: '20px', paddingTop: '14px', borderTop: '1px solid var(--line, #eee)' }}>
+          </div>
+<div className="pl-toc-upload">
             <div className="pl-lbl">
               사진으로 불러오기 <span className="cm-muted" style={{ fontWeight: 500 }}>(선택) · {files.length}장 · 한 번에 최대 10장</span>
             </div>
@@ -266,11 +281,12 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
             {' '}
             <span className="cm-btn cm-sm cm-btn-outline" style={{ marginTop: "6px" }}>사진 고르기</span>
           </label>
+<div className="pl-ok pl-toc-guide">사진을 올릴 때는 목차나 범위표가 한 장에 다 보이게, 글자가 흐리지 않게 찍어 주세요. 읽은 내용이 틀리면 [고치기]로 바로 고칠 수 있어요.</div>
           {files.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
+            <div className="pl-toc-preview">
               {urls.map((u, idx) => (
-                <div key={idx} style={{ position: 'relative', width: '84px', height: '112px', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--line, #ddd)' }}>
-                  <img src={u} alt={`${idx + 1}번째 사진`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div key={idx} className="pl-toc-preview-item">
+                  <img src={u} alt={`${idx + 1}번째 사진`}  />
                   <span style={{ position: 'absolute', left: '4px', top: '4px', background: 'rgba(0,0,0,.6)', color: '#fff', fontSize: '11px', padding: '1px 6px', borderRadius: '10px' }}>{idx + 1}</span>
                   <span onClick={() => removeFile(idx)}
                     style={{ position: 'absolute', right: '4px', top: '4px', background: 'rgba(0,0,0,.6)', color: '#fff', fontSize: '11px', width: '18px', height: '18px', lineHeight: '18px', textAlign: 'center', borderRadius: '50%', cursor: 'pointer' }}>✕</span>
@@ -287,7 +303,8 @@ function PhotoModal({ onClose, target, row, onRead, onSave, loading, result, err
             <div className="pl-ok" style={{ marginTop: '12px', color: 'var(--bad)' }}>{TOC_REASON[result.reason] ?? TOC_REASON.OTHER}</div>
           )}
           </div>
-          <div className="pl-ok" style={{ marginTop: "12px" }}>사진을 올릴 때는 목차나 범위표가 한 장에 다 보이게, 글자가 흐리지 않게 찍어 주세요. 읽은 내용이 틀리면 [고치기]로 바로 고칠 수 있어요.</div>
+          
+          </div>
           <div className="pl-mfoot">
             <span style={{ flex: 1 }}></span>
             <button className="cm-btn cm-btn-outline" onClick={onClose}>취소</button>
@@ -399,7 +416,7 @@ function JeongsiPlanerMakeStudyReview({ interp, setInterp, subList, onBack, onNe
             </p>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
+        <div className="pl-progress-banner" style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", minWidth: "74px", whiteSpace: "nowrap" }}>
             <div className="cm-stepcircle cm-done">✓</div>
             <div style={{ fontSize: "12px", color: "var(--ink)", fontWeight: 500 }}>기간·목표시험</div>
@@ -447,7 +464,7 @@ function JeongsiPlanerMakeStudyReview({ interp, setInterp, subList, onBack, onNe
                         {reflectedOf(it) && <div className="cm-muted" style={{ fontSize: "12px", marginTop: "2px" }}>반영 · {reflectedOf(it)}</div>}
                         {it.note && <div style={{ fontSize: "12px", marginTop: "4px", color: "#b4561f" }}>⚑ {it.note}</div>}
                       </div>
-                      <span className="cm-small-link" style={{ textDecoration: "underline", cursor: "pointer" }} onClick={() => setEditKey(it.itemKey)}>고치기</span>
+                      <button type="button" className="cm-btn cm-sm cm-btn-outline" style={{  cursor: "pointer" }} onClick={() => setEditKey(it.itemKey)}>고치기</button>
                     </div>
                   ) : (
                     <div style={{ display: "grid", gap: "8px" }}>
@@ -480,7 +497,7 @@ function JeongsiPlanerMakeStudyReview({ interp, setInterp, subList, onBack, onNe
                         </>
                       )}  
                       <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span className="cm-small-link" style={{ textDecoration: "underline", cursor: "pointer" }} onClick={() => remove(sub.subject, it.itemKey)}>이 항목 삭제</span>
+                        <button type="button" className="cm-btn cm-sm cm-btn-outline" style={{  cursor: "pointer" }} onClick={() => remove(sub.subject, it.itemKey)}>이 항목 삭제</button>
                         <button className="cm-btn cm-sm cm-primary" onClick={() => finishEdit(sub.subject, it)}>완료</button>
                       </div>
                     </div>
@@ -958,7 +975,7 @@ const goNext = () => {
             <p>지금 쓰는 교재·인강과 이번 플랜에서 나갈 진도를 알려 주면 분량을 짤 때 참고해요</p>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
+        <div className="pl-progress-banner" style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", minWidth: "74px", whiteSpace: "nowrap" }}>
             <div className="cm-stepcircle cm-done">✓</div>
             <div style={{ fontSize: "12px", color: "var(--ink)", fontWeight: 500 }}>기간·목표시험</div>
@@ -1074,8 +1091,8 @@ const goNext = () => {
                   setTocError('')
                   setModal('PhotoModal');
                 }}>{row.toc ? `목차 ${row.toc.units.length}줄 보기` : '목차 넣기'}</button>
-                <span className="cm-small-link" style={{ color: "var(--bad)", textAlign: "center" }}
-                    onClick={()=> deleteRow(i)}>삭제</span>
+                <button type="button" className="cm-btn cm-sm cm-btn-outline" style={{ color: "var(--bad)", textAlign: "center" }}
+                    onClick={()=> deleteRow(i)}>삭제</button>
               </div>
             ))}
             <datalist>

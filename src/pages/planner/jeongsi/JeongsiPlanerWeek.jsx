@@ -524,14 +524,14 @@ export default function JeongsiPlanerWeek() {
               <div className="cm-opt" onClick={() => navigate('/jeongsiPlaner/month')}>월간</div>
             </div>
             <div className="pl-acts">
-              <button className="pl-pastbtn" title="끝난 정시 플랜을 읽기 전용으로 봐요" onClick={() => setModal('PastPlansModal')}>
+              <button type="button" className="cm-btn cm-sm cm-btn-outline pl-history-btn" title="끝난 정시 플랜을 읽기 전용으로 봐요" onClick={() => setModal('PastPlansModal')}>
                 지난 플랜{' '}
                 <b>{data.pastPlanList.length}</b>
               </button>
-              <i aria-hidden="true" className="pl-sep"></i>
-              <span className="cm-small-link" onClick={() => navigate('/jeongsiPlaner/modify')}>수정하기</span>
-              <i aria-hidden="true" className="pl-sep"></i>
-              <span className="cm-small-link" title="이 플랜을 끝내고 지난 플랜으로 옮겨요" onClick={() => setModal('EndPlanModal')}>끝내기</span>
+              
+              <button type="button" className="cm-btn cm-sm cm-btn-outline" onClick={() => navigate('/jeongsiPlaner/modify')}>수정하기</button>
+              
+              <button type="button" className="cm-btn cm-sm cm-btn-outline dt-remove-btn" title="이 플랜을 끝내고 지난 플랜으로 옮겨요" onClick={() => setModal('EndPlanModal')}>끝내기</button>
             </div>
           </div>
           <div className="pl-filterrow">

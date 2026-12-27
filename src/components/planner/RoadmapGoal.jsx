@@ -99,7 +99,13 @@ export default function RoadmapGoal({ apiBase, enabled, subjects, value, onChang
       ) : (
         <div className="cm-muted">
           아직 만든 {pct ? '정시' : '수시'} 로드맵이 없어요. 과목별 목표 등급은 직접 넣을 수 있어요.{' '}
-          <span className="cm-small-link" onClick={() => navigate('/consult/roadmap')}>로드맵 만들러 가기 ›</span>
+          <button
+            type="button"
+            className="cm-btn cm-sm cm-btn-outline"
+            onClick={() => navigate('/consult/roadmap')}
+          >
+            로드맵 만들러 가기 ›
+          </button>
         </div>
       )}
 

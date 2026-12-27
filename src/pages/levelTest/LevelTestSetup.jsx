@@ -503,10 +503,27 @@ export default function LevelTestSetup() {
         </div>
       </div>
       <div className="lt-setup">
-        <ol className="lts-steps" aria-label="레벨테스트 진행 단계">
+        <ol
+          className="cs-flow-line"
+          aria-label="레벨테스트 진행 단계"
+          style={{
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+            margin: "0 0 20px"
+          }}
+        >
           {STAGES.map((stage, index) => (
-            <li key={stage} aria-current={index === 0 ? 'step' : undefined}>
-              <span>{index + 1}</span>{stage}
+            <li
+              key={stage}
+              aria-current={index === 0 ? 'step' : undefined}
+            >
+              {index > 0 && (
+                <span className="cs-flow-arrow" aria-hidden="true">
+                  →
+                </span>
+              )}
+
+              <span className="cs-no">{index + 1}</span>
+              {stage}
             </li>
           ))}
         </ol>
@@ -619,9 +636,9 @@ export default function LevelTestSetup() {
             </aside>
           </div>
         )}
-        <button type="button" className="lt-nav-link lt-back"
+        <button type="button" className="cm-btn cm-btn-outline" style={{ marginTop: "20px" }}
           disabled={isGenerating} onClick={() => navigate('/level-test')}>
-          레벨테스트 홈
+          ← 레벨테스트 홈
         </button>
       </div>
 

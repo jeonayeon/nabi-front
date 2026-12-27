@@ -152,7 +152,7 @@ export default function NaesinPlanerMakeSubjects() {
             <p>과목마다 언제 무엇을 할지 날짜별로 확인해요 · 과목별 플랜은 만들 때만 보여요</p>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
+        <div className="pl-progress-banner" style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", minWidth: "74px", whiteSpace: "nowrap" }}>
             <div className="cm-stepcircle cm-done">✓</div>
             <div style={{ fontSize: "12px", color: "var(--ink)", fontWeight: 500 }}>기간·목표시험</div>
@@ -193,7 +193,17 @@ export default function NaesinPlanerMakeSubjects() {
                 <span key={ti} className="cm-badge cm-badge-dark">{t}</span>
               ))}
             </div>
-            <button className="cm-btn cm-sm cm-primary" onClick={() => navigate(`/naesinPlaner/make/subject/${it.code}`)}>{it.meta.name} 플랜 보기</button>
+            <button
+              className="cm-btn cm-sm pl-subject-plan-btn"
+              style={{
+                backgroundColor: it.meta.color,
+                borderColor: it.meta.color,
+                color: "#302C29"
+              }}
+              onClick={() => navigate(`/naesinPlaner/make/subject/${it.code}`)}
+            >
+              {it.meta.name} 플랜 보기
+            </button>
           </div>
         ))}
         {cards.length > 0 && (

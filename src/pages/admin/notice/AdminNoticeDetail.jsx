@@ -102,7 +102,7 @@ export default function AdminNoticeDetail() {
       <div className="cm-card">
         <div className="cm-flex-between" style={{ marginBottom: '16px' }}>
           <div className="cm-section-title" style={{ margin: 0 }}>공지 상세</div>
-          <span className="cm-small-link" onClick={() => navigate('/admin/notice/list')}>목록으로</span>
+          <button type="button" className="cm-btn cm-sm cm-btn-outline" onClick={() => navigate('/admin/notice/list')}>목록으로</button>
         </div>
         <table>
           <tbody>

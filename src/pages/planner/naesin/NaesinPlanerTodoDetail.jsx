@@ -354,9 +354,13 @@ export default function NaesinPlanerTodoDetail() {
     <>
       <div className={THEME}>
         <div className="dt-back">
-          <span className="cm-small-link" onClick={() => (ended ? navigate(-1) : navigate(`${BASE}/week`))}>
+          <button
+            type="button"
+            className="cm-btn cm-sm cm-btn-outline"
+            onClick={() => (ended ? navigate(-1) : navigate(`${BASE}/week`))}
+          >
             ← {ended ? '돌아가기' : '주간 플랜'}
-          </span>
+          </button>
         </div>
         <div className="dt-row">
           <div className="dt-main">
@@ -376,9 +380,27 @@ export default function NaesinPlanerTodoDetail() {
                   {ended && <span className="cm-badge">종료된 플랜</span>}
                 </div>
                 {!ended && (
-                  <div style={{ display: "flex", gap: "12px" }}>
-                    <span className="dt-txt" onClick={() => setModal('DayModal')}>할 일 일정 변경</span>
-                    <span className="dt-txt" onClick={() => setModal('DayModal2')}>플랜에서 제거</span>
+                  <div style={{
+                    display: "flex",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: "8px"
+                  }}>
+                    <button
+                      type="button"
+                      className="cm-btn cm-sm cm-btn-outline"
+                      onClick={() => setModal('DayModal')}
+                    >
+                      할 일 일정 변경
+                    </button>
+
+                    <button
+                      type="button"
+                      className="cm-btn cm-sm cm-btn-outline dt-remove-btn"
+                      onClick={() => setModal('DayModal2')}
+                    >
+                      플랜에서 제거
+                    </button>
                   </div>
                 )}
               </div>

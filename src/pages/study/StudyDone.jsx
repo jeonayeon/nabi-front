@@ -158,14 +158,38 @@ export default function StudyDone() {
           {/* 오답노트 안내 (담는 기능은 다음 작업) */}
           <div className="stf-next">
             {wrongs.length === 0 ? (
-              <>{practiceWord(data.title)}를 모두 맞혀서 오답노트에 담을 문제가 없어요.</>
-            ) : (
               <>
-                <span className="dt-chip">오답노트</span>
-                {' '}틀린 문제 {wrongs.length}개는 오답노트에 담겨요.
-                {resolved > 0 && ` 다시 풀어 맞힌 ${resolved}개는 '해결'로,`}
-                {unresolved > 0 ? ` 아직 못 맞힌 ${unresolved}개는 '미해결'로 들어가 다시 풀 수 있어요.` : ' 모두 해결했어요.'}
+                {practiceWord(data.title)}를 모두 맞혀서 오답노트에 담을 문제가 없어요.
               </>
+            ) : (
+              <div style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "8px"
+              }}>
+                <span className="dt-chip" style={{ flexShrink: 0 }}>
+                  오답노트
+                </span>
+
+                <div style={{
+                  flex: 1,
+                  minWidth: 0,
+                  lineHeight: 1.7,
+                  wordBreak: "keep-all"
+                }}>
+                  <div>
+                    틀린 문제 {wrongs.length}개는 오답노트에 담겨요.
+                  </div>
+
+                  <div style={{ marginTop: "3px" }}>
+                    {resolved > 0 &&
+                      `다시 맞힌 ${resolved}개는 '해결'로 표시돼요. `}
+                    {unresolved > 0
+                      ? `아직 못 맞힌 ${unresolved}개는 '미해결'로 들어가 다시 풀 수 있어요.`
+                      : '모든 오답을 해결했어요.'}
+                  </div>
+                </div>
+              </div>
             )}
           </div>
 

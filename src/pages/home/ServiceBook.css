@@ -1,98 +1,78 @@
-.nabi-home{width:100%;padding:40px 24px 64px;box-sizing:border-box;font-family:'Pretendard Variable',sans-serif}
+.nabi-home {
+  width:100%;
+  padding: 8px 24px 64px;
+  box-sizing:border-box;
+  font-family:'Pretendard Variable',sans-serif;
+}
 .nabi-home-heading{text-align:center;margin-bottom:32px;word-break:keep-all}
 .nabi-home-heading h1{font-size:clamp(26px,3vw,40px);font-weight:800;margin:0 0 12px}
 .nabi-home-highlight{background:linear-gradient(transparent 60%,#F8D9CE 60%)}
 .nabi-home-heading p{color:#77736a;margin:0}
 .nabi-home-actions{display:flex;justify-content:center;gap:12px;margin-top:32px}
 
-.nabi-book-section{max-width:1320px;margin:0 auto}
-.nabi-stage{display:grid;grid-template-columns:minmax(0,1fr) 118px;align-items:center}
-.nabi-book{position:relative;aspect-ratio:1200/650}
-.nabi-base{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 18px 18px rgba(138,117,101,.16))}
-.nabi-flip-area{position:absolute;left:3.5%;top:2.15%;width:93%}
-.nabi-ribbon{position:absolute;left:52%;bottom:-3%;width:2.3%;height:11%;background:#A58BBE;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);z-index:3;pointer-events:none}
+.nabi-book-section{max-width:clamp(780px,calc((100vh - 330px) * 1.85 + 130px),1240px);margin:0 auto}
+.nabi-stage{display:grid;grid-template-columns:minmax(0,1fr) 116px;align-items:center}
+.nabi-base,.nabi-ribbon{display:none}
 
-.nabi-page{container-type:inline-size;color:#3d332f;word-break:keep-all}
-/* 넘어가는 종이는 불투명해야 뒷장이 비치지 않아요 */
-.nabi-paper{position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding:11cqw 12cqw 10cqw}
-.nabi-page-left .nabi-paper{background:linear-gradient(90deg,#F8F4EC,#FFFDF9 8%,#FFFDF9 78%,#EFE8DC);clip-path:polygon(0 3.4%,18% 1%,38% 0,58% .5%,80% 2.6%,100% 6.1%,100% 99%,80% 95.8%,55% 94.2%,30% 94.5%,0 96%)}
-.nabi-page-right .nabi-paper{background:linear-gradient(90deg,#EFE8DC,#FFFDF9 22%,#FFFDF9 92%,#F8F4EC);clip-path:polygon(0 6.1%,20% 2.6%,42% .5%,62% 0,82% 1%,100% 3.4%,100% 96%,70% 94.5%,45% 94.2%,20% 95.8%,0 99%)}
+/* 책: 얇은 표지와 겹친 종이 단면 */
+.nabi-book{position:relative;padding:10px 14px 16px;border-radius:22px;background:#fff;border:1px solid #EAE4DA;box-shadow:0 1px 0 #fff inset,0 24px 48px -24px rgba(70,52,36,.28),0 4px 12px rgba(70,52,36,.05)}
+.nabi-book::before,.nabi-book::after{content:'';position:absolute;top:14px;bottom:20px;width:7px;background:repeating-linear-gradient(90deg,#E9E3D8 0 1px,#fff 1px 3px)}
+.nabi-book {
+  background: #fff;
+  border: 3px solid #D8D1C8;
+  padding: 10px 16px 4px;
 
-.nabi-category{color:var(--accent);font-size:2.6cqw;font-weight:700}
-.nabi-title,.nabi-preview{font-family:'Pretendard Variable',sans-serif;font-weight:700;margin:0}
-.nabi-title{font-size:6.8cqw;line-height:1.6;margin:3cqw 0}
-.nabi-desc{font-size:2.9cqw;line-height:2;color:#85766d;margin:0}
-.nabi-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw;list-style:none;padding:4.5cqw 0 0;margin:6cqw 0 0;border-top:1px solid #E8E2EC}
-.nabi-facts b{display:block;font-size:4.2cqw}
-.nabi-facts span{font-size:2.3cqw;color:#85766d}
-.nabi-preview{font-size:4.2cqw;margin-bottom:6cqw}
-.nabi-steps{list-style:none;padding:0;margin:0}
-.nabi-steps li{position:relative;display:flex;align-items:center;gap:3.5cqw;padding-bottom:8cqw;font-size:3cqw}
-.nabi-steps li:not(:last-child)::before{content:'';position:absolute;left:3.2cqw;top:6.4cqw;bottom:0;width:2px;background:#EAE1EF}
-.nabi-steps span{display:grid;place-items:center;flex:none;width:6.6cqw;height:6.6cqw;border-radius:50%;background:#F3EDF6;color:var(--accent);font-weight:700}
-.nabi-number{margin-top:auto;font-size:2.2cqw;color:#9A9FB0}
-.nabi-page-right .nabi-number{text-align:right}
+  box-shadow:
+    0 20px 40px -20px rgba(45, 40, 35, .15),
+    0 4px 12px rgba(45, 40, 35, .04);
+}
+.nabi-book::before{left:6px}
+.nabi-book::after{right:6px}
+.nabi-flip-area{position:relative;width:100%}
 
-.nabi-tabs{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-left:-8px}
-.nabi-tabs button{width:106px;height:42px;padding:0 13px;text-align:left;border:0;border-radius:0 8px 8px 0;background:#F3EDE3;color:#6d625a;font:13px 'Pretendard Variable',sans-serif;cursor:pointer;transition:width .2s,background .2s}
-.nabi-tabs button.active{width:122px;background:var(--tab);color:#fff;font-weight:700}
+.nabi-page{container-type:inline-size;color:#2B2724;word-break:keep-all}
+.nabi-paper{position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:8cqw 9cqw 10cqw}
+.nabi-page-left .nabi-paper{border-radius:14px 0 0 14px;background:linear-gradient(90deg,transparent 88%,rgba(70,52,36,.09)),color-mix(in srgb,var(--accent) 6%,#fff)}
+.nabi-page-right .nabi-paper{border-radius:0 14px 14px 0;background:linear-gradient(90deg,rgba(70,52,36,.11),transparent 11%),#fff}
 
+.nabi-category{align-self:flex-start;padding:1.2cqw 2.8cqw;border-radius:99px;background:var(--accent);color:#fff;font-size:2.6cqw;font-weight:700}
+.nabi-title{margin:4cqw 0 3.5cqw;font-size:7cqw;font-weight:800;line-height:1.32;letter-spacing:-.035em}
+.nabi-desc{margin:0;font-size:3.1cqw;line-height:1.75;color:#6B635D}
+.nabi-facts{list-style:none;margin:6cqw 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw}
+.nabi-facts li{padding:3cqw 2.4cqw;border-radius:2.4cqw;background:#fff;box-shadow:0 1px 4px rgba(70,52,36,.08)}
+.nabi-facts b{display:block;margin-bottom:1cqw;font-size:3.4cqw;color:var(--accent)}
+.nabi-facts span{display:block;font-size:2.3cqw;line-height:1.5;color:#6B635D}
+
+.nabi-preview{margin:0 0 5cqw;font-size:4.6cqw;font-weight:800;letter-spacing:-.02em}
+.nabi-steps{list-style:none;margin:0;padding:0}
+.nabi-steps li{position:relative;display:flex;gap:3cqw;padding-bottom:4.5cqw}
+.nabi-steps li:not(:last-child)::before{content:'';position:absolute;left:3cqw;top:6cqw;bottom:0;width:1px;background:#E8E2DA}
+.nabi-steps span{display:grid;place-items:center;flex:none;width:6cqw;height:6cqw;border-radius:50%;border:1px solid var(--accent);color:var(--accent);font-size:2.6cqw;font-weight:700}
+.nabi-steps b{display:block;font-size:3.3cqw;line-height:6cqw}
+.nabi-steps p{margin:.3cqw 0 0;font-size:2.7cqw;line-height:1.6;color:#7A716A}
+.nabi-tip{margin:2cqw 0 0;padding:3cqw 3.5cqw;border-radius:2cqw;background:color-mix(in srgb,var(--accent) 8%,#fff);font-size:2.6cqw;line-height:1.6;color:#514942}
+.nabi-number{position:absolute;bottom:3.5cqw;left:9cqw;font-size:2.1cqw;color:#AAA29A}
+.nabi-page-right .nabi-number{left:auto;right:9cqw}
+
+.nabi-tabs{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-left:-1px}
+.nabi-tabs button{width:100px;height:40px;padding:0 12px;text-align:left;border:0;border-radius:0 10px 10px 0;background:var(--tab);color:#fff;font:600 13px 'Pretendard Variable',sans-serif;cursor:pointer;opacity:.62;transition:width .2s,opacity .2s}
+.nabi-tabs button:hover{opacity:.85}
+.nabi-tabs button.active{width:116px;opacity:1;font-weight:800}
 
 @media (max-width:900px),(prefers-reduced-motion:reduce){
   .nabi-stage{grid-template-columns:1fr}
-  .nabi-book{aspect-ratio:auto;padding:10px;border-radius:14px;background:#E8CDBD}
-  .nabi-static{display:grid;grid-template-columns:1fr 1fr;animation:nabi-fade .35s}
-  .nabi-static .nabi-paper{clip-path:none;min-height:110cqw}
-  .nabi-ribbon{display:none}
-  .nabi-tabs{flex-direction:row;flex-wrap:wrap;justify-content:center;margin:16px 0 0}
-  .nabi-tabs button,.nabi-tabs button.active{width:auto;border-radius:8px}
+  .nabi-book::before,.nabi-book::after{display:none}
+  .nabi-static{display:grid;grid-template-columns:1fr 1fr}
+  .nabi-static .nabi-paper{min-height:110cqw}
+  .nabi-tabs{flex-direction:row;flex-wrap:wrap;justify-content:center;margin:14px 0 0}
+  .nabi-tabs button,.nabi-tabs button.active{width:auto;border-radius:10px}
 }
 @media (max-width:600px){.nabi-static{grid-template-columns:1fr}}
-@media (prefers-reduced-motion:reduce){.nabi-static{animation:none}}
-@keyframes nabi-fade{from{opacity:0;transform:translateX(12px)}}
 
-/* 책 위치: 값이 클수록 오른쪽으로 이동 */
-@media (min-width:901px){
-  .nabi-stage{position:relative;left:40px}
+/* 기존 책 디자인을 유지하면서 책 본체 가운데 정렬 */
+@media (min-width: 1440px) and (prefers-reduced-motion: no-preference) {
+  .nabi-stage {
+    position: relative;
+    left: 58px;
+  }
 }
-
-/* 한 화면에 맞추기: 버튼이 잘리면 300px를 키우세요 */
-.nabi-home{padding:16px 24px}
-.nabi-home-heading{margin-bottom:12px}
-.nabi-home-heading h1{margin-bottom:4px}
-.nabi-home-actions{margin-top:20px}
-@media (min-width:901px){
-  .nabi-book-section{max-width:clamp(770px,calc((100vh - 300px) * 1.84 + 118px),1320px)}
-}
-
-/* 무지개 탭 */
-.nabi-tabs button{background:var(--tab);color:#fff}
-.nabi-tabs button.active{font-weight:700;box-shadow:0 3px 8px rgba(0,0,0,.22)}
-
-/* 전체를 살짝 아래로: 첫 값이 클수록 내려가요 */
-.nabi-home{padding-top:36px}
-@media (min-width:901px){
-  .nabi-book-section{max-width:clamp(770px,calc((100vh - 320px) * 1.84 + 118px),1320px)}
-}
-
-/* 위 내용은 올리고, 버튼은 책갈피에서 떨어뜨리기 */
-.nabi-home{padding-top:12px}
-.nabi-home-actions{margin-top:48px}
-
-/* 페이지 안 글자와 여백 */
-.nabi-paper{justify-content:center;padding:8cqw 10cqw 10cqw}
-.nabi-category{font-size:3.1cqw;margin-bottom:2cqw}
-.nabi-title{font-size:7.4cqw;font-weight:800;line-height:1.35;letter-spacing:-.03em;margin:0 0 4cqw}
-.nabi-desc{font-size:3.4cqw;line-height:1.75;color:#6f645c}
-.nabi-facts{margin-top:6cqw;padding-top:5cqw}
-.nabi-facts b{font-size:4.4cqw;font-weight:700;margin-bottom:1cqw}
-.nabi-facts span{display:block;font-size:2.6cqw;line-height:1.5}
-.nabi-preview{font-size:5.2cqw;font-weight:800;letter-spacing:-.02em;margin-bottom:6cqw}
-.nabi-steps li{align-items:flex-start;padding-bottom:5.5cqw;font-size:3.6cqw}
-.nabi-steps li:not(:last-child)::before{left:3.5cqw;top:7cqw}
-.nabi-steps span{width:7.2cqw;height:7.2cqw;font-size:3.2cqw}
-.nabi-steps b{display:block;line-height:7.2cqw;font-weight:700}
-.nabi-steps p{margin:.5cqw 0 0;font-size:2.9cqw;line-height:1.6;color:#7d7169}
-.nabi-tip{margin:6cqw 0 0;padding:3.5cqw 4cqw;border-radius:2cqw;background:#F6F1E8;font-size:2.9cqw;line-height:1.6;color:#5f544c}
-.nabi-number{position:absolute;bottom:7cqw;left:10cqw}
-.nabi-page-right .nabi-number{left:auto;right:10cqw}

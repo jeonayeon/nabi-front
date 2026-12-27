@@ -54,10 +54,39 @@ export default function ProblemHead({ kind = 'naesin', onGuide }) {
 }
 
 export function ProblemSteps({ step, kind, subject }) {
-  return <div className="problem-step-card"><div className="problem-step-meta"><b>{KIND_INFO[kind].title}</b>{subject && <SubjectBadge subject={subject} />}</div><ol className="problem-steps" data-kind={kind} aria-label="문제풀이 진행 단계">
-    {['문제 업로드', '인식 결과 확인', '채점 결과'].map((label, i) =>
-      <li key={label} aria-current={step === i ? 'step' : undefined} data-done={step > i}>
-        <span>{step > i ? '✓' : i + 1}</span>{label}
-      </li>)}
-  </ol></div>;
+  return (
+    <div className="problem-step-card">
+
+      <ol
+        className="cs-flow-line"
+        data-kind={kind}
+        aria-label="문제풀이 진행 단계"
+        style={{
+          gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+          margin: "0"
+        }}
+      >
+        {['문제 업로드', '인식 결과 확인', '채점 결과'].map((label, i) => (
+          <li
+            key={label}
+            aria-current={step === i ? 'step' : undefined}
+            data-done={step > i}
+          >
+            {i > 0 && (
+              <span className="cs-flow-arrow" aria-hidden="true">
+                →
+              </span>
+            )}
+
+            <span className="cs-no">
+              {step > i ? '✓' : i + 1}
+            </span>
+
+            {label}
+          </li>
+        ))}
+      </ol>
+
+    </div>
+  );
 }

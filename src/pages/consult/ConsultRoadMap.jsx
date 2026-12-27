@@ -700,7 +700,7 @@ export default function ConsultRoadMap() {
                   {TYPE_NAME} 로드맵을 아직 안 만들었어요</h2>
                 <p className="cm-muted cm-small">
                   {TYPE_NAME} 상담 중에서 골라 주면, 그 상담에 나온 학교와 성적으로 만들어요</p>
-                <div className="cm-grid3" style={{ maxWidth: "640px", margin: "20px auto", textAlign: "left" }}>
+                <div className="cm-grid3" style={{ maxWidth: "640px", margin: "20px auto", textAlign: "center" }}>
                   {(JS ? CARD_LIST : SUSI_CARD_LIST).map((it, i) => (
                     <div key={i} className="cm-card cm-tight">
                       <b>{it.title}</b>
@@ -1137,7 +1137,13 @@ export default function ConsultRoadMap() {
           <AiWaiting
             variant="overlay"
             title={`AI가 ${TYPE_NAME} 로드맵을 만들고 있어요`}
-            desc="고른 상담 내용으로 목표 학교와 학기별 계획을 짜고 있어요 · 창을 닫지 마세요"
+            desc={
+              <>
+                고른 상담 내용으로 목표 학교와 학기별 계획을 짜고 있어요.
+                <br />
+                창을 닫지 마세요.
+              </>
+            }
             steps={["고른 상담 요약 모으기", "목표 학교 · 판정 정리", "목표 내신 · 최저 기준 계산", "학기별 할 일 만들기"]}
             estSec={40}
           />

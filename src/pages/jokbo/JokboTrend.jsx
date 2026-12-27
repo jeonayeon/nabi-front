@@ -477,7 +477,20 @@ export default function JokboTrend({ onUpload }) {
 
           <div className="cm-stat cm-pop">
             <span className="cm-k">가장 많이 나온 단원</span>
-            <span className="cm-v">{data.summary.topUnit ?? '-'}</span>
+            <span
+              className="cm-v"
+              title={data.summary.topUnit ?? '-'}
+              style={{
+                display: 'block',
+                minWidth: 0,
+                maxWidth: '100%',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis'
+              }}
+            >
+              {data.summary.topUnit ?? '-'}
+            </span>
             <span className="cm-s">{data.summary.topUnit ? `전체 문항의 ${data.summary.topUnitRate}%` : '분석된 단원이 없어요'}</span>
           </div>
           <div className="cm-stat">

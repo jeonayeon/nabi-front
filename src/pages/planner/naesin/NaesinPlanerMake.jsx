@@ -318,7 +318,7 @@ export default function NaesinPlanerMake() {
             <p>단계별로 알려 주시면 AI가 플랜 초안을 만들어요</p>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
+        <div className="pl-progress-banner" style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", minWidth: "74px", whiteSpace: "nowrap" }}>
             <div className="cm-stepcircle cm-on">1</div>
             <div style={{ fontSize: "12px", color: "var(--ink)", fontWeight: 650 }}>기간·목표시험</div>
@@ -518,7 +518,7 @@ export default function NaesinPlanerMake() {
                 {jokboStatus === 'ok' && jokboList.length === 0 && (
                   <div className="cm-muted">
                     쓸 수 있는 족보가 없어요. 우리 학교·같은 학년 수학 족보를 구매하면 여기에 나와요.{' '}
-                    <span className="cm-small-link" style={{ cursor: "pointer" }} onClick={() => navigate('/jokbo?tab=list')}>족보 보러 가기 ›</span>
+                    <button type="button" className="cm-btn cm-sm cm-btn-outline" style={{ cursor: "pointer" }} onClick={() => navigate('/jokbo?tab=list')}>족보 보러 가기 ›</button>
                   </div>
                 )}
                 {jokboStatus === 'ok' && jokboList.length > 0 && !form.subjects.includes('MATH') && (

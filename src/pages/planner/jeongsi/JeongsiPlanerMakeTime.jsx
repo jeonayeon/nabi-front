@@ -317,7 +317,7 @@ export default function JeongsiPlanerMakeTime() {
             <p>공부 가능 시간과 과목별 비중을 정해요</p>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
+        <div className="pl-progress-banner" style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginBottom: "4px" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", minWidth: "74px", whiteSpace: "nowrap" }}>
             <div className="cm-stepcircle cm-done">✓</div>
             <div style={{ fontSize: "12px", color: "var(--ink)", fontWeight: 500 }}>기간·목표시험</div>
@@ -456,11 +456,12 @@ export default function JeongsiPlanerMakeTime() {
                 );
               })}
               <div className="cm-flex-between">
-                <span
-                  className="cm-small-link"
-                  onClick={changed ? resetToProposal : undefined}
+                <button type="button"
+                  className="cm-btn cm-sm cm-btn-outline"
+                  disabled={!changed}
+                  onClick={resetToProposal}
                   style={{ opacity: changed ? 1 : 0.4, cursor: changed ? 'pointer' : 'default' }}
-                >제안대로 되돌리기</span>
+                >제안대로 되돌리기</button>
                 <b style={{ color: sum === 100 ? "var(--ink)" : "#d64545" }}>내가 정한 값 합계 {sum}% · 주 {fmtHours(weekHours)}시간</b>
               </div>
               {sum !== 100 && (

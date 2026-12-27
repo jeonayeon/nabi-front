@@ -937,391 +937,220 @@ export default function ProblemUpload({ kind = 'naesin' }) {
         </div>
       )}
 
-      <div className="cm-card">
+      
+<div className="cm-card problem-upload-panel">
 
-        {/* 과목 선택 */}
-        <b>과목</b>
+  {/* 과목 선택 */}
+  <div className="pu-subject-row">
+    <b>과목</b>
 
-        <div
+    <div className="pu-subject-buttons">
+      {CHIP_LIST.map((it) => (
+        <button
+          key={it.code}
+          type="button"
+          className={`cm-chip${subjectCode === it.code ? ' cm-on' : ''}`}
+          onClick={() => setSubjectCode(it.code)}
+          disabled={isUploading}
+          style={{ cursor: isUploading ? "not-allowed" : "pointer" }}
+        >
+          {it.chip}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  {/* 파일 업로드 및 직접 입력 */}
+  <div className="pu-input-grid">
+
+    {/* 왼쪽: 파일 업로드 */}
+    <div className="pu-column">
+
+      <div className="pu-section-head">
+        <b>파일 업로드</b>
+        <span className="cm-muted">
+          {files.length} / {MAX_FILE_COUNT}개
+        </span>
+      </div>
+
+      <div
+        className={`pu-dropzone${isDragging ? ' is-dragging' : ''}`}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        <b>문제 사진이나 파일을 끌어다 놓으세요</b>
+
+        <div className="cm-muted pu-upload-guide">
+          JPG · JPEG · PNG · PDF
+        </div>
+
+        <div className="cm-muted pu-upload-guide">
+          {uploadLimits
+            ? `이미지 최대 ${imageLimit}장 · PDF 합산 최대 ${pdfLimit}페이지`
+            : "회원별 업로드 한도를 불러오는 중"}
+        </div>
+
+        <div className="cm-muted pu-upload-guide">
+          {uploadLimits
+            ? `파일당 최대 ${maxSizeMb}MB`
+            : (creditError || "업로드 정책 확인 중...")}
+        </div>
+
+        <input
+          id={fileInputId}
+          accept=".jpg,.jpeg,.png,.pdf"
+          multiple
           style={{
-            display: "flex",
-            gap: "8px",
-            margin: "10px 0 18px",
-            flexWrap: "wrap"
+            position: "absolute",
+            width: "1px",
+            height: "1px",
+            opacity: 0,
+            overflow: "hidden"
+          }}
+          disabled={
+            isUploading ||
+            files.length >= MAX_FILE_COUNT ||
+            Boolean(problemText.trim())
+          }
+          type="file"
+          onChange={handleFileChange}
+        />
+
+        <label
+          htmlFor={fileInputId}
+          className="cm-btn cm-btn-outline"
+          aria-disabled={
+            isUploading ||
+            files.length >= MAX_FILE_COUNT ||
+            Boolean(problemText.trim())
+          }
+          style={{
+            cursor: isUploading ||
+              files.length >= MAX_FILE_COUNT ||
+              problemText.trim()
+                ? "not-allowed" : "pointer",
+
+            opacity: isUploading ||
+              files.length >= MAX_FILE_COUNT ||
+              problemText.trim()
+                ? 0.5 : 1
           }}
         >
+          {files.length > 0 ? '+ 파일 추가' : '파일 선택'}
+        </label>
 
-          {CHIP_LIST.map((it) => (
+        {problemText.trim() && (
+          <div className="pu-warning">
+            직접 입력한 문제를 지운 후 파일을 선택해 주세요.
+          </div>
+        )}
 
-            <button
-              key={it.code}
-              type="button"
-              className={`cm-chip${
-                subjectCode === it.code ? ' cm-on' : ''
-              }`}
-              onClick={() => setSubjectCode(it.code)}
-              disabled={isUploading}
-              style={{ cursor: isUploading ? "not-allowed" : "pointer" }}
-            >
-              {it.chip}
-            </button>
+      </div>
 
+      {/* 첨부 파일 미리보기 */}
+      {files.length > 0 && (
+        <div className="pu-file-grid">
+
+          {files.map((file, index) => (
+            <div className="pu-file-card" key={index}>
+
+              <div className="pu-file-head">
+                <b>{index + 1}</b>
+
+                <button
+                  type="button"
+                  className="pu-file-remove"
+                  aria-label={`${file.name} 삭제`}
+                  onClick={() => handleRemoveFile(index)}
+                  disabled={isUploading}
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="pu-file-preview">
+                {previews[index] ? (
+                  <img
+                    src={previews[index]}
+                    alt={file.name}
+                  />
+                ) : (
+                  <b>
+                    {file.type === PDF_TYPE ? "PDF" : "IMG"}
+                  </b>
+                )}
+              </div>
+
+              <div className="pu-file-name" title={file.name}>
+                {file.name}
+              </div>
+
+              <div className="cm-muted pu-file-size">
+                {formatFileSize(file.size)}
+              </div>
+
+            </div>
           ))}
 
         </div>
+      )}
 
+    </div>
 
-        {/* 파일 업로드 */}
-        <b>문제 올리기</b>
+    {/* 오른쪽: 직접 입력 */}
+    <div className="pu-column">
 
-        <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
+      <div className="pu-section-head">
+        <b>직접 입력</b>
+        <span className="cm-muted">
+          {textLength.toLocaleString()} / {MAX_TEXT_LENGTH.toLocaleString()}자
+        </span>
+      </div>
 
-          style={{
-            border: isDragging
-              ? "1.5px dashed #4477CC"
-              : "1.5px dashed var(--line)",
-            borderRadius: "14px",
-            padding: "28px",
-            textAlign: "center",
-            margin: "10px 0 14px",
-            background: isDragging
-              ? "rgba(68, 119, 204, 0.06)"
-              : "transparent"
-          }}
-        >
+      <textarea
+        className="cm-input pu-textarea"
+        placeholder={
+          files.length > 0
+            ? "첨부 파일을 삭제하면 직접 입력할 수 있습니다."
+            : "문제와 학생 답안, 풀이 과정을 함께 입력해 주세요.\\n\\n예시)\\n1. 분수 8/12를 기약분수로 나타내시오.\\n학생 답안: 1/3"
+        }
+        rows={7}
+        value={problemText}
+        onChange={handleTextChange}
+        disabled={isUploading || files.length > 0}
+        aria-label="문제 및 학생 답안 직접 입력"
+        aria-invalid={isTextLimitExceeded}
+        style={{
+          resize: "vertical",
+          opacity: isUploading || files.length > 0 ? 0.6 : 1,
+          ...(isTextLimitExceeded
+            ? { borderColor: "#D64545" }
+            : {})
+        }}
+      />
 
-          <b>문제 사진이나 파일을 끌어다 놓으세요</b>
+      <div
+        className="pu-text-guide"
+        style={{
+          color: isTextLimitExceeded ? "#D64545" : undefined
+        }}
+      >
+        여러 문항을 한 번에 입력할 수 있어요.
+      </div>
 
-          <div
-            className="cm-muted"
-            style={{ margin: "6px 0 12px" }}
-          >
-            JPG · JPEG · PNG · PDF,
-            {uploadLimits
-              ? `이미지 최대 ${imageLimit}장 또는 PDF 합산 ${pdfLimit}페이지 · 현재 ${files.length}개`
-              : "회원별 업로드 한도를 불러오는 중"}
-          </div>
-
-          <div
-            className="cm-muted"
-            style={{
-              fontSize: "12px",
-              marginBottom: "12px"
-            }}
-          >
-            {uploadLimits
-              ? `파일당 최대 ${maxSizeMb}MB · PDF 합산 최대 ${pdfLimit}페이지`
-              : (creditError || "업로드 정책 확인 중...")}
-          </div>
-
-          <input
-            id={fileInputId}
-            accept=".jpg,.jpeg,.png,.pdf"
-            multiple
-            style={{ position: "absolute", width: "1px", height: "1px", opacity: 0, overflow: "hidden" }}
-            disabled={isUploading || files.length >= MAX_FILE_COUNT || Boolean(problemText.trim())}
-            type="file"
-            onChange={handleFileChange}
-          />
-
-          <label
-            htmlFor={fileInputId}
-            className="cm-btn cm-btn-outline"
-            aria-disabled={isUploading || files.length >= MAX_FILE_COUNT || Boolean(problemText.trim())}
-            style={{ cursor: isUploading || files.length >= MAX_FILE_COUNT || problemText.trim() ? "not-allowed" : "pointer", display: "inline-flex", opacity: isUploading || files.length >= MAX_FILE_COUNT || problemText.trim() ? 0.5 : 1 }}
-          >
-            파일 선택
-          </label>
-
-          {/* 직접 입력 시 파일 선택 제한 안내 */}
-          {problemText.trim() && (
-            <div
-              className="cm-muted"
-              style={{
-                marginTop: "10px",
-                fontSize: "12px",
-                color: "red"
-              }}
-            >
-              직접 입력한 문제를 지운 후 파일을 선택해 주세요.
-            </div>
-          )}
-
+      {files.length === 0 && (
+        <div className="pu-text-guide">
+          문제 번호, 학생 답안, 풀이 과정을 구분해서
+          입력하면 AI가 문항별로 인식해요.
         </div>
+      )}
 
+    </div>
 
-        {/* 첨부 파일 목록 */}
-        {files.length > 0 && (
+  </div>
 
-          <div style={{ margin: "18px 0" }}>
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                marginBottom: "12px"
-              }}
-            >
-
-              <b>첨부 파일</b>
-
-              <span className="cm-muted">
-                {files.length} / {MAX_FILE_COUNT}개
-              </span>
-
-            </div>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns:
-                  "repeat(auto-fill, minmax(120px, 1fr))",
-                gap: "10px"
-              }}
-            >
-
-              {files.map((file, index) => (
-
-                <div
-                  key={index}
-                  style={{
-                    border: "1px solid var(--line)",
-                    borderRadius: "10px",
-                    padding: "8px",
-                    minWidth: 0
-                  }}
-                >
-
-                  <div
-                    style={{
-                      position: "relative",
-                      height: "120px",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center"
-                    }}
-                  >
-
-                    {/* 이미지 미리보기 */}
-                    {previews[index] ? (
-
-                      <img
-                        src={previews[index]}
-                        alt={file.name}
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "contain"
-                        }}
-                      />
-
-                    ) : (
-
-                      <b style={{ fontSize: "24px" }}>
-                        {file.type === PDF_TYPE
-                          ? "PDF"
-                          : "IMG"}
-                      </b>
-
-                    )}
-
-                    {/* 파일 삭제 버튼 */}
-                    <button
-                      type="button"
-                      aria-label={`${file.name} 삭제`}
-                      onClick={() => handleRemoveFile(index)}
-                      disabled={isUploading}
-                      style={{
-                        position: "absolute",
-                        top: "0",
-                        right: "0",
-                        border: "none",
-                        borderRadius: "50%",
-                        background: "#555",
-                        color: "#fff",
-                        width: "24px",
-                        height: "24px",
-                        cursor: isUploading ? "not-allowed" : "pointer"
-                      }}
-                    >
-                      ×
-                    </button>
-
-                  </div>
-
-                  {/* 파일명 */}
-                  <div
-                    title={file.name}
-                    style={{
-                      marginTop: "8px",
-                      fontSize: "12px",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap"
-                    }}
-                  >
-                    {file.name}
-                  </div>
-
-                  {/* 파일 용량 */}
-                  <div
-                    className="cm-muted"
-                    style={{ fontSize: "11px" }}
-                  >
-                    {formatFileSize(file.size)}
-                  </div>
-
-                </div>
-
-              ))}
-
-              {/* 파일 추가 버튼 */}
-              {files.length < MAX_FILE_COUNT && (
-
-                <label
-                  htmlFor={fileInputId}
-                  aria-disabled={isUploading}
-                  style={{
-                    border: "1px dashed var(--line)",
-                    borderRadius: "10px",
-                    minHeight: "166px",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    background: "transparent",
-                    color: "inherit",
-                    cursor: isUploading ? "not-allowed" : "pointer"
-                  }}
-                >
-
-                  <div style={{ fontSize: "26px" }}>+</div>
-
-                  <div className="cm-muted">
-                    파일 추가
-                  </div>
-
-                </label>
-
-              )}
-
-            </div>
-
-          </div>
-
-        )}
-
-
-        {/* 직접 입력 구분선 */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            margin: "20px 0 12px"
-          }}
-        >
-
-          <div
-            style={{
-              flex: 1,
-              height: "1px",
-              background: "var(--line)"
-            }}
-          />
-
-          <span
-            className="cm-muted"
-            style={{ fontSize: "13px" }}
-          >
-            또는 직접 입력
-          </span>
-
-          <div
-            style={{
-              flex: 1,
-              height: "1px",
-              background: "var(--line)"
-            }}
-          />
-
-        </div>
-
-
-        {/* 문제 직접 입력 */}
-        <textarea
-          className="cm-input"
-          placeholder={
-            files.length > 0
-              ? "첨부 파일을 삭제하면 직접 입력할 수 있습니다."
-              : "문제와 학생 답안, 풀이 과정을 함께 입력해 주세요.\n\n예시)\n1. 분수 8/12를 기약분수로 나타내시오.\n학생 답안: 1/3"
-          }
-          rows={7}
-          value={problemText}
-          onChange={handleTextChange}
-          disabled={isUploading || files.length > 0}
-          aria-label="문제 및 학생 답안 직접 입력"
-          aria-invalid={isTextLimitExceeded}
-          style={{
-            resize: "vertical",
-            opacity: isUploading || files.length > 0 ? 0.6 : 1,
-            ...(isTextLimitExceeded
-              ? { borderColor: "#D64545" }
-              : {})
-          }}
-        />
-
-        {/* 직접 입력 안내 및 글자 수 */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: "8px",
-            marginTop: "8px"
-          }}
-        >
-          <span
-            className="cm-muted"
-            style={{ fontSize: "12px" }}
-          >
-            여러 문항을 한 번에 입력할 수 있어요.
-          </span>
-
-          <span
-            className="cm-muted"
-            style={{
-              fontSize: "12px",
-              fontWeight: isTextLimitExceeded ? 600 : 400,
-              color: isTextLimitExceeded ? "#D64545" : undefined
-            }}
-          >
-            {textLength.toLocaleString()} /{" "}
-            {MAX_TEXT_LENGTH.toLocaleString()}자
-          </span>
-        </div>
-
-        {/* 직접 입력 작성 방법 안내 */}
-        {files.length === 0 && (
-          <div
-            className="cm-muted"
-            style={{
-              fontSize: "12px",
-              lineHeight: 1.6,
-              marginTop: "8px"
-            }}
-          >
-            문제 번호, 학생 답안, 풀이 과정을 구분해서
-            입력하면 AI가 문항별로 인식해요.
-          </div>
-        )}
-
-
-        {/* 오류 메시지 */}
+{/* 오류 메시지 */}
         {errorMessage && (
 
           <div

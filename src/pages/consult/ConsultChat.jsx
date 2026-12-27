@@ -538,59 +538,83 @@ const TableBlock = ({ tables }) => {
         </>
       )}
 
-      {/* 학생부 종합 표 */}
-      {jonghap && (
-        <>
-          <h4 style={{ marginTop: "22px" }}>
-            학생부종합{' '}
-            <small>세특 · 창체 + 내신</small>
-          </h4>
-          <div className="cm-tablebox" style={{ overflowX: "auto" }}>
-            <table>
-              <thead>
-                <tr>
-                  <th>대학 · 학과</th>
-                  <th>판정</th>
-                  <th>세특 연결도</th>
-                  <th>내신 (합격자 범위)</th>
-                  <th>수능 최저</th>
-                </tr>
-              </thead>
-              <tbody>
-                {jonghap.rows.map((it, i) => (
-                  <tr key={i}>
-                    {/* 1. 학교 + 학과, 아래 전형 이름 */}
-                    <td>
-                      {/* [목표 별] 추가: 이름 앞 별 버튼 */}
-                      <GoalStar univ={it.univ} major={it.major} />
-                      <b>{it.univ}</b>{' '}{it.major}
-                      <div className="cm-tiny cm-muted">{it.method}</div>
-                    </td>
-                    {/* 2. 판정 - 다른 표들이랑 같은 자리 */}
-                    <td style={{ whiteSpace: "nowrap" }}>
-                      <span className={`cm-verdict ${VERDICT_CLASS[it.verdict] ?? ''}`}>{verdictText(it.verdict)}</span>
-                    </td>
-                    {/* 3. 세특 연결도 - 높음은 진한 배지, 보통·낮음은 점선 / 아래 근거 활동 */}
-                    <td className="cm-small">
-                      <span className={`cm-badge ${it.seteukLevel === '높음' ? 'cm-b-ok' : 'cm-b-dash'}`}>{it.seteukLevel}</span>
-                      <div className="cm-tiny cm-muted">{it.seteukReason}</div>
-                    </td>
-                    {/* 4. 합격자 내신 범위 / 아래 내 위치 */}
-                    <td className="cm-small">
-                      {it.naesinRange}
-                      <div className="cm-tiny cm-muted">{it.naesinPos}</div>
-                    </td>
-                    {/* 5. 수능 최저 */}
-                    <MinCell row={it} />
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+      
+{/* 학생부 종합 비교 카드 */}
+{jonghap && (
+  <>
+    <h4 className="cs-adm-title">
+      학생부종합 <small>세특 · 창체 + 내신</small>
+    </h4>
 
-      {/* 정시 표 */}
+    <div className="cs-adm-list">
+      {jonghap.rows.map((it, i) => (
+        <article className="cs-adm-card" key={i}>
+
+          <div className="cs-adm-head">
+            <div className="cs-adm-school">
+              <div className="cs-adm-name">
+                <GoalStar univ={it.univ} major={it.major} />
+                <b>{it.univ}</b>
+                <span>{it.major}</span>
+              </div>
+              <div className="cs-adm-method cm-muted">
+                {it.method}
+              </div>
+            </div>
+
+            <span className={`cm-verdict ${VERDICT_CLASS[it.verdict] ?? ''}`}>
+              {verdictText(it.verdict)}
+            </span>
+          </div>
+
+          <div className="cs-adm-grid">
+            <div className="cs-adm-stat">
+              <div className="cs-adm-label">
+                내신 (합격자 범위)
+              </div>
+              <strong>{it.naesinRange}</strong>
+              <div className="cm-muted">{it.naesinPos}</div>
+            </div>
+
+            <div className="cs-adm-stat">
+              <div className="cs-adm-label">세특 연결도</div>
+              <span className={`cm-badge ${it.seteukLevel === '높음' ? 'cm-b-ok' : 'cm-b-dash'}`}>
+                {it.seteukLevel}
+              </span>
+              <div className="cm-muted">{it.seteukReason}</div>
+            </div>
+          </div>
+
+          <div className="cs-adm-min">
+            <div className="cs-adm-min-head">
+              <b>수능 최저학력기준</b>
+
+              {(it.minMet === '충족' || it.minMet === '미충족') && (
+                <span className={`cs-adm-badge ${it.minMet === '충족' ? 'is-met' : 'is-unmet'}`}>
+                  {it.minMet === '충족' ? '✓ 충족' : '미충족'}
+                </span>
+              )}
+            </div>
+
+            <div className="cs-adm-rule">
+              {it.minRule}
+            </div>
+
+            {it.minDetail &&
+              (it.minMet === '충족' || it.minMet === '미충족') && (
+              <div className={`cs-adm-detail ${it.minMet === '충족' ? 'is-met' : 'is-unmet'}`}>
+                {it.minDetail}
+              </div>
+            )}
+          </div>
+
+        </article>
+      ))}
+    </div>
+  </>
+)}
+
+{/* 정시 표 */}
       {jeongsi && (
         <>
           <h4 style={{ marginTop: "22px" }}>

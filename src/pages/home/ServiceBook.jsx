@@ -1,4 +1,10 @@
-import { forwardRef, useEffect, useRef, useState } from 'react';
+import {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  forwardRef
+} from 'react';
 import HTMLFlipBook from 'react-pageflip';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './ServiceBook.css';
@@ -14,12 +20,12 @@ const SERVICES = [
   ['레벨테스트', '#C99A16', '나의 현재 실력부터 정확하게',
     '학년, 과목, 학습 목표와 범위를 고르면 AI가 과목별 15문항을 만들어요. 문제를 풀고 채점하면 결과를 분석해 줘요.',
     '레벨테스트 이용 과정', ['시험 조건 고르기', 'AI가 만든 문제 풀기', '채점하고 결과 분석하기']],
-  ['내신 플랜', '#4F9467', '학교 시험에 맞춘 학습 계획',
-    '학교 시험 일정과 학습 범위를 바탕으로 시험일까지 체계적으로 학습 계획을 세워 보세요.',
-    '내신 플랜 이용 과정', ['시험 일정과 범위 입력', '맞춤 학습 플랜 수립', '일별 학습 계획 실천']],
-  ['정시 플랜', '#4A82C3', '수능까지 이어지는 나만의 계획',
-    '학습 목표와 과목별 학습 계획을 설정하고 수능을 향한 준비 과정을 관리해 보세요.',
-    '정시 플랜 이용 과정', ['학습 목표 설정', '과목별 학습 계획 수립', '학습 진행 및 일정 관리']],
+  ['내신 플랜', '#4F9467', '시험일까지, 오늘 할 일이 또렷하게',
+    '학교 시험 일정과 범위에 맞춰 과목별 할 일을 정리해요. 예상 시간과 진행률을 보며 차근차근 준비해요.',
+    '내신 플랜 이용 과정', ['시험 일정과 범위 정하기', '학습 계획 세우기', '오늘 할 일 실천하기']],
+  ['정시 플랜', '#4A82C3', '수능까지 흔들리지 않는 하루 계획',
+    '모의고사·수능 일정에 맞춰 국어·수학·영어 학습을 계획해요. 매일 할 일과 진행률을 한눈에 확인해요.',
+    '정시 플랜 이용 과정', ['목표와 시험 일정 정하기', '과목별 계획 세우기', '오늘 할 일 실천하기']],
   ['학습 기록', '#3D4C86', '푼 문제가 모두 기록으로 쌓여요',
     '문제풀이, 레벨테스트, 플랜의 AI 제안 문제까지 풀이한 내용을 모아 보고, 틀린 문제와 약한 부분을 확인해요.',
     '학습 기록 이용 과정', ['풀이내역 확인하기', '오답노트로 다시 풀기', '약점분석으로 보완하기']],
@@ -38,8 +44,8 @@ const FACTS = {
   '오늘의 학습': [['할 일', '내신·정시 플랜 연동'], ['D-day', '내신·모의고사·수능'], ['주간 기록', '과목별 학습량 비교']],
   'AI 문제풀이': [['3가지 입력', '이미지·PDF·텍스트'], ['AI 채점', '문제 인식부터 채점까지'], ['오답노트', '틀린 문제 자동 저장']],
   '레벨테스트': [['15문항', '과목별 AI 출제'], ['3과목', '국어·영어·수학'], ['오답노트', '틀린 문제 자동 저장']],
-  '내신 플랜': [['시험', '일정·범위 설정'], ['AI', '맞춤 플랜'], ['주간·월간', '일정 관리']],
-  '정시 플랜': [['과목별', '목표 설정'], ['맞춤', '수능 계획'], ['주간·월간', '확인·수정']],
+  '내신 플랜': [['D-day', '학교 시험 일정'], ['할 일', '과목·예상 시간'], ['진행률', '완료 여부 체크']],
+  '정시 플랜': [['D-day', '모의고사·수능'], ['3과목', '국어·수학·영어'], ['진행률', '완료 여부 체크']],
   '학습 기록': [['풀이내역', '전체 풀이 한곳에'], ['오답노트', '해결·미해결 구분'], ['약점분석', '과목별 취약점']],
   '족보': [['시험지', '학생들이 직접 업로드'], ['경향 분석', '자주 나오고 틀리는 문제'], ['포인트', '공부하고 올리면 적립']],
   '입시 컨설팅': [['AI 상담', '기록 보고 다시 질문'], ['로드맵', '시기별 챙길 것'], ['합격 통계', '선배들의 익명 결과']]
@@ -47,6 +53,14 @@ const FACTS = {
 
 // 오른쪽 페이지: 단계별 설명과 하단 안내 (없는 기능은 표시되지 않아요)
 const NOTES = {
+  '내신 플랜': {
+    steps: ['시험 날짜와 과목별 공부 범위를 정해요.', '범위를 과목별 할 일로 나눠 계획해요.', '끝낸 일을 체크하고 못 한 일도 다시 확인해요.'],
+    tip: '세운 계획은 오늘의 학습에서도 바로 확인할 수 있어요.'
+  },
+  '정시 플랜': {
+    steps: ['준비할 모의고사와 수능 일정을 확인해요.', '과목별로 공부할 내용을 나눠 계획해요.', '끝낸 일을 체크하며 진행률을 확인해요.'],
+    tip: '내신 플랜과 따로 관리하고, 오늘의 학습에서 함께 볼 수 있어요.'
+  },
   '입시 컨설팅': {
     steps: ['성적과 학생부, 목표 학교, 궁금한 점을 입력해요.', '상담 내용을 바탕으로 목표 성적과 할 일을 정리해요.', '성적이 비슷했던 졸업생이 어디에 합격했는지 봐요.'],
     tip: '분석과 통계는 참고용이며, 실제 입시 결과와 다를 수 있어요.'
@@ -135,10 +149,20 @@ function BookBase() {
 
 const QUERY = '(max-width: 900px), (prefers-reduced-motion: reduce)';
 
+// 자동 책장 넘김 시간
+const AUTO_FLIP_DELAY = 3000;
+
 export default function ServiceBook() {
   const bookRef = useRef(null);
   const [chapter, setChapter] = useState(0);
   const [turning, setTurning] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [reduceMotion, setReduceMotion] = useState(
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+  const [pageHidden, setPageHidden] = useState(() => document.hidden);
   const [simple, setSimple] = useState(() => window.matchMedia(QUERY).matches);
 
   useEffect(() => {
@@ -148,15 +172,51 @@ export default function ServiceBook() {
     return () => media.removeEventListener('change', onChange);
   }, []);
 
-  const goTo = (index) => {
+  // 동작 줄이기 설정 및 브라우저 탭 상태 확인
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onMotionChange = (e) => setReduceMotion(e.matches);
+    const onVisibilityChange = () => setPageHidden(document.hidden);
+
+    media.addEventListener('change', onMotionChange);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      media.removeEventListener('change', onMotionChange);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
+
+  const goTo = useCallback((index) => {
     if (turning || index === chapter || index < 0 || index >= SERVICES.length) return;
     if (simple) setChapter(index);
     else bookRef.current?.pageFlip()?.flip(index * 2, 'bottom');
-  };
+  }, [turning, chapter, simple]);
+
+  // 자동 페이지 전환
+  useEffect(() => {
+    if (turning || hovered || focused || !autoPlay || reduceMotion || pageHidden) return;
+
+    const timer = window.setTimeout(() => {
+      goTo((chapter + 1) % SERVICES.length);
+    }, AUTO_FLIP_DELAY);
+
+    return () => window.clearTimeout(timer);
+  }, [chapter, turning, hovered, focused, autoPlay, reduceMotion, pageHidden, goTo]);
 
   return (
     <section className="nabi-book-section" aria-label="나비 주요 서비스 소개">
-      <div className="nabi-stage">
+      <div
+        className="nabi-stage"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocusCapture={(e) => {
+          if (e.target.matches(':focus-visible')) setFocused(true);
+        }}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+        }}
+      >
         <div className="nabi-book">
           {!simple && <BookBase />}
           {simple ? (
@@ -194,6 +254,19 @@ export default function ServiceBook() {
           ))}
         </nav>
       </div>
+      <br />
+      {/* 자동 넘김 제어 */}
+      {!reduceMotion && (
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '12px' }}>
+          <button
+            type="button"
+            className="cm-btn cm-sm cm-btn-outline"
+            onClick={() => setAutoPlay((prev) => !prev)}
+          >
+            {autoPlay ? 'Ⅱ 자동 넘김 일시 정지' : '▶ 자동 넘김 재생'}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

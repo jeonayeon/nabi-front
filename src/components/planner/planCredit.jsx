@@ -45,7 +45,15 @@ export function CreditLine({ text, cost, remaining }) {
   return (
     <span style={{ fontSize: '12.5px', color: short ? '#d64545' : 'var(--muted)' }}>
       {short
-        ? <>크레딧이 부족해요. 필요 {num(cost)} · 보유 {num(remaining)} <Link to="/membership" style={{ textDecoration: 'underline' }}>이용권 보기</Link></>
+        ? <>크레딧이 부족해요. 필요 {num(cost)} · 보유 {num(remaining)}
+          <Link
+            to="/membership"
+            className="cm-btn cm-sm cm-btn-outline"
+            style={{ textDecoration: 'none' }}
+          >
+            이용권 보기
+          </Link>
+        </>
         : <>{text} <b>{num(cost)} 크레딧</b>을 써요 · 보유 {num(remaining)}</>}
     </span>
   );
