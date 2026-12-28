@@ -151,9 +151,9 @@ export default function AdminMemberList() {
               <th>회원명</th>
               <th>이메일</th>
               <th>학교</th>
-              <th>플랜</th>
+              <th>등급</th>
               <th>가입일</th>
-              <th>상태</th>
+              <th>이용 상태</th>
             </tr>
             {
               memberList && memberList.map(member => {
